@@ -13,8 +13,8 @@ Outputs
     app/src/main/res/drawable-nodpi/bg_octocat_dev.png    style 2, full-screen 450 x 450 background
     app/src/main/res/drawable-nodpi/icon_heart.png        28 x 28 heart icon (#F87171)
     app/src/main/res/drawable-nodpi/icon_steps.png        32 x 32 footsteps icon (#D2DCE6 / #FFFFFF)
-    app/src/main/res/drawable-nodpi/icon_weather.png      42 x 42 sun behind a cloud
-    app/src/main/res/drawable-nodpi/icon_bell.png         16 x 16 notification bell
+    app/src/main/res/drawable-nodpi/icon_weather.png      48 x 48 sun behind a cloud, toned down
+    app/src/main/res/drawable-nodpi/icon_bell.png         16 x 16 notification bell (#DCE3EC)
     app/src/main/res/drawable-nodpi/preview.png           picker preview of style 1, 450 x 450
     docs/preview.png                                      same preview, for the READMEs
     docs/preview-dev.png                                  style 2 preview, for the READMEs
@@ -141,56 +141,70 @@ PREVIEW_PERCENT = 64
 
 # --- style 2: GitHub Dev ----------------------------------------------------
 # A developer dashboard on the wrist: the coding Octocat sits in the corner of the artwork, and the
-# face layers a terminal-flavoured read-out over it in GitHub's green. White words on the artwork,
-# #22C55E for anything a shell would print, #5EEAD4 for the date, and a #166534 dim green in
-# always-on display. The boxes below hold the same numbers as the ListOption id="dev" block in
+# face layers a terminal-flavoured read-out over it. 0.2.2 pulls the whole palette down one notch
+# so nothing glares on an AMOLED: no pure #FFFFFF anywhere (the words and figures are #DCE3EC), the
+# neon oranges and greens are now GitHub sage (#4EA86E for the colon, the rule and the bar, #5EC27E
+# for the terminal, #3F8E5D for its hairline border), the labels and the date are #8A96A6, and the
+# quietest lines #6E7B8B. The artwork is desaturated and dimmed by the same one notch, so the
+# contribution graph and the 3D Octocat sit under the read-out instead of shouting over it. The
+# boxes below hold the same numbers as the ListOption id="dev" block in
 # app/src/main/res/raw/watchface.xml.
 DEV_BG = "bg_octocat_dev"
 DEV_SOURCE = ROOT / "art/octocat-dev-source.png"
 
-DEV_GREEN = (34, 197, 94)        # #22C55E
-DEV_GREEN_DIM = (22, 101, 52)    # #166534
-DEV_MINT = (94, 234, 212)        # #5EEAD4
-DEV_WHITE = (255, 255, 255)
-DEV_SOFT = (210, 220, 230)       # #D2DCE6
-DEV_INK = (158, 170, 185)        # #9EAAB9
-DEV_DIM = (126, 139, 153)        # #7E8B99
-DEV_PANEL = (10, 16, 24)         # the pill fill, dark enough to sit on the artwork
-DEV_PANEL_EDGE = (31, 41, 55)    # #1F2937
+# How far the artwork and the weather icon are pulled back. One factor for both keeps the sun's
+# yellow and the graph's green in the same family as the sage in the read-out.
+DEV_ART_SATURATION = 0.85
+DEV_ART_BRIGHTNESS = 0.92
+
+DEV_TEXT = (220, 227, 236)           # #DCE3EC, every figure and word (was #FFFFFF)
+DEV_TEXT_SECOND = (138, 150, 166)    # #8A96A6, labels, the date, the weather condition
+DEV_TEXT_TERTIARY = (110, 123, 139)  # #6E7B8B, the high/low and the empty-weather copy
+DEV_SAGE = (78, 168, 110)            # #4EA86E, the colon, the rule, the bottom bar
+DEV_SAGE_LIGHT = (94, 194, 126)      # #5EC27E, the terminal prompt and its cursor
+DEV_SAGE_DEEP = (63, 142, 93)        # #3F8E5D, the terminal's hairline border
+DEV_BLUE = (122, 162, 247)           # #7AA2F7, the snippet's `val` line
+DEV_PURPLE = (176, 132, 235)         # #B084EB, the commit call
+DEV_CODE_INK = (200, 211, 224)       # #C8D3E0, the snippet's plain lines
+DEV_SILVER = (200, 211, 224)         # #C8D3E0, the battery cell (was #D2DCE6)
+DEV_PANEL = (10, 16, 24)             # the pill fill, dark enough to sit on the artwork
+DEV_PANEL_EDGE = (31, 41, 55)        # #1F2937
 
 DEV_GAUGE_BOX = (0, 0, 450, 450)             # the PartDraw spans the canvas
-# The freed header row (the mark and "GitHub | Wear OS" are gone) now holds a bigger battery
-# and a bigger weather block, lifted into the top of the round bezel: the gauge cell is 44 x 30
-# instead of 34 x 24, the charge 28 px instead of 24, the temperature 30 px instead of 28.
-DEV_BATTERY_BODY = (110, 56, 44, 30)
-DEV_BATTERY_RADIUS = 6
-DEV_BATTERY_NUB = (155, 66, 5, 12)
-DEV_BATTERY_FILL = (116, 62, 32, 18)
-DEV_BATTERY_BOX = (168, 52, 80, 40)          # "82%", 28 px
-DEV_BATTERY_LABEL_BOX = (110, 92, 100, 18)   # "BATTERY", 12 px
-# Nothing but the artwork may start above this line: the header row (y 27-55) belongs to the
-# battery and the weather now, and check_watchface.py keeps it that way.
-DEV_TOP_ROW_Y = 52
-DEV_WEATHER_ICON_BOX = (258, 54, 42, 42)
-DEV_WEATHER_TEMP_BOX = (306, 56, 80, 44)     # "21C", 30 px
-DEV_WEATHER_COND_BOX = (306, 100, 100, 22)   # "Clear", 15 px
-DEV_WEATHER_RANGE_BOX = (306, 122, 100, 19)  # "24 / 16", 13 px
-DEV_DATE_BOX = (62, 118, 190, 34)            # "12.17 (THU)", 22 px
-DEV_RULE = (62, 152, 193, 152)               # the green underline under the date
-DEV_CLOCK_HOUR_BOX = (62, 158, 78, 84)       # right-aligned "10"
-DEV_CLOCK_COLON_BOX = (140, 158, 24, 84)     # the green ":"
-DEV_CLOCK_MINUTE_BOX = (164, 158, 78, 84)    # left-aligned "09"
-# Steps and heart rate now carry the icons style 1 uses, one step to the left of each number and
-# level with it (centre y = 269), which is above the artwork's "1,248 contributions" caption
-# (y ~ 288-302) instead of on top of it. The numbers themselves keep their 22 px line. The
-# footprints are a 32 px drawing, so 28 px keeps them reading as footprints; at 24 the two prints
-# blur into a pair of dots. The old STEPS and BPM labels sat exactly on that caption and said what
-# the icons now say, so they are gone.
-DEV_STEPS_ICON_BOX = (26, 255, 28, 28)       # icon_steps at 28 x 28, upright
-DEV_STEPS_BOX = (62, 252, 100, 34)           # "4,662", 22 px
-DEV_HEART_ICON_BOX = (130, 258, 22, 22)      # icon_heart at 22 x 22, upright
-DEV_HEART_BOX = (158, 252, 60, 34)           # "72", 22 px
-DEV_CODE_X = 246
+# 0.2.1 spent the freed header row on a 44 x 30 gauge and a 30 px temperature. 0.2.2 hands the row
+# back: the battery is now a small token in the upper-left arc (a 30 x 18 cell, the charge at
+# 20 px, BATTERY at 10 px), while the weather grew into the upper-right one (a 48 px icon, the
+# temperature at 38 px, the condition at 17 and the high/low at 14). The weather also moved left,
+# out of the far corner: the battery is only glanced at, so the block that a wrist is asked for
+# sits in the open space between the cell and the right bezel instead of hugging the rim.
+DEV_BATTERY_BODY = (82, 60, 30, 18)
+DEV_BATTERY_RADIUS = 4
+DEV_BATTERY_NUB = (112, 65, 4, 8)
+DEV_BATTERY_FILL = (86, 64, 22, 10)
+DEV_BATTERY_BOX = (122, 54, 60, 30)          # "82%", 20 px, ink from x = 122 (cell centre y 69)
+DEV_BATTERY_LABEL_BOX = (82, 81, 80, 17)     # "BATTERY", 10 px, under the cell
+# Nothing but the artwork may start above this line: the header row belongs to the battery and
+# the weather now, and check_watchface.py keeps it that way. The line is the top of the temperature
+# box, whose 38 px line reaches higher than the other boxes even though its glyphs do not.
+DEV_TOP_ROW_Y = 43
+DEV_WEATHER_ICON_BOX = (212, 46, 48, 48)     # 50 px clear of the BATTERY label, 39 px off the rim
+DEV_WEATHER_TEMP_BOX = (268, 43, 74, 54)     # "21C", 38 px, ink 55-85, level with the icon's middle
+DEV_WEATHER_COND_BOX = (268, 96, 100, 25)    # "Clear", 17 px
+DEV_WEATHER_RANGE_BOX = (268, 121, 100, 21)  # "24 / 16", 14 px
+DEV_DATE_BOX = (58, 116, 200, 36)            # "12.17 (THU)", 24 px, centre y 134
+DEV_RULE = (58, 156, 201, 156)               # the sage underline, as long as the date's ink
+DEV_CLOCK_HOUR_BOX = (54, 162, 74, 82)       # right-aligned "10", ink 58-128
+DEV_CLOCK_COLON_BOX = (128, 162, 26, 82)     # the sage ":", centred on x = 141
+DEV_CLOCK_MINUTE_BOX = (154, 162, 78, 82)    # left-aligned "09", ink 154-224
+# Steps and heart rate keep the icons style 1 uses, one step to the left of each number and level
+# with it (centre y = 260). The row ends at y = 275, above the artwork's "1,248 contributions"
+# caption (y ~ 288-302), so the two never touch. At 21 px the figures no longer compete with the
+# clock, and the footprints at 24 are the smallest size that still reads as a stride.
+DEV_STEPS_ICON_BOX = (28, 248, 24, 24)       # icon_steps at 24 x 24, upright, centre y 260
+DEV_STEPS_BOX = (58, 244, 100, 32)           # "4,662", 21 px
+DEV_HEART_ICON_BOX = (132, 250, 20, 20)      # icon_heart at 20 x 20, upright, centre y 260
+DEV_HEART_BOX = (158, 244, 60, 32)           # "72", 21 px
+DEV_CODE_X = 250                             # 26 px clear of the minute's ink, not 7
 DEV_CODE_Y = 158
 DEV_CODE_STEP = 15
 DEV_CODE_BOX = (DEV_CODE_X, DEV_CODE_Y, 150, 18)
@@ -201,28 +215,33 @@ DEV_CODE_LINES = (
     "  return openSource",
     "}",
 )
+# One ink per line, in the order a Kotlin highlighter would use them: plain, the declaration in
+# blue, the call in purple, the return in sage, and the closing brace plain again.
+DEV_CODE_INKS = (DEV_CODE_INK, DEV_BLUE, DEV_PURPLE, DEV_SAGE_LIGHT, DEV_CODE_INK)
 DEV_CODE_LINE_BOXES = tuple((DEV_CODE_X, DEV_CODE_Y + index * DEV_CODE_STEP, 150, 18)
                             for index in range(len(DEV_CODE_LINES)))
-DEV_NOTIFY_PILL = (62, 344, 120, 34)
-DEV_BELL_BOX = (72, 353, 16, 16)
-DEV_NOTIFY_COUNT_BOX = (94, 349, 22, 24)     # "3", 15 px
-DEV_NOTIFY_LABEL_BOX = (116, 353, 60, 18)    # "Alerts", 11 px
-DEV_TERMINAL_PILL = (192, 344, 152, 34)
-DEV_TERMINAL_BOX = (202, 350, 110, 21)       # "~ $ git commit", 14 px
-DEV_CURSOR = (306, 351, 8, 18)
-DEV_BAR = (176, 394, 98, 4)
+# The bottom row, sized to its content and centred on the canvas: the two pills together run from
+# x = 100 to x = 344, which at y = 380 (r = 195 from the centre) is still 24 px inside the bezel.
+DEV_NOTIFY_PILL = (100, 346, 100, 34)
+DEV_BELL_BOX = (110, 355, 16, 16)
+DEV_NOTIFY_COUNT_BOX = (130, 350, 20, 24)    # "3", 15 px
+DEV_NOTIFY_LABEL_BOX = (148, 355, 60, 16)    # "Alerts", 11 px
+DEV_TERMINAL_PILL = (208, 346, 136, 34)
+DEV_TERMINAL_BOX = (220, 350, 110, 21)       # "~ $ git commit", 14 px
+DEV_CURSOR = (321, 351, 8, 18)
+DEV_BAR = (176, 392, 98, 4)
 DEV_PILL_RADIUS = 17
 DEV_TERMINAL_RADIUS = 8
 
 DEV_SIZES = {
-    "battery": 28,
-    "label": 12,
-    "weather_temp": 30,
-    "weather_cond": 15,
-    "weather_range": 13,
-    "date": 22,
-    "clock": 58,
-    "steps": 22,
+    "battery": 20,
+    "label": 10,
+    "weather_temp": 38,
+    "weather_cond": 17,
+    "weather_range": 14,
+    "date": 24,
+    "clock": 54,
+    "steps": 21,
     "alert": 15,
     "terminal": 14,
     "code": 11,
@@ -447,7 +466,8 @@ def draw_gauge(canvas: Image.Image, percent: int,
                body_radius: float = GAUGE_BODY_RADIUS,
                nub_radius: float = GAUGE_NUB_RADIUS,
                fill_radius: float = GAUGE_FILL_RADIUS,
-               stroke: int = 2) -> None:
+               stroke: int = 2,
+               fill_ink: tuple[int, int, int] = (255, 255, 255)) -> None:
     """The vector battery from watchface.xml: cell, terminal, and the bar that follows the charge."""
     draw = ImageDraw.Draw(canvas)
     left, top, width, height = body
@@ -460,7 +480,7 @@ def draw_gauge(canvas: Image.Image, percent: int,
     fill_width = max(GAUGE_FILL_MIN,
                      round(fill_max * max(0, min(100, percent)) / 100))
     draw.rounded_rectangle([fill_left, fill_top, fill_left + fill_width, fill_top + fill_height],
-                           radius=fill_radius, fill=(255, 255, 255, 255))
+                           radius=fill_radius, fill=(*fill_ink, 255))
 
 
 def build_preview(background: Image.Image, icons: dict[str, Image.Image]) -> Image.Image:
@@ -493,22 +513,46 @@ def build_preview(background: Image.Image, icons: dict[str, Image.Image]) -> Ima
     return canvas.convert("RGB")
 
 
+def tone_down(image: Image.Image, saturation: float = DEV_ART_SATURATION,
+              brightness: float = DEV_ART_BRIGHTNESS) -> Image.Image:
+    """Pull an artwork's saturation and brightness down a notch, leaving its alpha alone.
+
+    Each pixel is mixed toward its own luminance (0 = grey, 1 = untouched) and then scaled, which
+    mutes the neon greens and the sun's yellow without touching the black field: #060B14 stays
+    #060B14 to the eye, so the AMOLED still switches it off.
+    """
+    has_alpha = image.mode == "RGBA"
+    alpha = image.getchannel("A") if has_alpha else None
+    pixels = np.asarray(image.convert("RGB")).astype(np.float32) / 255.0
+    luminance = pixels @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    muted = luminance[..., None] + (pixels - luminance[..., None]) * saturation
+    muted = np.clip(muted * brightness, 0.0, 1.0)
+    result = Image.fromarray((muted * 255.0).round().astype(np.uint8), "RGB")
+    if alpha is not None:
+        result.putalpha(alpha)
+    return result
+
+
 def build_dev_background() -> Image.Image:
-    """The GitHub Dev artwork, exactly as drawn: a 450 x 450 canvas of #060B14."""
+    """The GitHub Dev artwork, one notch down: a 450 x 450 canvas of near-black #060B14."""
     with Image.open(DEV_SOURCE) as source:
         background = source.convert("RGB")
     if background.size != (CANVAS, CANVAS):
         background = background.resize((CANVAS, CANVAS), Image.Resampling.LANCZOS)
-    return background
+    return tone_down(background)
 
 
 # --- style 2 icons ---------------------------------------------------------
-def _draw_weather(size: int = 42) -> Image.Image:
-    """A sun behind a cloud: a warm disc with eight rays, and a white cloud across its foot.
+def _draw_weather(size: int = 48) -> Image.Image:
+    """A sun behind a cloud: a warm disc with eight rays, and a soft cloud across its foot.
 
     The drawing is laid out on a 32-unit grid and scaled to whatever `size` asks for, so the same
-    artwork stays crisp at 42 px where the freed header row gives it room.
+    artwork stays crisp at 48 px, the size the upper-right arc gives it. The two inks are the
+    palette's own sun and cloud pulled down by `tone_down`, so the icon sits in the same light as
+    the artwork behind it instead of glowing over it.
     """
+    sun_ink = tuple(tone_down(Image.new("RGB", (1, 1), (251, 191, 36))).getpixel((0, 0)))
+    cloud_ink = tuple(tone_down(Image.new("RGB", (1, 1), (229, 231, 235))).getpixel((0, 0)))
     side = size * SUPERSAMPLE
     image = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
@@ -517,7 +561,7 @@ def _draw_weather(size: int = 42) -> Image.Image:
     def box(*values: float) -> list[float]:
         return [value * unit for value in values]
 
-    sun = (251, 191, 36, 255)          # #FBBF24
+    sun = (*sun_ink, 255)              # #FBBF24, one notch down
     draw.ellipse(box(4.0, 4.0, 18.0, 18.0), fill=sun)
     for angle in range(0, 360, 45):
         radians = math.radians(angle)
@@ -526,7 +570,7 @@ def _draw_weather(size: int = 42) -> Image.Image:
                       11.0 + outer * math.cos(radians), 11.0 + outer * math.sin(radians)),
                   fill=sun, width=int(1.6 * unit))
 
-    cloud = (229, 231, 235, 255)       # #E5E7EB
+    cloud = (*cloud_ink, 255)          # #E5E7EB, one notch down
     draw.ellipse(box(9.0, 15.0, 21.0, 27.0), fill=cloud)
     draw.ellipse(box(17.0, 13.0, 29.0, 25.0), fill=cloud)
     draw.rounded_rectangle(box(10.0, 19.0, 30.0, 27.0), radius=4 * unit, fill=cloud)
@@ -539,7 +583,7 @@ def _draw_bell(size: int = 16) -> Image.Image:
     image = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     unit = side / size
-    ink = (255, 255, 255, 255)
+    ink = (*DEV_TEXT, 255)             # #DCE3EC, the palette's off-white rather than pure white
 
     def box(*values: float) -> list[float]:
         return [value * unit for value in values]
@@ -588,43 +632,43 @@ def build_dev_preview(background: Image.Image, icons: dict[str, Image.Image]) ->
     canvas = background.copy().convert("RGBA")
     draw = ImageDraw.Draw(canvas)
 
-    _dev_part(canvas, "dev_date", DEV_DATE_BOX, DEV_PREVIEW["date"], DEV_SIZES["date"], DEV_MINT)
-    draw.line([DEV_RULE[0], DEV_RULE[1], DEV_RULE[2], DEV_RULE[3]], fill=(*DEV_GREEN, 255),
+    _dev_part(canvas, "dev_date", DEV_DATE_BOX, DEV_PREVIEW["date"], DEV_SIZES["date"],
+              DEV_TEXT_SECOND)
+    draw.line([DEV_RULE[0], DEV_RULE[1], DEV_RULE[2], DEV_RULE[3]], fill=(*DEV_SAGE, 255),
               width=3, joint="curve")
 
-    _dev_line(canvas, DEV_CLOCK_HOUR_BOX, DEV_PREVIEW["hour"], DEV_SIZES["clock"], DEV_WHITE,
+    _dev_line(canvas, DEV_CLOCK_HOUR_BOX, DEV_PREVIEW["hour"], DEV_SIZES["clock"], DEV_TEXT,
               ANCHORS[DEV_CLOCK_ALIGN[0]])
-    _dev_part(canvas, "dev_clock_colon", DEV_CLOCK_COLON_BOX, ":", DEV_SIZES["clock"], DEV_GREEN)
-    _dev_line(canvas, DEV_CLOCK_MINUTE_BOX, DEV_PREVIEW["minute"], DEV_SIZES["clock"], DEV_WHITE,
+    _dev_part(canvas, "dev_clock_colon", DEV_CLOCK_COLON_BOX, ":", DEV_SIZES["clock"], DEV_SAGE)
+    _dev_line(canvas, DEV_CLOCK_MINUTE_BOX, DEV_PREVIEW["minute"], DEV_SIZES["clock"], DEV_TEXT,
               ANCHORS[DEV_CLOCK_ALIGN[1]])
 
     draw_gauge(canvas, DEV_PREVIEW_PERCENT, body=DEV_BATTERY_BODY, nub=DEV_BATTERY_NUB,
-               fill=DEV_BATTERY_FILL, ink=DEV_SOFT, body_radius=DEV_BATTERY_RADIUS,
-               nub_radius=1.5, fill_radius=3, stroke=3)
+               fill=DEV_BATTERY_FILL, ink=DEV_SILVER, body_radius=DEV_BATTERY_RADIUS,
+               nub_radius=1, fill_radius=2, stroke=2, fill_ink=DEV_TEXT)
     _dev_part(canvas, "dev_battery", DEV_BATTERY_BOX, DEV_PREVIEW["battery"],
-              DEV_SIZES["battery"], DEV_WHITE)
+              DEV_SIZES["battery"], DEV_TEXT)
     _dev_part(canvas, "dev_battery_label", DEV_BATTERY_LABEL_BOX, "BATTERY", DEV_SIZES["label"],
-              DEV_DIM)
+              DEV_TEXT_TERTIARY)
 
     _paste_icon(canvas, icons["icon_weather"], DEV_WEATHER_ICON_BOX)
     _dev_part(canvas, "dev_weather_temp", DEV_WEATHER_TEMP_BOX, DEV_PREVIEW["temperature"],
-              DEV_SIZES["weather_temp"], DEV_WHITE)
+              DEV_SIZES["weather_temp"], DEV_TEXT)
     _dev_part(canvas, "dev_weather_condition", DEV_WEATHER_COND_BOX, DEV_PREVIEW["condition"],
-              DEV_SIZES["weather_cond"], DEV_INK)
+              DEV_SIZES["weather_cond"], DEV_TEXT_SECOND)
     _dev_part(canvas, "dev_weather_range", DEV_WEATHER_RANGE_BOX, DEV_PREVIEW["range"],
-              DEV_SIZES["weather_range"], DEV_DIM)
+              DEV_SIZES["weather_range"], DEV_TEXT_TERTIARY)
 
     _paste_icon(canvas, icons["icon_steps"], DEV_STEPS_ICON_BOX)
     _dev_part(canvas, "dev_steps", DEV_STEPS_BOX, DEV_PREVIEW["steps"], DEV_SIZES["steps"],
-              DEV_WHITE)
+              DEV_TEXT)
     _paste_icon(canvas, icons["icon_heart"], DEV_HEART_ICON_BOX)
     _dev_part(canvas, "dev_heart", DEV_HEART_BOX, DEV_PREVIEW["heart"], DEV_SIZES["steps"],
-              DEV_WHITE)
+              DEV_TEXT)
 
-    for box, text, line in zip(DEV_CODE_LINE_BOXES, DEV_CODE_LINES,
-                               ("dev_code_1", "dev_code_2", "dev_code_3", "dev_code_4",
-                                "dev_code_5")):
-        ink = DEV_GREEN if text.startswith("  ") else DEV_SOFT
+    for box, text, ink, line in zip(DEV_CODE_LINE_BOXES, DEV_CODE_LINES, DEV_CODE_INKS,
+                                    ("dev_code_1", "dev_code_2", "dev_code_3", "dev_code_4",
+                                     "dev_code_5")):
         _dev_part(canvas, line, box, text, DEV_SIZES["code"], ink)
 
     draw.rounded_rectangle([DEV_NOTIFY_PILL[0], DEV_NOTIFY_PILL[1],
@@ -634,21 +678,21 @@ def build_dev_preview(background: Image.Image, icons: dict[str, Image.Image]) ->
                            outline=(*DEV_PANEL_EDGE, 255), width=1)
     _paste_icon(canvas, icons["icon_bell"], DEV_BELL_BOX)
     _dev_part(canvas, "dev_alerts_count", DEV_NOTIFY_COUNT_BOX, DEV_PREVIEW["alerts"],
-              DEV_SIZES["alert"], DEV_WHITE)
+              DEV_SIZES["alert"], DEV_TEXT)
     _dev_part(canvas, "dev_alerts_label", DEV_NOTIFY_LABEL_BOX, "Alerts", DEV_SIZES["label"],
-              DEV_INK)
+              DEV_TEXT_SECOND)
 
     draw.rounded_rectangle([DEV_TERMINAL_PILL[0], DEV_TERMINAL_PILL[1],
                             DEV_TERMINAL_PILL[0] + DEV_TERMINAL_PILL[2],
                             DEV_TERMINAL_PILL[1] + DEV_TERMINAL_PILL[3]],
                            radius=DEV_TERMINAL_RADIUS, fill=(*DEV_PANEL, 255),
-                           outline=(*DEV_GREEN_DIM, 255), width=1)
+                           outline=(*DEV_SAGE_DEEP, 255), width=1)
     _dev_part(canvas, "dev_terminal_text", DEV_TERMINAL_BOX, DEV_PREVIEW["terminal"],
-              DEV_SIZES["terminal"], DEV_GREEN)
+              DEV_SIZES["terminal"], DEV_SAGE_LIGHT)
     draw.rounded_rectangle([DEV_CURSOR[0], DEV_CURSOR[1], DEV_CURSOR[0] + DEV_CURSOR[2],
-                            DEV_CURSOR[1] + DEV_CURSOR[3]], radius=2, fill=(*DEV_GREEN, 255))
+                            DEV_CURSOR[1] + DEV_CURSOR[3]], radius=2, fill=(*DEV_SAGE_LIGHT, 255))
     draw.rounded_rectangle([DEV_BAR[0], DEV_BAR[1], DEV_BAR[0] + DEV_BAR[2],
-                            DEV_BAR[1] + DEV_BAR[3]], radius=2, fill=(*DEV_GREEN, 255))
+                            DEV_BAR[1] + DEV_BAR[3]], radius=2, fill=(*DEV_SAGE, 255))
 
     return canvas.convert("RGB")
 

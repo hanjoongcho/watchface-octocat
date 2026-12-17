@@ -209,29 +209,37 @@
         ============================================================================
 
         The artwork (drawable-nodpi/bg_octocat_dev.png) is the coding Octocat on his laptop with
-        the year's contribution graph behind him, on a 450 x 450 canvas of #060B14. The read-out
-        is laid over it in GitHub's green:
+        the year's contribution graph behind him, on a near-black canvas. Both it and the
+        weather icon are pulled down one notch (saturation 85 %, brightness 92 %), and the
+        read-out carries no pure white at all:
 
-            battery     cell (110, 56) 44x30, live bar, "82%" 28 px + "BATTERY" 12 px
-            weather     (258, 54) 42 px icon, "21C" 30 px, condition 15 px, "24 / 16" 13 px
-            date        (62, 118)  "12.17 (THU)" 22 px in #5EEAD4, green rule under it
-            clock       (62, 158)  "10" 58 px, green ":" , "09": 176 px wide in total
-            steps/heart (26, 255) footprints + "4,662", coral heart + "72", 22 px, no labels
-            code        (246, 158) five 11 px lines of Kotlin
-            bottom      notification pill, "~ $ git commit" terminal, green bar at (176, 394)
+            battery     cell (82, 60) 30x18, live bar, "82%" 20 px + "BATTERY" 10 px
+            weather     (214, 46) 48 px icon, "21C" 38 px, condition 17 px, "24 / 16" 14 px
+            date        (58, 116)  "12.17 (THU)" 24 px in #8A96A6, sage rule under it
+            clock       (54, 162)  "10" 54 px, sage ":", "09": 170 px wide in total
+            steps/heart (28, 248) footprints + "4,662", coral heart + "72", 21 px, no labels
+            code        (250, 158) five 11 px lines of Kotlin
+            bottom      notification pill, "~ $ git commit" terminal, sage bar at (176, 392)
+
+        The palette is GitHub sage rather than neon: #DCE3EC for every figure and word (an
+        off-white that does not glare on an AMOLED), #DCE3EC for the battery bar over a #C8D3E0
+        cell, #8A96A6 for the labels and the date, #6E7B8B for the quietest lines, #4EA86E for the
+        colon, the rule under the date and the bottom bar, #5EC27E for the terminal, and #3F8E5D
+        for its hairline border.
 
         There is no header row any more: the Octocat head on its white disc and the "GitHub |
-        Wear OS" line are gone, and the space they used (y 27-55) went to the two readings that were
-        cramped, so the battery gauge and the weather block now open the face at y = 52 and y = 54,
-        larger than they were and still inside the round bezel (anything outside r = 222 from the
-        centre at (225, 225) is cropped).
+        Wear OS" line are gone. The battery took the upper-left arc as a small token so it no
+        longer competes with the clock, and the weather moved left off the rim into the open space
+        beside the battery, where it could grow: a 48 px icon and a 38 px temperature in a block
+        that runs from x = 212 to x = 342, still inside the round bezel (anything outside r = 222
+        from the centre at (225, 225) is cropped).
 
-        The date and the clock are split three ways so the colon can be green on its own: the hour
+        The date and the clock are split three ways so the colon can be sage on its own: the hour
         is right-aligned in its box, the colon centered in the next, the minute left-aligned in the
         third, which keeps the two halves in place whatever digits the clock shows.
 
         In always-on display the artwork drops to alpha 75, the read-out leaves and the date and
-        the clock come back in a dim grey with a #166534 colon.
+        the clock come back in a dim grey with a #3F8E5D colon.
       -->
       <ListOption id="dev">
         <Group name="github_dev" x="0" y="0" width="450" height="450">
@@ -242,31 +250,32 @@
           </PartImage>
 
           <!--
-            Battery: the same live gauge as the dark style, now the size of the freed header row.
-            The bar width is the charge, clamped twice, so the cell never draws outside itself.
+            Battery: the same live gauge as the dark style, small in the upper-left arc so the
+            clock stays the hero. The bar width is the charge, clamped twice, so the cell never
+            draws outside itself.
           -->
           <PartDraw x="0" y="0" width="450" height="450" name="dev_battery_gauge">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <RoundRectangle x="110" y="56" width="44" height="30" cornerRadiusX="6"
-                            cornerRadiusY="6">
-              <Stroke color="#ffd2dce6" thickness="3" />
+            <RoundRectangle x="82" y="60" width="30" height="18" cornerRadiusX="4"
+                            cornerRadiusY="4">
+              <Stroke color="#ffc8d3e0" thickness="2" />
             </RoundRectangle>
-            <RoundRectangle x="155" y="66" width="5" height="12" cornerRadiusX="1.5"
-                            cornerRadiusY="1.5">
-              <Fill color="#ffd2dce6" />
+            <RoundRectangle x="112" y="65" width="4" height="8" cornerRadiusX="1"
+                            cornerRadiusY="1">
+              <Fill color="#ffc8d3e0" />
             </RoundRectangle>
-            <RoundRectangle x="116" y="62" width="32" height="18" cornerRadiusX="3"
-                            cornerRadiusY="3">
+            <RoundRectangle x="86" y="64" width="22" height="10" cornerRadiusX="2"
+                            cornerRadiusY="2">
               <Transform target="width"
-                         value="clamp(32 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 32)" />
-              <Fill color="#ffffffff" />
+                         value="clamp(22 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 22)" />
+              <Fill color="#ffdce3ec" />
             </RoundRectangle>
           </PartDraw>
 
-          <PartText x="168" y="52" width="80" height="40" name="dev_battery">
+          <PartText x="122" y="54" width="60" height="30" name="dev_battery">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
-              <Font family="mplus_rounded_bold" size="28" color="#ffffffff">
+              <Font family="mplus_rounded_bold" size="20" color="#ffdce3ec">
                 <Template><![CDATA[%d%%]]>
                   <Parameter expression="[BATTERY_PERCENT]" />
                 </Template>
@@ -274,10 +283,10 @@
             </Text>
           </PartText>
 
-          <PartText x="110" y="92" width="100" height="18" name="dev_battery_label">
+          <PartText x="82" y="81" width="80" height="17" name="dev_battery_label">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
-              <Font family="mplus_rounded_bold" size="12" color="#ff7e8b99">BATTERY</Font>
+              <Font family="mplus_rounded_bold" size="10" color="#ff6e7b8b">BATTERY</Font>
             </Text>
           </PartText>
 
@@ -286,7 +295,10 @@
             when the phone has handed weather to the watch, and a quiet placeholder when it has
             not, so an empty corner never looks like a broken face. The high and low are today's
             from the daily forecast — WEATHER.DAYS.0 — which is the form both the v2 schema and the
-            data source reference spell out.
+            data source reference spell out. It is the largest reading on the top row by design:
+            the battery only needs to be glanced at, the temperature is what a wrist is asked for —
+            which is why the block sits beside the battery rather than out at the rim, so the icon
+            and the 38 px figure have room to grow without leaving the bezel.
           -->
           <Condition>
             <Expressions>
@@ -294,15 +306,15 @@
             </Expressions>
 
             <Compare expression="dev_weather_ready">
-              <PartImage x="258" y="54" width="42" height="42" name="dev_weather_icon">
+              <PartImage x="212" y="46" width="48" height="48" name="dev_weather_icon">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Image resource="icon_weather" />
               </PartImage>
 
-              <PartText x="306" y="56" width="80" height="44" name="dev_weather_temp">
+              <PartText x="268" y="43" width="74" height="54" name="dev_weather_temp">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
-                  <Font family="mplus_rounded_bold" size="30" color="#ffffffff">
+                  <Font family="mplus_rounded_bold" size="38" color="#ffdce3ec">
                     <Template><![CDATA[%d%s]]>
                       <Parameter expression="[WEATHER.TEMPERATURE]" />
                       <Parameter expression='[WEATHER.TEMPERATURE_UNIT] == 1 ? "C" : "F"' />
@@ -311,10 +323,10 @@
                 </Text>
               </PartText>
 
-              <PartText x="306" y="100" width="100" height="22" name="dev_weather_condition">
+              <PartText x="268" y="96" width="100" height="25" name="dev_weather_condition">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
-                  <Font family="mplus_rounded_bold" size="15" color="#ff9eaab9">
+                  <Font family="mplus_rounded_bold" size="17" color="#ff8a96a6">
                     <Template><![CDATA[%s]]>
                       <Parameter expression="[WEATHER.CONDITION_NAME]" />
                     </Template>
@@ -322,10 +334,10 @@
                 </Text>
               </PartText>
 
-              <PartText x="306" y="122" width="100" height="19" name="dev_weather_range">
+              <PartText x="268" y="121" width="100" height="21" name="dev_weather_range">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
-                  <Font family="mplus_rounded_bold" size="13" color="#ff7e8b99">
+                  <Font family="mplus_rounded_bold" size="14" color="#ff6e7b8b">
                     <Template><![CDATA[%d / %d]]>
                       <Parameter expression="[WEATHER.DAYS.0.TEMPERATURE_HIGH]" />
                       <Parameter expression="[WEATHER.DAYS.0.TEMPERATURE_LOW]" />
@@ -336,32 +348,32 @@
             </Compare>
 
             <Default>
-              <PartImage x="258" y="54" width="42" height="42" name="dev_weather_icon_off">
+              <PartImage x="212" y="46" width="48" height="48" name="dev_weather_icon_off">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Image resource="icon_weather" />
               </PartImage>
 
-              <PartText x="306" y="56" width="80" height="44" name="dev_weather_none">
+              <PartText x="268" y="43" width="74" height="54" name="dev_weather_none">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
-                  <Font family="mplus_rounded_bold" size="30" color="#ff55606c">--</Font>
+                  <Font family="mplus_rounded_bold" size="38" color="#ff6e7b8b">--</Font>
                 </Text>
               </PartText>
 
-              <PartText x="306" y="100" width="100" height="22" name="dev_weather_note">
+              <PartText x="268" y="96" width="100" height="25" name="dev_weather_note">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
-                  <Font family="mplus_rounded_bold" size="15" color="#ff55606c">No weather</Font>
+                  <Font family="mplus_rounded_bold" size="17" color="#ff6e7b8b">No weather</Font>
                 </Text>
               </PartText>
             </Default>
           </Condition>
 
-          <!-- Date with the green rule under it, as a shell prompt would underline a folder -->
-          <PartText x="62" y="118" width="190" height="34" name="dev_date">
+          <!-- Date with the sage rule under it, as a shell prompt would underline a folder -->
+          <PartText x="58" y="116" width="200" height="36" name="dev_date">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
-              <Font family="mplus_rounded_bold" size="22" color="#ff5eead4">
+              <Font family="mplus_rounded_bold" size="24" color="#ff8a96a6">
                 <Upper>
                   <Template><![CDATA[%d.%d (%s)]]>
                     <Parameter expression="[MONTH]" />
@@ -373,10 +385,10 @@
             </Text>
           </PartText>
 
-          <PartText x="62" y="118" width="190" height="34" name="dev_date_ambient" alpha="0">
+          <PartText x="58" y="116" width="200" height="36" name="dev_date_ambient" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="255" />
             <Text align="START">
-              <Font family="mplus_rounded_bold" size="22" color="#ff7e8b99">
+              <Font family="mplus_rounded_bold" size="24" color="#ff6e7b8b">
                 <Upper>
                   <Template><![CDATA[%d.%d (%s)]]>
                     <Parameter expression="[MONTH]" />
@@ -390,75 +402,75 @@
 
           <PartDraw x="0" y="0" width="450" height="450" name="dev_rule">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Line startX="62" startY="152" endX="193" endY="152">
-              <Stroke color="#ff22c55e" thickness="3" cap="ROUND" />
+            <Line startX="58" startY="156" endX="201" endY="156">
+              <Stroke color="#ff4ea86e" thickness="3" cap="ROUND" />
             </Line>
           </PartDraw>
 
           <!--
-            The clock, three parts: the hour, the green colon, the minute. format="hh" and
+            The clock, three parts: the hour, the sage colon, the minute. format="hh" and
             format="mm" are both allowed by the schema's time pattern, and splitting them is what
             lets the colon carry its own colour. hourFormat="24" keeps the face on the 24-hour
             time the design shows.
           -->
           <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText x="62" y="158" width="78" height="84" format="hh" hourFormat="24"
+            <TimeText x="54" y="162" width="74" height="82" format="hh" hourFormat="24"
                       align="END" alpha="255">
               <Variant mode="AMBIENT" target="alpha" value="0" />
-              <Font family="mplus_rounded_bold" size="58" color="#ffffffff" />
+              <Font family="mplus_rounded_bold" size="54" color="#ffdce3ec" />
             </TimeText>
 
-            <TimeText x="62" y="158" width="78" height="84" format="hh" hourFormat="24"
+            <TimeText x="54" y="162" width="74" height="82" format="hh" hourFormat="24"
                       align="END" alpha="0">
               <Variant mode="AMBIENT" target="alpha" value="255" />
-              <Font family="mplus_rounded_bold" size="58" color="#ff7e8b99" />
+              <Font family="mplus_rounded_bold" size="54" color="#ff6e7b8b" />
             </TimeText>
 
-            <TimeText x="164" y="158" width="78" height="84" format="mm" hourFormat="24"
+            <TimeText x="154" y="162" width="78" height="82" format="mm" hourFormat="24"
                       align="START" alpha="255">
               <Variant mode="AMBIENT" target="alpha" value="0" />
-              <Font family="mplus_rounded_bold" size="58" color="#ffffffff" />
+              <Font family="mplus_rounded_bold" size="54" color="#ffdce3ec" />
             </TimeText>
 
-            <TimeText x="164" y="158" width="78" height="84" format="mm" hourFormat="24"
+            <TimeText x="154" y="162" width="78" height="82" format="mm" hourFormat="24"
                       align="START" alpha="0">
               <Variant mode="AMBIENT" target="alpha" value="255" />
-              <Font family="mplus_rounded_bold" size="58" color="#ff7e8b99" />
+              <Font family="mplus_rounded_bold" size="54" color="#ff6e7b8b" />
             </TimeText>
           </DigitalClock>
 
-          <PartText x="140" y="158" width="24" height="84" name="dev_clock_colon" alpha="255">
+          <PartText x="128" y="162" width="26" height="82" name="dev_clock_colon" alpha="255">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
-              <Font family="mplus_rounded_bold" size="58" color="#ff22c55e">:</Font>
+              <Font family="mplus_rounded_bold" size="54" color="#ff4ea86e">:</Font>
             </Text>
           </PartText>
 
-          <PartText x="140" y="158" width="24" height="84" name="dev_clock_colon_ambient" alpha="0">
+          <PartText x="128" y="162" width="26" height="82" name="dev_clock_colon_ambient" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="255" />
             <Text align="CENTER">
-              <Font family="mplus_rounded_bold" size="58" color="#ff166534">:</Font>
+              <Font family="mplus_rounded_bold" size="54" color="#ff3f8e5d">:</Font>
             </Text>
           </PartText>
 
           <!--
-            Today's steps and the last heart rate, each with the same icon the dark style uses on its
-            bezel: footprints at 28 x 28 and the coral heart at 22 x 22, upright and level with the
-            figures (centre y = 269), one step to the left of them. The icons sit at y = 255 and 258,
-            above the artwork's own "1,248 contributions" caption (y about 288-302), so nothing new
-            is laid over it. The icons are also what the STEPS and BPM labels used to say, and those
-            labels sat exactly on that caption, so they are gone: an icon and a figure, the way the
-            dark style reads.
+            Today's steps and the last heart rate, each with the same icon the dark style uses on
+            its bezel: footprints at 24 x 24 and the coral heart at 20 x 20, upright and level
+            with the figures (centre y = 260), one step to the left of them. The icons sit at
+            y = 248 and 250, and the row ends at y = 275, above the artwork's own "1,248
+            contributions" caption (y about 288-302), so nothing is laid over it. The icons are
+            also what the STEPS and BPM labels used to say, and those labels sat exactly on that
+            caption, so they are gone: an icon and a figure, the way the dark style reads.
           -->
-          <PartImage x="26" y="255" width="28" height="28" name="dev_steps_icon">
+          <PartImage x="28" y="248" width="24" height="24" name="dev_steps_icon">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Image resource="icon_steps" />
           </PartImage>
 
-          <PartText x="62" y="252" width="100" height="34" name="dev_steps">
+          <PartText x="58" y="244" width="100" height="32" name="dev_steps">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
-              <Font family="mplus_rounded_bold" size="22" color="#ffffffff">
+              <Font family="mplus_rounded_bold" size="21" color="#ffdce3ec">
                 <Template><![CDATA[%s]]>
                   <Parameter expression='numberFormat("#,###", [STEP_COUNT])' />
                 </Template>
@@ -466,15 +478,15 @@
             </Text>
           </PartText>
 
-          <PartImage x="130" y="258" width="22" height="22" name="dev_heart_icon">
+          <PartImage x="132" y="250" width="20" height="20" name="dev_heart_icon">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Image resource="icon_heart" />
           </PartImage>
 
-          <PartText x="158" y="252" width="60" height="34" name="dev_heart">
+          <PartText x="158" y="244" width="60" height="32" name="dev_heart">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
-              <Font family="mplus_rounded_bold" size="22" color="#ffffffff">
+              <Font family="mplus_rounded_bold" size="21" color="#ffdce3ec">
                 <Template><![CDATA[%d]]>
                   <Parameter expression="[HEART_RATE]" />
                 </Template>
@@ -482,67 +494,69 @@
             </Text>
           </PartText>
 
-          <!-- A snippet in the corner, over the laptop screen, in green and silver -->
-          <PartText x="246" y="158" width="150" height="18" name="dev_code_1">
+          <!-- A snippet in the corner, over the laptop screen, in four soft syntax inks -->
+          <PartText x="250" y="158" width="150" height="18" name="dev_code_1">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
-              <Font family="mplus_rounded_bold" size="11" color="#ffd2dce6">fun main() {</Font>
+              <Font family="mplus_rounded_bold" size="11" color="#ffc8d3e0">fun main() {</Font>
             </Text>
           </PartText>
 
-          <PartText x="246" y="173" width="150" height="18" name="dev_code_2">
+          <PartText x="250" y="173" width="150" height="18" name="dev_code_2">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
               <Font family="mplus_rounded_bold" size="11"
-                    color="#ff22c55e">  val octocat = GitHub</Font>
+                    color="#ff7aa2f7">  val octocat = GitHub</Font>
             </Text>
           </PartText>
 
-          <PartText x="246" y="188" width="150" height="18" name="dev_code_3">
+          <PartText x="250" y="188" width="150" height="18" name="dev_code_3">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
               <Font family="mplus_rounded_bold" size="11"
-                    color="#ff22c55e">  octocat.commit(today)</Font>
+                    color="#ffb084eb">  octocat.commit(today)</Font>
             </Text>
           </PartText>
 
-          <PartText x="246" y="203" width="150" height="18" name="dev_code_4">
+          <PartText x="250" y="203" width="150" height="18" name="dev_code_4">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
               <Font family="mplus_rounded_bold" size="11"
-                    color="#ff22c55e">  return openSource</Font>
+                    color="#ff5ec27e">  return openSource</Font>
             </Text>
           </PartText>
 
-          <PartText x="246" y="218" width="150" height="18" name="dev_code_5">
+          <PartText x="250" y="218" width="150" height="18" name="dev_code_5">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
-              <Font family="mplus_rounded_bold" size="11" color="#ffd2dce6">}</Font>
+              <Font family="mplus_rounded_bold" size="11" color="#ffc8d3e0">}</Font>
             </Text>
           </PartText>
 
           <!--
             The bottom row: a notification badge on the left and a terminal that is one commit
-            away from a green bar, with the unread count from the watch itself.
+            away from a sage bar, with the unread count from the watch itself. The two pills are
+            sized to their content and centred on the canvas, so the row sits square inside the
+            bottom arc.
           -->
           <PartDraw x="0" y="0" width="450" height="450" name="dev_notify_pill">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <RoundRectangle x="62" y="344" width="120" height="34" cornerRadiusX="17"
+            <RoundRectangle x="100" y="346" width="100" height="34" cornerRadiusX="17"
                             cornerRadiusY="17">
               <Fill color="#ff0a1018" />
               <Stroke color="#ff1f2937" thickness="1.5" />
             </RoundRectangle>
           </PartDraw>
 
-          <PartImage x="72" y="353" width="16" height="16" name="dev_bell">
+          <PartImage x="110" y="355" width="16" height="16" name="dev_bell">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Image resource="icon_bell" />
           </PartImage>
 
-          <PartText x="94" y="349" width="22" height="24" name="dev_alerts_count">
+          <PartText x="130" y="350" width="20" height="24" name="dev_alerts_count">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
-              <Font family="mplus_rounded_bold" size="15" color="#ffffffff">
+              <Font family="mplus_rounded_bold" size="15" color="#ffdce3ec">
                 <Template><![CDATA[%d]]>
                   <Parameter expression="[UNREAD_NOTIFICATION_COUNT]" />
                 </Template>
@@ -550,34 +564,34 @@
             </Text>
           </PartText>
 
-          <PartText x="116" y="353" width="60" height="18" name="dev_alerts_label">
+          <PartText x="148" y="355" width="60" height="16" name="dev_alerts_label">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
-              <Font family="mplus_rounded_bold" size="11" color="#ff9eaab9">Alerts</Font>
+              <Font family="mplus_rounded_bold" size="11" color="#ff8a96a6">Alerts</Font>
             </Text>
           </PartText>
 
           <PartDraw x="0" y="0" width="450" height="450" name="dev_terminal">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <RoundRectangle x="192" y="344" width="152" height="34" cornerRadiusX="8"
+            <RoundRectangle x="208" y="346" width="136" height="34" cornerRadiusX="8"
                             cornerRadiusY="8">
               <Fill color="#ff0a1018" />
-              <Stroke color="#ff166534" thickness="1.5" />
+              <Stroke color="#ff3f8e5d" thickness="1.5" />
             </RoundRectangle>
-            <RoundRectangle x="306" y="351" width="8" height="18" cornerRadiusX="2"
+            <RoundRectangle x="321" y="351" width="8" height="18" cornerRadiusX="2"
                             cornerRadiusY="2">
-              <Fill color="#ff22c55e" />
+              <Fill color="#ff5ec27e" />
             </RoundRectangle>
-            <RoundRectangle x="176" y="394" width="98" height="4" cornerRadiusX="2"
+            <RoundRectangle x="176" y="392" width="98" height="4" cornerRadiusX="2"
                             cornerRadiusY="2">
-              <Fill color="#ff22c55e" />
+              <Fill color="#ff4ea86e" />
             </RoundRectangle>
           </PartDraw>
 
-          <PartText x="202" y="350" width="110" height="21" name="dev_terminal_text">
+          <PartText x="220" y="350" width="110" height="21" name="dev_terminal_text">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
-              <Font family="mplus_rounded_bold" size="14" color="#ff22c55e">~ $ git commit</Font>
+              <Font family="mplus_rounded_bold" size="14" color="#ff5ec27e">~ $ git commit</Font>
             </Text>
           </PartText>
 

@@ -17,12 +17,17 @@ Checks:
   * every drawable is used by something, so leftovers from an older design do not ride along in
     the APK
   * both battery gauges are vector RoundRectangles whose width follows [BATTERY_PERCENT]
+  * the GitHub Dev read-out uses only the softened palette of 0.2.2 — no pure #FFFFFF and none of
+    the neon greens of 0.2.1 — and the artwork behind it is the toned-down version of
+    art/octocat-dev-source.png, so a regenerated asset cannot quietly go back to the harsh tone
   * every bright part of each style drops to alpha 0 in AMBIENT, the dark mark dims to 90 and the
     GitHub Dev artwork to 75, and the dim twins of the date and the clock come in
   * the boxes in watchface.xml still agree with the layout tools/gen_assets.py renders each style's
     preview from, so the picture in the READMEs keeps telling the truth
   * nothing but the artwork starts above the GitHub Dev top row, so the removed header row stays
     free for the battery and the weather
+  * every GitHub Dev box and shape stays inside the r = 222 bezel the device crops to, so the
+    square preview cannot show a figure the wrist would lose
   * every text box is tall enough for one line of its own font (ascent + descent)
   * optional: validate against the official Watch Face Format v2 XSD. The schema is XSD 1.1, so
     the check uses the 'xmlschema' package when it is installed and falls back to lxml, which can
@@ -175,9 +180,14 @@ def check_templates(problems: list[str], path: Path, tree: ET.ElementTree) -> No
 
 
 # The icons, and the sizes tools/gen_assets.py draws them at: native resolution, so the renderer
-# never has to scale them.
+# never has to scale them. icon_weather is drawn at the 48 x 48 the GitHub Dev top row gives it.
 ICON_SIZES = {"icon_heart": 28, "icon_steps": 32,
-              "icon_weather": 42, "icon_bell": 16}
+              "icon_weather": 48, "icon_bell": 16}
+
+# The round glass: the device crops everything outside this circle around the canvas centre, while
+# the preview in docs/ is a full square and would happily show it.
+BEZEL_CENTER = (225, 225)
+BEZEL_RADIUS = 222
 
 # The style switch both sides of the document have to agree on.
 STYLE_CONFIGURATION = "style"
@@ -200,6 +210,94 @@ DEV_BRIGHT_PARTS = (
 # Parts that carry their own AMBIENT twin instead of leaving: (bright part, dim part).
 DEV_AMBIENT_TWINS = (("dev_date", "dev_date_ambient"),
                      ("dev_clock_colon", "dev_clock_colon_ambient"))
+
+# The palette the GitHub Dev read-out is allowed to use (0.2.2, one notch down). The colours live in
+# tools/gen_assets.py so the picture and the wrist cannot drift apart.
+DEV_PALETTE_NAMES = ("DEV_TEXT", "DEV_TEXT_SECOND", "DEV_TEXT_TERTIARY", "DEV_SAGE",
+                     "DEV_SAGE_LIGHT", "DEV_SAGE_DEEP", "DEV_BLUE", "DEV_PURPLE",
+                     "DEV_CODE_INK", "DEV_SILVER", "DEV_PANEL", "DEV_PANEL_EDGE")
+# Colours 0.2.1 used that must not come back: they glare on an AMOLED.
+DEV_BANNED_INKS = {
+    "#ffffff": "pure white is the harsh tone 0.2.2 replaced with #DCE3EC",
+    "#22c55e": "the neon green 0.2.2 replaced with #4EA86E / #5EC27E",
+    "#34d399": "the neon green 0.2.2 replaced with #4EA86E / #5EC27E",
+    "#5eead4": "the mint 0.2.2 replaced with the sage greens",
+}
+
+
+def _hex_ink(value: str) -> str:
+    """#FFRRGGBB (the form the watch face XML uses) as #rrggbb."""
+    digits = value.strip().lower().lstrip("#")
+    return "#" + (digits[2:] if len(digits) == 8 else digits)
+
+
+def check_dev_palette(problems: list[str], watchface: Path) -> None:
+    """GitHub Dev has to be drawn with the softened palette, not with 0.2.1's whites and neons."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        import gen_assets
+    except Exception as exc:  # Pillow or numpy missing: nothing to compare against
+        print(f"note: skipped the GitHub Dev palette check ({exc})")
+        return
+
+    allowed = {"#%02x%02x%02x" % tuple(getattr(gen_assets, name)) for name in DEV_PALETTE_NAMES}
+    dev = _style_options(ET.parse(watchface).getroot()).get("dev")
+    if dev is None:
+        return  # reported by the layout check
+
+    seen = 0
+    for element in dev.iter():
+        for attribute in ("color", "fillColor"):
+            value = element.get(attribute)
+            if not value:
+                continue
+            seen += 1
+            ink = _hex_ink(value)
+            name = element.get("name") or element.tag
+            if ink in DEV_BANNED_INKS:
+                problems.append(
+                    f"watchface.xml: GitHub Dev {name} draws in {ink} — {DEV_BANNED_INKS[ink]}"
+                )
+            elif ink not in allowed:
+                problems.append(
+                    f"watchface.xml: GitHub Dev {name} draws in {ink}, which is not part of the "
+                    f"softened palette {sorted(allowed)}"
+                )
+    if seen == 0:
+        problems.append("watchface.xml: the GitHub Dev style declares no colours at all")
+
+
+def check_dev_artwork(problems: list[str]) -> None:
+    """The artwork in the APK has to be the toned-down source, not the raw one."""
+    try:
+        from PIL import Image
+        import numpy as np
+    except ImportError:
+        return
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        import gen_assets
+    except Exception as exc:
+        print(f"note: skipped the GitHub Dev artwork check ({exc})")
+        return
+
+    artwork = DRAWABLE / f"{DEV_MARK}.png"
+    if not artwork.exists() or not gen_assets.DEV_SOURCE.exists():
+        return  # reported by the canvas check
+
+    with Image.open(gen_assets.DEV_SOURCE) as source:
+        expected = np.asarray(gen_assets.tone_down(
+            source.convert("RGB").resize((450, 450), Image.Resampling.LANCZOS))).astype(int)
+    with Image.open(artwork) as image:
+        actual = np.asarray(image.convert("RGB")).astype(int)
+
+    difference = float(np.abs(actual - expected).mean())
+    if difference > 2.0:
+        problems.append(
+            f"{DEV_MARK}.png: differs from the toned-down art/octocat-dev-source.png by "
+            f"{difference:.1f} levels per channel on average — regenerate it with "
+            "tools/gen_assets.py so the artwork keeps its softened tone"
+        )
 
 
 def check_canvas_assets(problems: list[str]) -> None:
@@ -698,6 +796,55 @@ def check_dev_layout(problems: list[str], watchface: Path) -> None:
                 break
 
 
+def _bezel_excess(point: tuple[float, float]) -> float:
+    """How far past the round bezel a point sits (negative when it is still on the glass)."""
+    dx = point[0] - BEZEL_CENTER[0]
+    dy = point[1] - BEZEL_CENTER[1]
+    return (dx * dx + dy * dy) ** 0.5 - BEZEL_RADIUS
+
+
+def check_dev_bezel(problems: list[str], watchface: Path) -> None:
+    """The GitHub Dev read-out has to stay on the glass, not just in the square preview.
+
+    The wrist crops to a circle of r = 222 around (225, 225) while docs/preview-dev.png is a full
+    square, so a box that pokes past the rim looks fine in the READMEs and loses its last glyphs on
+    the watch. The battery cell already sits about 4 px inside it; the weather's 38 px temperature
+    box is the tightest part of the top row, which is exactly the kind of nudge this catches.
+    """
+    dev = _style_options(ET.parse(watchface).getroot()).get("dev")
+    if dev is None:
+        return  # reported by the layout check
+
+    for element in dev.iter():
+        name = element.get("name")
+        if not name or element.tag not in {"PartText", "PartImage", "PartDraw"}:
+            continue
+        if element.tag == "PartDraw":
+            # A PartDraw spans the canvas and places its ink with absolute coordinates, so what has
+            # to stay on the glass is the shapes inside it, not the box around them.
+            points: list[tuple[float, float]] = []
+            for shape in element.iter():
+                if shape.tag in {"RoundRectangle", "Rectangle"}:
+                    x, y, width, height = _box(shape)
+                    points += [(x, y), (x + width, y), (x, y + height), (x + width, y + height)]
+                elif shape.tag == "Line":
+                    points += [(float(shape.get("startX", 0)), float(shape.get("startY", 0))),
+                               (float(shape.get("endX", 0)), float(shape.get("endY", 0)))]
+        else:
+            x, y, width, height = _box(element)
+            if (x, y, width, height) == (0, 0, 450, 450):
+                continue  # the artwork covers the canvas by design
+            points = [(x, y), (x + width, y), (x, y + height), (x + width, y + height)]
+
+        for point in points:
+            excess = _bezel_excess(point)
+            if excess > 0:
+                problems.append(
+                    f"watchface.xml: GitHub Dev {name} reaches {point}, {excess:.1f} px outside the "
+                    f"r = {BEZEL_RADIUS} bezel around {BEZEL_CENTER}, so the device would crop it"
+                )
+
+
 def check_battery_gauge(problems: list[str], watchface: Path) -> None:
     """Every gauge has to be live: a bar whose width is driven by [BATTERY_PERCENT]."""
     tree = ET.parse(watchface)
@@ -883,6 +1030,9 @@ def main() -> int:
     check_ambient(problems, watchface)
     check_layout_matches_preview(problems, watchface)
     check_dev_layout(problems, watchface)
+    check_dev_bezel(problems, watchface)
+    check_dev_palette(problems, watchface)
+    check_dev_artwork(problems)
 
     if problems:
         print("FAIL")
