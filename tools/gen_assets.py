@@ -21,9 +21,15 @@ Outputs
     app/src/main/res/drawable-nodpi/icon_weather_mono.png    48 x 48 the same sun, in monochrome
     app/src/main/res/drawable-nodpi/icon_bell.png            16 x 16 notification bell (#DCE3EC)
     app/src/main/res/drawable-nodpi/preview.png               picker preview of style 1, 450 x 450
-    docs/preview.png                                          same preview, for the READMEs
-    docs/preview-dev.png                                      style 2 preview, for the READMEs
-    docs/preview-dev-mono.png                                 style 3 preview, for the READMEs
+    docs/preview.png                                          style 1, in a Galaxy Watch 7 mockup
+    docs/preview-dev.png                                      style 2, in a Galaxy Watch 7 mockup
+    docs/preview-dev-mono.png                                 style 3, in a Galaxy Watch 7 mockup
+
+The previews in docs/ are the README's picture of the watch, not the face the system draws. The
+picker takes the raw 450 x 450 canvas from drawable-nodpi, which Galaxy Wearable clips to its own
+circle; the docs images take that same canvas at native size and frame it in a Galaxy Watch 7 body
+— a matte dark-titanium case, a polished rim around the glass and the two physical buttons on the
+right side — so the READMEs and GitHub Pages show the face on a watch instead of a floating square.
 
 The watch face is the GitHub mark turned inside out: the canvas is pure #000000, the Octocat
 silhouette is filled with #0D1117 and traced with a 2.5 px #D2DCE6 hairline, and the clock sits
@@ -828,6 +834,236 @@ def build_mono_icons() -> dict[str, Image.Image]:
     }
 
 
+# --- Galaxy Watch 7 mockup -------------------------------------------------
+# docs/preview*.png frame the finished 450 x 450 canvas in a watch body. Nothing of the face is
+# rescaled: it is pasted at native size, 45 px in from each edge of a 540 x 540 canvas, and the case
+# is built around it — a matte dark-titanium ring 33 px wide with a lit bevel, a recessed step where
+# the metal meets the glass, a hairline of polished metal around the display, and the two physical
+# buttons on the right side at 2 and 4 o'clock. The background is transparent, so the mockup sits on
+# GitHub's light theme and on its dark one without a white card around it.
+MOCKUP = 540                       # the canvas the READMEs and GitHub Pages show
+MOCKUP_SS = 4                      # drawn at 2160 x 2160 and averaged down, like the mark
+MOCKUP_BODY_RADIUS = 258           # the case ends 12 px inside the canvas
+MOCKUP_SCREEN_RADIUS = CANVAS / 2  # 225: the glass edge, exactly the face's own edge
+MOCKUP_SCREEN_OFFSET = (MOCKUP - CANVAS) // 2     # 45: where the face is pasted
+
+# Matte dark titanium. The case is lit from the upper left: the same three inks go from the lit top
+# surface around to the shadowed lower-right edge, and the bevel at the outer edge catches the most
+# light of all.
+CASE_LIT = (100, 107, 116)         # #646B74, the upper-left face of the titanium
+CASE_MID = (72, 78, 86)            # #484E56, the flat top surface
+CASE_DARK = (38, 42, 47)           # #262A2F, the lower-right shade
+CASE_BEVEL = (204, 214, 226)       # #CCD6E2, the polished outer bevel, on the lit side
+CASE_EDGE = (16, 18, 21)           # #101215, the last pixel of the case
+SCREEN_STEP = (9, 10, 12)          # the shadowed step between the metal and the glass
+SCREEN_RIM = (214, 223, 234)       # #D6DFEA, the polished hairline around the display
+BUTTON_LIGHT = (140, 149, 160)     # #8C95A0, the exposed outer cap
+BUTTON_DARK = (40, 44, 50)         # #282C32, where it meets the case
+
+# The case profile, as (position, brightness) pairs: `position` runs from 0 at the outer edge of the
+# case to 1 at the edge of the glass. The metal turns away at the edge, brightens along the bevel,
+# settles onto the flat top surface, and then drops into the shadowed step at the glass. The groove
+# itself is drawn in SCREEN_STEP rather than mixed out of these three inks.
+CASE_PROFILE = (
+    (0.000, 0.10),   # the outermost pixel, already in shade
+    (0.012, 0.55),   # the bevel
+    (0.060, 1.14),   # the top of the bevel, where the light lands
+    (0.150, 1.00),   # the flat top surface
+    (0.780, 0.94),
+    (0.900, 0.72),   # the surface starts to curve down toward the glass
+    (0.960, 0.38),
+    (1.000, 0.20),   # the lip right at the glass
+)
+# How strongly the upper-left light reaches around the case: 1 fully lit, 0 in shade.
+CASE_LIGHT_DIR = (-0.58, -0.82)    # pointing up and to the left, in canvas coordinates
+
+# The two buttons: angles in degrees clockwise from 12 o'clock, the way the face reads them, plus
+# the pill's tangential width and radial length and how far its outer end clears the case.
+# The two buttons: the angle in degrees clockwise from 12 o'clock, the way the face reads it, the
+# pill's width across the case, and the inner and outer radius it spans. Each one reaches 12 px into
+# the case and 14 px out of it, which is how a Galaxy Watch button sits.
+MOCKUP_BUTTONS = ((60.0, 19.0, 240.0, 274.0), (122.0, 20.0, 242.0, 272.0))
+BUTTON_GAP = 4.0                   # the shadowed recess the button comes out of
+
+
+def _smoothstep(edge0: float, edge1: float, values: np.ndarray) -> np.ndarray:
+    """0 below edge0, 1 above edge1, an S-curve in between — the anti-aliasing of every edge here."""
+    ramp = np.clip((values - edge0) / (edge1 - edge0), 0.0, 1.0)
+    return ramp * ramp * (3.0 - 2.0 * ramp)
+
+
+def _case_pixels(side: int) -> tuple[np.ndarray, np.ndarray]:
+    """The case's colour and its alpha at the supersampled size, as float arrays.
+
+    Everything is computed from one number per pixel, `position`: how far out along the 33 px the
+    case spans, from 0 at its outer edge to 1 at the glass. The titanium ink, the light around it and
+    the groove at the glass all hang off that, which is what keeps the mockup a single shape rather
+    than a stack of rings drawn one over another.
+    """
+    yy, xx = np.mgrid[0:side, 0:side].astype(np.float32)
+    centre = side / 2.0
+    scale = side / MOCKUP
+    radius = np.hypot(xx - centre, yy - centre) / scale      # in canvas pixels
+    span = MOCKUP_BODY_RADIUS - MOCKUP_SCREEN_RADIUS
+    position = np.clip((MOCKUP_BODY_RADIUS - radius) / span, 0.0, 1.0)
+
+    brightness = np.interp(position, [pair[0] for pair in CASE_PROFILE],
+                           [pair[1] for pair in CASE_PROFILE]).astype(np.float32)
+
+    # The light comes from the upper left: the lit side of the case is a full step brighter than the
+    # shadowed one, and the bevel is polished enough to flare where it faces the light.
+    norm = np.maximum(radius, 1e-6)
+    facing = np.clip((CASE_LIGHT_DIR[0] * (xx - centre)
+                      + CASE_LIGHT_DIR[1] * (yy - centre)) / norm, -1.0, 1.0)
+    light = 0.88 + 0.14 * facing
+    sheen = (_smoothstep(0.30, 0.05, position) * np.clip(facing, 0.0, 1.0) ** 1.5)
+
+    dark = np.array(CASE_DARK, dtype=np.float32)
+    mid = np.array(CASE_MID, dtype=np.float32)
+    lit = np.array(CASE_LIT, dtype=np.float32)
+    colour = dark + (mid - dark) * np.clip(brightness, 0.0, 1.0)[..., None]
+    colour = colour + (lit - mid) * np.clip(brightness - 1.0, 0.0, 0.4)[..., None]
+    colour = colour * light[..., None]
+
+    bevel = np.array(CASE_BEVEL, dtype=np.float32)
+    colour = colour + (bevel - colour) * np.clip(sheen * 1.5, 0.0, 0.78)[..., None]
+
+    # The step between the metal and the glass: no light reaches down into it, so it reads as a
+    # groove rather than as another surface.
+    groove = _smoothstep(0.975, 0.998, position)[..., None]
+    colour = colour * (1.0 - groove) + np.array(SCREEN_STEP, dtype=np.float32) * groove
+
+    # The outermost pixel turns away from the light and ends on a dark hairline, which is what stops
+    # the case from looking pasted onto a white page.
+    colour = np.clip(colour, 0, 255)
+    colour = colour * (1.0 - _smoothstep(0.010, 0.0, position)[..., None]) \
+        + np.array(CASE_EDGE, dtype=np.float32) * _smoothstep(0.010, 0.0, position)[..., None]
+
+    alpha = _smoothstep(0.0, 1.4, (MOCKUP_BODY_RADIUS - radius) * scale)
+    return colour, alpha
+
+
+def _button_layer(side: int, spec: tuple[float, float, float, float]) -> tuple[Image.Image, tuple[int, int]]:
+    """One button, drawn upright in its own layer, and where its centre goes on the canvas.
+
+    The layer's long axis is the button's own length: the pill is filled with a gradient across it
+    so its upper edge catches the light and its lower edge falls away, ringed by a soft shadow that
+    reads as the recess it comes out of, and then turned so that axis points out along `angle`.
+    """
+    scale = side / MOCKUP
+    angle, width, inner, outer = spec
+    w = int(round(width * scale))
+    l = int(round((outer - inner) * scale))
+    pad = int(round(BUTTON_GAP * scale)) + max(1, int(scale))
+    layer = Image.new("RGBA", (l + 2 * pad, w + 2 * pad), (0, 0, 0, 0))
+    pill = [pad, pad, pad + l - 1, pad + w - 1]
+    radius = w / 2.0
+
+    # The shadow the button casts into the recess it sits in: a slightly larger capsule, soft and
+    # dark, so the metal around it is not swallowed by a hard outline.
+    halo = Image.new("RGBA", layer.size, (0, 0, 0, 0))
+    ImageDraw.Draw(halo).rounded_rectangle([pill[0] - 2.6 * scale, pill[1] - 2.6 * scale,
+                                            pill[2] + 2.6 * scale, pill[3] + 2.6 * scale],
+                                           radius=radius + 2.6 * scale, fill=(0, 0, 0, 170))
+    layer.alpha_composite(halo.filter(ImageFilter.GaussianBlur(1.8 * scale)))
+
+    gradient = np.linspace(0.0, 1.0, l, dtype=np.float32)[None, :, None]
+    light = np.array(BUTTON_LIGHT, dtype=np.float32)
+    dark = np.array(BUTTON_DARK, dtype=np.float32)
+    tone = dark + (light - dark) * gradient
+    bar = Image.fromarray(np.repeat(tone, w, axis=0).astype(np.uint8), "RGB")
+    mask = Image.new("L", layer.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle(pill, radius=radius, fill=255)
+    layer.paste(bar, (pill[0], pill[1]), mask.crop((pill[0], pill[1], pill[0] + l, pill[1] + w)))
+    # Only the seam at the base gets a line: the exposed cap has to stay bright metal, or the button
+    # reads as a pebble resting on the case instead of a part of it.
+    seam = Image.new("RGBA", layer.size, (0, 0, 0, 0))
+    ImageDraw.Draw(seam).line([pill[0] + 1, pill[1] + radius, pill[0] + 1, pill[3] - radius],
+                              fill=(*CASE_EDGE, 200), width=max(1, int(1.4 * scale)))
+    layer.alpha_composite(seam.filter(ImageFilter.GaussianBlur(0.7 * scale)))
+
+    button = layer.rotate(-(angle - 90.0), resample=Image.Resampling.BICUBIC, expand=True)
+    distance = (inner + outer) / 2.0 * scale
+    centre_x = side / 2.0 + distance * math.sin(math.radians(angle))
+    centre_y = side / 2.0 - distance * math.cos(math.radians(angle))
+    return button, (int(round(centre_x - button.width / 2)),
+                    int(round(centre_y - button.height / 2)))
+
+
+def build_watch_mockup(face: Image.Image) -> Image.Image:
+    """Frame a finished 450 x 450 face in a Galaxy Watch 7 body, on a transparent canvas."""
+    side = MOCKUP * MOCKUP_SS
+    scale = MOCKUP_SS
+
+    colour, alpha = _case_pixels(side)
+    case = Image.fromarray(np.dstack([colour.astype(np.uint8),
+                                      (alpha * 255).round().astype(np.uint8)]), "RGBA")
+
+    buttons = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    for spec in MOCKUP_BUTTONS:
+        button, origin = _button_layer(side, spec)
+        buttons.alpha_composite(button, origin)
+
+    # The buttons sit in the same room as the case, so they take the same upper-left light: their
+    # own fill only gives each pill its rounded fall-off, and this scales that by the light the
+    # position faces.
+    yy, xx = np.mgrid[0:side, 0:side].astype(np.float32)
+    distance = np.hypot(xx - side / 2.0, yy - side / 2.0)
+    facing = np.clip((CASE_LIGHT_DIR[0] * (xx - side / 2.0)
+                      + CASE_LIGHT_DIR[1] * (yy - side / 2.0)) / np.maximum(distance, 1e-6),
+                     -1.0, 1.0)
+    button_pixels = np.asarray(buttons, dtype=np.float32)
+    button_pixels[..., :3] = np.clip(button_pixels[..., :3] * (0.96 + 0.06 * facing)[..., None],
+                                     0, 255)
+    buttons = Image.fromarray(button_pixels.round().astype(np.uint8), "RGBA")
+
+    # The shadow the watch would cast on whatever it sits on, taken from the silhouette of the case
+    # and the buttons together so the buttons are not left floating without one.
+    silhouette = Image.alpha_composite(buttons, case).getchannel("A")
+    shadow = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    shadow.paste((0, 0, 0, 105), (0, int(9 * scale)), silhouette.filter(
+        ImageFilter.GaussianBlur(7 * scale)))
+
+    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    canvas.alpha_composite(shadow)
+    canvas.alpha_composite(case)
+    canvas.alpha_composite(buttons)          # they come out of the case, shadowed at their base
+
+    # The glass: the face at native size, clipped to the circle the watch draws it in.
+    radius = distance / scale
+    glass = _smoothstep(MOCKUP_SCREEN_RADIUS + 0.7, MOCKUP_SCREEN_RADIUS - 0.7, radius)
+    screen = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    face_layer = face.convert("RGB").resize((CANVAS * scale, CANVAS * scale),
+                                            Image.Resampling.NEAREST)
+    screen.paste(face_layer, (MOCKUP_SCREEN_OFFSET * scale, MOCKUP_SCREEN_OFFSET * scale))
+    screen.putalpha(Image.fromarray((glass * 255).round().astype(np.uint8), "L"))
+    canvas.alpha_composite(screen)
+
+    # The polished hairline around the display: 2 px of bright metal, brightest where the light is.
+    rim_radius = MOCKUP_SCREEN_RADIUS + 2.0
+    rim_width = 1.7
+    rim = _smoothstep(rim_radius - rim_width / 2 - 0.6, rim_radius - rim_width / 2, radius) \
+        * _smoothstep(rim_radius + rim_width / 2 + 0.6, rim_radius + rim_width / 2, radius)
+    rim_alpha = rim * (0.30 + 0.45 * np.clip(facing, 0.0, 1.0))
+    rim_layer = Image.new("RGBA", (side, side), (*SCREEN_RIM, 0))
+    rim_layer.putalpha(Image.fromarray((np.clip(rim_alpha, 0.0, 1.0) * 255).round()
+                                       .astype(np.uint8), "L"))
+    canvas.alpha_composite(rim_layer)
+
+    # A last, very faint sheen across the upper left of the glass, the way a domed crystal picks up
+    # a window: 6% white at most, so the face underneath still reads exactly as it does on the watch.
+    toward_light = (CASE_LIGHT_DIR[0] * (xx - side / 2.0)
+                    + CASE_LIGHT_DIR[1] * (yy - side / 2.0)) / (MOCKUP_SCREEN_RADIUS * scale)
+    sheen = (np.clip(toward_light, 0.0, 1.0) ** 2
+             * (1.0 - _smoothstep(0.55, 1.05, radius / MOCKUP_SCREEN_RADIUS)) * 0.06)
+    sheen_layer = Image.new("RGBA", (side, side), (255, 255, 255, 0))
+    sheen_layer.putalpha(Image.fromarray((np.clip(sheen, 0.0, 1.0) * 255).round()
+                                         .astype(np.uint8), "L"))
+    canvas.alpha_composite(sheen_layer)
+
+    return canvas.resize((MOCKUP, MOCKUP), Image.Resampling.LANCZOS)
+
+
 def main() -> None:
     DRAWABLE.mkdir(parents=True, exist_ok=True)
     DOCS.mkdir(parents=True, exist_ok=True)
@@ -841,7 +1077,8 @@ def main() -> None:
 
     preview = build_preview(background, icons)
     preview.save(DRAWABLE / "preview.png")
-    preview.save(DOCS / "preview.png")
+    dark_mockup = build_watch_mockup(preview)
+    dark_mockup.save(DOCS / "preview.png")
 
     dev_background = build_dev_background()
     dev_background.save(DRAWABLE / f"{DEV_BG}.png")
@@ -851,7 +1088,8 @@ def main() -> None:
         icon.save(DRAWABLE / f"{name}.png")
 
     dev_preview = build_style2_preview(dev_background, {**icons, **dev_icons}, DEV_INKS)
-    dev_preview.save(DOCS / "preview-dev.png")
+    dev_mockup = build_watch_mockup(dev_preview)
+    dev_mockup.save(DOCS / "preview-dev.png")
 
     mono_background = build_mono_background()
     mono_background.save(DRAWABLE / f"{MONO_BG}.png")
@@ -868,20 +1106,21 @@ def main() -> None:
         "icon_steps": icons["icon_steps"],
         "icon_bell": dev_icons["icon_bell"],
     }, MONO_INKS)
-    mono_preview.save(DOCS / "preview-dev-mono.png")
+    mono_mockup = build_watch_mockup(mono_preview)
+    mono_mockup.save(DOCS / "preview-dev-mono.png")
 
     print(f"bg_octocat_dark {background.size}")
     for name, icon in icons.items():
         print(f"{name:20s} {icon.size}")
-    print(f"preview             {preview.size}")
+    print(f"preview             {preview.size} (picker), {dark_mockup.size} (README) {dark_mockup.mode}")
     print(f"{DEV_BG} {dev_background.size}")
     for name, icon in dev_icons.items():
         print(f"{name:20s} {icon.size}")
-    print(f"preview-dev         {dev_preview.size}")
+    print(f"preview-dev         {dev_preview.size} -> {dev_mockup.size}")
     print(f"{MONO_BG} {mono_background.size}")
     for name, icon in mono_icons.items():
         print(f"{name:20s} {icon.size}")
-    print(f"preview-dev-mono    {mono_preview.size}")
+    print(f"preview-dev-mono    {mono_preview.size} -> {mono_mockup.size}")
 
 
 if __name__ == "__main__":

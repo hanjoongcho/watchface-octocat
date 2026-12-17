@@ -11,9 +11,11 @@ Checks:
   * every Template's format string matches the type of the parameters it is given
   * the style ListConfiguration is declared in UserConfigurations and used in the Scene, with the
     same option ids on both sides and a defaultValue that names one of them
-  * the marks and the previews of all three styles are 450 x 450, the outer edge of the dark canvas
-    is still pure #000000 (no white ring creeping in from the artwork) and its silhouette is really
-    the dark fill
+  * the marks and the picker preview are 450 x 450, the outer edge of the dark canvas is still pure
+    #000000 (no white ring creeping in from the artwork) and its silhouette is really the dark fill
+  * the three README mockups in docs/ are the Galaxy Watch 7 frame tools/gen_assets.py draws —
+    MOCKUP x MOCKUP, transparent outside the case, and, for the dark style, the very same 450 x 450
+    canvas the picker gets inside the glass, so the picture in the READMEs is the face on the wrist
   * the icons are the PNGs tools/gen_assets.py draws, at the sizes they are drawn at
   * every drawable is used by something, so leftovers from an older design do not ride along in
     the APK
@@ -43,6 +45,7 @@ Exit code 0 means everything checked out.
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import re
 import sys
@@ -101,6 +104,12 @@ DEV_MARK = "bg_octocat_dev"
 MONO_MARK = "bg_octocat_dev_mono"
 MARK_FILL = (13, 17, 23)
 EDGE_RING = 6          # the outer pixels of the canvas must stay black: no white ring
+
+# The three images the READMEs and GitHub Pages show: the finished face framed in a Galaxy Watch 7
+# body. They are not the 450 x 450 canvas the watch draws — that one stays in drawable-nodpi, where
+# Galaxy Wearable clips it — so they are checked against the mockup geometry in tools/gen_assets.py
+# rather than against the face's own size.
+README_PREVIEWS = ("docs/preview.png", "docs/preview-dev.png", "docs/preview-dev-mono.png")
 
 
 def res_dirs(kind: str) -> list[Path]:
@@ -350,7 +359,8 @@ def check_style2_artwork(problems: list[str], style: str) -> None:
 
 
 def check_canvas_assets(problems: list[str]) -> None:
-    """The marks and the previews must be the 450 x 450 canvas, and the dark field must stay black."""
+    """The marks must be the 450 x 450 canvas, the dark field must stay black, and the README
+    mockups must be the Galaxy Watch 7 frame tools/gen_assets.py draws around those canvases."""
     try:
         from PIL import Image
         import numpy as np
@@ -360,10 +370,7 @@ def check_canvas_assets(problems: list[str]) -> None:
     for relative in (f"app/src/main/res/drawable-nodpi/{MARK}.png",
                      f"app/src/main/res/drawable-nodpi/{DEV_MARK}.png",
                      f"app/src/main/res/drawable-nodpi/{MONO_MARK}.png",
-                     "app/src/main/res/drawable-nodpi/preview.png",
-                     "docs/preview.png",
-                     "docs/preview-dev.png",
-                     "docs/preview-dev-mono.png"):
+                     "app/src/main/res/drawable-nodpi/preview.png"):
         path = ROOT / relative
         if not path.exists():
             problems.append(f"{relative}: missing")
@@ -411,6 +418,90 @@ def check_canvas_assets(problems: list[str]) -> None:
         with Image.open(icon) as image:
             if image.size != (side, side):
                 problems.append(f"{rel(icon)}: {image.size[0]} x {image.size[1]}, not {side} x {side}")
+
+
+def check_readme_mockups(problems: list[str]) -> None:
+    """docs/preview*.png have to be the Galaxy Watch 7 frame, with the real face behind its glass.
+
+    These are the pictures the READMEs and GitHub Pages show, and they are not what the watch draws
+    — so the check is about the frame: the mockup's size and transparent background come from
+    tools/gen_assets.py, the same 450 x 450 canvas the picker gets sits inside the glass, and the
+    case ring is really there. A hand-edited or stale README picture fails here, which is what keeps
+    the front page honest about the face.
+    """
+    try:
+        from PIL import Image
+        import numpy as np
+    except ImportError:
+        return
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        import gen_assets
+    except Exception as exc:
+        print(f"note: skipped the README mockup check ({exc})")
+        return
+
+    side = gen_assets.MOCKUP
+    centre = side / 2.0
+    offset = gen_assets.MOCKUP_SCREEN_OFFSET
+    # A few pixels inside the glass edge, clear of the polished rim the mockup draws over it.
+    glass = gen_assets.MOCKUP_SCREEN_RADIUS - 6
+    yy, xx = np.mgrid[0:side, 0:side]
+    inside = (xx - centre) ** 2 + (yy - centre) ** 2 <= glass ** 2
+    box = (slice(offset, offset + 450), slice(offset, offset + 450))
+    inside_screen = inside[box]
+
+    with Image.open(DRAWABLE / "preview.png") as image:
+        face = np.asarray(image.convert("RGB")).astype(int)
+
+    for relative in README_PREVIEWS:
+        path = ROOT / relative
+        if not path.exists():
+            problems.append(f"{relative}: missing")
+            continue
+        with Image.open(path) as image:
+            if image.size != (side, side):
+                problems.append(
+                    f"{relative}: {image.size[0]} x {image.size[1]}, not the {side} x {side} Galaxy "
+                    "Watch 7 mockup tools/gen_assets.py draws"
+                )
+                continue
+            if image.mode != "RGBA":
+                problems.append(
+                    f"{relative}: {image.mode}, not RGBA — the mockup has to sit on a transparent "
+                    "background so it works on GitHub's light theme and on its dark one"
+                )
+            mockup = np.asarray(image.convert("RGBA")).astype(int)
+
+        if mockup[..., 3][[0, 0, -1, -1], [0, -1, 0, -1]].any():
+            problems.append(f"{relative}: the corners are not transparent, so the round case is "
+                            "sitting on a filled square")
+
+        # The case has to be there: a ring of metal between the glass and the transparent background.
+        samples = [(int(round(centre + r * math.sin(math.radians(a)))),
+                    int(round(centre - r * math.cos(math.radians(a)))))
+                   for r in (gen_assets.MOCKUP_SCREEN_RADIUS + 14,) for a in (0, 90, 180, 270)]
+        if not all(mockup[y, x, 3] == 255 for x, y in samples):
+            problems.append(
+                f"{relative}: the case is not drawn around the glass, so the mockup is the bare face "
+                "on a transparent canvas"
+            )
+
+        if not (mockup[box][..., 3][inside_screen] == 255).all():
+            problems.append(f"{relative}: part of the glass is transparent, so the face behind it "
+                            "is not drawn")
+
+        # docs/preview.png frames the dark style, the one face that also exists as a PNG in the APK:
+        # what shows through its glass has to be exactly that canvas, or the picture lies.
+        if relative == "docs/preview.png":
+            screen = mockup[box][..., :3]
+            difference = float(np.abs(screen[inside_screen] - face[inside_screen]).mean())
+            if difference > 3.0:
+                problems.append(
+                    f"{relative}: the face inside the glass differs from "
+                    f"drawable-nodpi/preview.png by {difference:.1f} levels per channel on average — "
+                    "regenerate the mockups with tools/gen_assets.py"
+                )
 
 
 def check_no_orphans(problems: list[str], texts: dict[Path, str]) -> None:
@@ -1040,6 +1131,7 @@ def main() -> int:
         print("note: no WFF schema found; run tools/fetch_wff_schema.sh to add the XSD check")
 
     check_canvas_assets(problems)
+    check_readme_mockups(problems)
     check_no_orphans(problems, texts)
     check_user_configurations(problems, watchface)
     check_battery_gauge(problems, watchface)

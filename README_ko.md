@@ -117,7 +117,8 @@ app/src/main/res/raw/watchface.xml        워치페이스 전체: 스타일 전�
 app/src/main/res/xml/watch_face_info.xml  피커 메타데이터 (미리보기, 편집 가능, 중복 인스턴스 허용)
 app/src/main/res/drawable-nodpi/          450 × 450 마크 세 장, 아이콘 여덟 개, 피커 미리보기
 app/src/main/res/font/                    M PLUS Rounded 1c Bold (라틴 서브셋)
-tools/gen_assets.py                       마크·아이콘·미리보기 세 장을 다시 그림
+docs/preview*.png                         세 스타일을 갤럭시 워치7 본체에 담은 리드미용 목업
+tools/gen_assets.py                       마크·아이콘·피커 미리보기와 목업 세 장을 다시 그림
 tools/check_watchface.py                  XML·리소스 참조·데이터 소스·스타일·레이아웃·XSD 검사
 tools/fetch_wff_schema.sh                 공식 WFF v2 XSD를 .wff-schema/로 내려받음
 art/octocat-mark-source.jpg               다크 스타일 윤곽선을 따는 기준이 되는 옥토캣 원본
@@ -194,7 +195,8 @@ art/octocat-dev-source.png                GitHub Dev 아트워크 (흑백 사본
 아트워크와 날씨 아이콘은 같은 `tone_down`을 거칩니다. 픽셀마다 자기 휘도 쪽으로 85% 섞은 뒤
 92%로 줄이는 것인데, 형광 초록과 해의 노랑은 죽으면서 검정은 그대로라 `#060B14`가 `#060B14`로
 남고 OLED는 그 부분을 여전히 끕니다. 아래 상자는 모두 (225, 225)을 중심으로 한 r = 222 원
-안에 들어갑니다. `docs/`의 정사각형 미리보기는 손목이 잃을 부분까지 보여 주니까요.
+안에 들어갑니다. `docs/`의 목업은 450 × 450 캔버스 전체를 둥근 본체에 끼워 보여 주니, 손목이
+잃을 부분까지 그대로 드러납니다.
 
 | 요소 | 상자 `x / y / w / h` | 들어가는 것 |
 |---|---|---|
@@ -270,7 +272,7 @@ art/octocat-dev-source.png                GitHub Dev 아트워크 (흑백 사본
   됩니다. 그 밖의 요소는 모두 꺼지므로, AOD에서 OLED에 대시보드가 타는 일이 없습니다.
 
 ```bash
-python3 tools/gen_assets.py                    # 마크·아이콘·미리보기 세 장 다시 그리기
+python3 tools/gen_assets.py                    # 마크·아이콘·목업 세 장 다시 그리기
 tools/fetch_wff_schema.sh                      # 한 번만: 공식 WFF v2 XSD를 .wff-schema/로
 python3 tools/check_watchface.py               # 참조·폰트·데이터 소스·스타일·레이아웃·XSD 검사
 ```
@@ -281,7 +283,8 @@ python3 tools/check_watchface.py               # 참조·폰트·데이터 소�
 색이 그 스타일의 팔레트 밖이거나(0.2.1의 순백·형광을 다시 들여오면), `bg_octocat_dev.png`나
 `bg_octocat_dev_mono.png`가 원본 아트워크와 어긋나거나, 대시보드의 상자나 도형이 r = 222 베젤을
 넘어가거나, `watchface.xml`의 상자·고리 각도·게이지/알약 도형·정렬·폰트 크기가 각 미리보기를
-그리는 좌표와 어긋나도 실패합니다. 레이아웃·베젤·팔레트·아트워크 검사는 대시보드마다 한 번씩
+그리는 좌표와 어긋나거나, `docs/`의 목업이 450 × 450 캔버스 둘레에 `gen_assets.py`가 그리는
+갤럭시 워치7 프레임이 아니게 되어도 실패합니다. 레이아웃·베젤·팔레트·아트워크 검사는 대시보드마다 한 번씩
 돌기 때문에, GitHub Dev와 GitHub Dev Mono가 같은 좌표에 머무는지도 여기서 잡힙니다. Pillow와
 numpy가 필요합니다.
 

@@ -121,7 +121,8 @@ app/src/main/res/raw/watchface.xml        the whole watch face: the style switch
 app/src/main/res/xml/watch_face_info.xml  picker metadata (preview, editable, multiple instances)
 app/src/main/res/drawable-nodpi/          three 450 x 450 marks, eight icons, the picker preview
 app/src/main/res/font/                    M PLUS Rounded 1c Bold, Latin subset
-tools/gen_assets.py                       redraws the marks, the icons and all three previews
+docs/preview*.png                         the three styles framed in a Galaxy Watch 7 body, for the READMEs
+tools/gen_assets.py                       redraws the marks, the icons, the picker preview and the mockups
 tools/check_watchface.py                  XML, resource refs, data sources, layout, XSD
 tools/fetch_wff_schema.sh                 pulls the official WFF v2 XSD into .wff-schema/
 art/octocat-mark-source.jpg               the shared Octocat artwork the dark outline is traced from
@@ -202,7 +203,8 @@ syntax inks. The artwork and the weather icon go through the same `tone_down`: e
 85% toward its own luminance and then scaled to 92%, which mutes the neon greens and the sun's
 yellow without touching the black field — `#060B14` stays `#060B14`, so an OLED still switches it
 off. Every box below also stays inside the r = 222 circle the device crops to around (225, 225);
-the square preview in `docs/` would happily show what the wrist loses.
+the mockup in `docs/` frames the whole 450 x 450 canvas in a round body, so it would happily show
+what the wrist loses.
 
 | Element | Box `x / y / w / h` | What goes in |
 |---|---|---|
@@ -285,7 +287,7 @@ face.
   keeps an always-on OLED from burning a dashboard into itself.
 
 ```bash
-python3 tools/gen_assets.py                    # redraw the marks, the icons and all three previews
+python3 tools/gen_assets.py                    # redraw the marks, the icons and the three mockups
 tools/fetch_wff_schema.sh                      # once: official WFF v2 XSD into .wff-schema/
 python3 tools/check_watchface.py               # refs, fonts, data sources, styles, layout, XSD
 ```
@@ -297,7 +299,9 @@ their option ids, when a gauge loses its `[BATTERY_PERCENT]` `Transform`, when a
 neon), when `bg_octocat_dev.png` or `bg_octocat_dev_mono.png` drifts from the artwork it is derived
 from, when a dashboard box or shape reaches past the r = 222 bezel, and when the boxes, ring angles,
 gauge shapes, pill shapes, alignments or font sizes in `watchface.xml` drift away from the ones each
-preview is rendered from. It runs the layout, bezel, palette and artwork checks once per dashboard,
+preview is rendered from, and when a mockup in `docs/` stops being the Galaxy Watch 7 frame that
+`gen_assets.py` draws around the real 450 x 450 canvas. It runs the layout, bezel, palette and
+artwork checks once per dashboard,
 which is what keeps GitHub Dev and GitHub Dev Mono at the same coordinates. Requires Pillow and
 numpy.
 
