@@ -1,23 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Dark Inverted Octocat — Watch Face Format (WFF) version 2, Wear OS 5+ (Galaxy Watch 7).
+  Octocat Dark — Watch Face Format (WFF) version 2, Wear OS 5+ (Galaxy Watch 7).
 
   The canvas is a 450 x 450 virtual space; the system scales it to the device display.
   The whole picture is one hairline drawing (drawable-nodpi/bg_octocat_dark.png): pure #000000
   outside, the Octocat silhouette filled with #0D1117 and traced with a 2.5 px #D2DCE6 line.
-  On an OLED the black field switches off completely, so only the hairline and the figures are
-  lit. Everything else is placed inside that silhouette, top to bottom:
+  The silhouette is enlarged 1.10x and lifted 36 px, centered on the vertical axis x = 225 so the
+  ears and tail stay inside the round bezel. On an OLED the black field switches off completely,
+  so only the hairline and the figures are lit. Everything else is placed inside that silhouette,
+  top to bottom:
 
-      date        THU DEC 17   centre (225, 162.5)   23 px, #9EAAB9
-      clock       12:34        centre (225, 232.5)   86 px, #FFFFFF
-      battery     88%          centre (225, 342)     22 px, #FFFFFF, on the neck
-      steps       12345        centre (225, 376)     22 px, #9EAAB9, on the neck
+      date        THU DEC 17   centre (225, 140)   25 px, #9EAAB9
+      clock       12:34        centre (225, 215)   94 px, #FFFFFF
+      battery     64%          row y = 326         21 px, #FFFFFF   icon at x = 192, text from x = 207
+      steps       4662         row y = 358         21 px, #9EAAB9   icon at x = 192, text from x = 207
+      heart rate  72           row y = 390         21 px, #9EAAB9   icon at x = 192, text from x = 207
 
   Typography: M PLUS Rounded 1c Bold throughout — rounded, wide, reads at arm's length. SIL OFL 1.1.
 
-  Element order in a scene is back to front: the mark, the date, the clock, then the metrics.
+  Element order in a scene is back to front: the mark, the date, the clock, then the metric rows.
   Each bright element has an AMBIENT twin at alpha 0, which the system swaps in for always-on
-  display: the mark, the battery and the steps leave, the clock and the date stay in a dim grey.
+  display: the mark, the metric icons and the metric values leave, the clock and the date stay in
+  a dim grey.
 -->
 <WatchFace width="450" height="450" clipShape="CIRCLE">
 
@@ -33,10 +37,10 @@
     </PartImage>
 
     <!-- Date, inside the head under the ears: THU DEC 17 -->
-    <PartText x="125" y="146" width="200" height="33" name="date">
+    <PartText x="75" y="122" width="300" height="36" name="date">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="CENTER">
-        <Font family="mplus_rounded_bold" size="23" color="#ff9eaab9">
+        <Font family="mplus_rounded_bold" size="25" color="#ff9eaab9">
           <!-- Upper keeps the weekday in caps whatever casing the locale reports -->
           <Upper>
             <Template><![CDATA[%s %s %d]]>
@@ -49,10 +53,10 @@
       </Text>
     </PartText>
 
-    <PartText x="125" y="146" width="200" height="33" name="date_ambient" alpha="0">
+    <PartText x="75" y="122" width="300" height="36" name="date_ambient" alpha="0">
       <Variant mode="AMBIENT" target="alpha" value="255" />
       <Text align="CENTER">
-        <Font family="mplus_rounded_bold" size="23" color="#ff55606c">
+        <Font family="mplus_rounded_bold" size="25" color="#ff55606c">
           <Upper>
             <Template><![CDATA[%s %s %d]]>
               <Parameter expression="[DAY_OF_WEEK_S]" />
@@ -70,24 +74,29 @@
       and spells the pattern as (h{1,2}):m{1,2}, so "hh:mm" is exactly right.
     -->
     <DigitalClock x="0" y="0" width="450" height="450">
-      <TimeText x="75" y="172" width="300" height="121" format="hh:mm" hourFormat="24"
+      <TimeText x="75" y="148" width="300" height="134" format="hh:mm" hourFormat="24"
                 align="CENTER" alpha="255">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Font family="mplus_rounded_bold" size="86" color="#ffffffff" />
+        <Font family="mplus_rounded_bold" size="94" color="#ffffffff" />
       </TimeText>
 
-      <TimeText x="75" y="172" width="300" height="121" format="hh:mm" hourFormat="24"
+      <TimeText x="75" y="148" width="300" height="134" format="hh:mm" hourFormat="24"
                 align="CENTER" alpha="0">
         <Variant mode="AMBIENT" target="alpha" value="255" />
-        <Font family="mplus_rounded_bold" size="86" color="#ff7e8b99" />
+        <Font family="mplus_rounded_bold" size="94" color="#ff7e8b99" />
       </TimeText>
     </DigitalClock>
 
-    <!-- Battery on the neck. Ambient: gone. -->
-    <PartText x="165" y="326" width="120" height="32" name="battery" alpha="255">
+    <!-- Row 1: battery icon + 64% on the neck. Ambient: gone. -->
+    <PartImage x="183" y="317" width="18" height="18" name="battery_icon">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Text align="CENTER">
-        <Font family="mplus_rounded_bold" size="22" color="#ffffffff">
+      <Image resource="icon_battery" />
+    </PartImage>
+
+    <PartText x="207" y="311" width="120" height="30" name="battery" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Text align="START">
+        <Font family="mplus_rounded_bold" size="21" color="#ffffffff">
           <Template><![CDATA[%d%%]]>
             <Parameter expression="[BATTERY_PERCENT]" />
           </Template>
@@ -95,13 +104,35 @@
       </Text>
     </PartText>
 
-    <!-- Steps under it. Ambient: gone. -->
-    <PartText x="165" y="360" width="120" height="32" name="steps" alpha="255">
+    <!-- Row 2: steps icon + today's count. Ambient: gone. -->
+    <PartImage x="183" y="349" width="18" height="18" name="steps_icon">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Text align="CENTER">
-        <Font family="mplus_rounded_bold" size="22" color="#ff9eaab9">
+      <Image resource="icon_steps" />
+    </PartImage>
+
+    <PartText x="207" y="343" width="120" height="30" name="steps" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Text align="START">
+        <Font family="mplus_rounded_bold" size="21" color="#ff9eaab9">
           <Template><![CDATA[%d]]>
             <Parameter expression="[STEP_COUNT]" />
+          </Template>
+        </Font>
+      </Text>
+    </PartText>
+
+    <!-- Row 3: heart icon + heart rate. Ambient: gone. -->
+    <PartImage x="183" y="381" width="18" height="18" name="heart_icon">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Image resource="icon_heart" />
+    </PartImage>
+
+    <PartText x="207" y="375" width="120" height="30" name="heart_rate" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Text align="START">
+        <Font family="mplus_rounded_bold" size="21" color="#ff9eaab9">
+          <Template><![CDATA[%d]]>
+            <Parameter expression="[HEART_RATE]" />
           </Template>
         </Font>
       </Text>

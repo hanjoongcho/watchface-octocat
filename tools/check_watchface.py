@@ -11,10 +11,12 @@ Checks:
   * every Template's format string matches the type of the parameters it is given
   * the mark and the preview are 450 x 450, the outer edge of the canvas is still pure #000000
     (no white ring creeping in from the artwork) and the silhouette is really the dark fill
+  * the three metric icons are the 18 x 18 PNGs tools/gen_assets.py draws
   * every drawable is used by something, so leftovers from an older design do not ride along in
     the APK
   * the boxes in watchface.xml still agree with the layout tools/gen_assets.py renders the
     preview from, so the picture in the READMEs keeps telling the truth
+  * every text box is tall enough for one line of its own font (ascent + descent)
   * optional: validate against the official Watch Face Format v2 XSD. The schema is XSD 1.1, so
     the check uses the 'xmlschema' package when it is installed and falls back to lxml, which can
     only read XSD 1.0. Without --schema it looks for the tree that tools/fetch_wff_schema.sh
@@ -213,6 +215,15 @@ def check_canvas_assets(problems: list[str]) -> None:
             f"{MARK_FILL[2]:02X} silhouette fill — the mark looks incomplete"
         )
 
+    for name in ("icon_battery", "icon_steps", "icon_heart"):
+        icon = DRAWABLE / f"{name}.png"
+        if not icon.exists():
+            problems.append(f"{rel(icon)}: missing")
+            continue
+        with Image.open(icon) as image:
+            if image.size != (18, 18):
+                problems.append(f"{rel(icon)}: {image.size[0]} x {image.size[1]}, not 18 x 18")
+
 
 def check_no_orphans(problems: list[str], texts: dict[Path, str]) -> None:
     """Every drawable the APK carries should be something the watch face actually draws."""
@@ -233,7 +244,7 @@ def check_layout_matches_preview(problems: list[str], watchface: Path) -> None:
     sys.path.insert(0, str(ROOT / "tools"))
     try:
         import gen_assets  # the layout constants the preview is drawn from
-    except Exception as exc:  # Pillow, numpy or OpenCV missing: nothing to compare against
+    except Exception as exc:  # Pillow or numpy missing: nothing to compare against
         print(f"note: skipped the preview/layout check ({exc})")
         return
 
@@ -249,6 +260,10 @@ def check_layout_matches_preview(problems: list[str], watchface: Path) -> None:
         "date": gen_assets.DATE_BOX,
         "battery": gen_assets.BATTERY_BOX,
         "steps": gen_assets.STEPS_BOX,
+        "heart_rate": gen_assets.HEART_BOX,
+        "battery_icon": gen_assets.ICON_BATTERY_BOX,
+        "steps_icon": gen_assets.ICON_STEPS_BOX,
+        "heart_icon": gen_assets.ICON_HEART_BOX,
     }
     for name, box in expected.items():
         actual = parts.get(name)
@@ -271,7 +286,8 @@ def check_layout_matches_preview(problems: list[str], watchface: Path) -> None:
         )
 
     # Sizes too: the preview is only true while it draws each figure at the size the XML asks for.
-    preview_sizes = {float(gen_assets.SIZES[key]) for key in ("date", "battery", "steps", "time")}
+    preview_sizes = {float(gen_assets.SIZES[key])
+                     for key in ("date", "battery", "steps", "heart", "time")}
     for element in tree.getroot().iter("Font"):
         size = float(element.get("size", 0))
         if size not in preview_sizes:
@@ -283,6 +299,33 @@ def check_layout_matches_preview(problems: list[str], watchface: Path) -> None:
     mark_part = parts.get("octocat")
     if mark_part is not None and mark_part != (0, 0, 450, 450):
         problems.append(f"watchface.xml: the mark should cover the whole canvas, not {mark_part}")
+
+    # One line of a font is ascent + descent; a shorter box clips the glyphs on some renderers.
+    try:
+        from PIL import ImageFont
+    except ImportError:
+        ImageFont = None
+    if ImageFont is not None:
+        for element in tree.getroot().iter():
+            if element.tag not in {"PartText", "TimeText"}:
+                continue
+            for font in element.iter("Font"):
+                family = font.get("family")
+                size = int(float(font.get("size", 0)))
+                if not family or size <= 0:
+                    continue
+                ttf = RES / f"font/{family}.ttf"
+                if not ttf.exists():
+                    continue
+                ascent, descent = ImageFont.truetype(str(ttf), size).getmetrics()
+                line_height = ascent + descent
+                height = int(element.get("height", 0))
+                if height < line_height:
+                    problems.append(
+                        f"watchface.xml: {element.tag} {element.get('name') or element.get('format')} "
+                        f"is {height} px tall but one line of {family} at {size} px needs {line_height} px"
+                    )
+                break
 
 
 def main() -> int:
