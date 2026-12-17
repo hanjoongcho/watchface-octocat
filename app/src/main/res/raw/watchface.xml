@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Octocat pixel watch face — Watch Face Format (WFF) version 2, Wear OS 5+ (Galaxy Watch 7).
+
+  Coordinate space is a 450 x 450 virtual canvas; the system scales it to the device display.
+  Everything visible here is drawn in a pixel-art idiom: blocky icons upscaled with NEAREST,
+  the Silkscreen pixel font, and hard-edged panels.
+
+  Element order in a scene is back to front: panel, mascot, then text and icons on top.
+-->
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+
+  <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+  <Metadata key="PREVIEW_TIME" value="12:34:00" />
+
+  <Scene backgroundColor="#ff0d1117">
+
+    <!-- Date: THU DEC 17 -->
+    <PartText x="0" y="40" width="450" height="32" name="date">
+      <Text align="CENTER">
+        <Font family="silkscreen_regular" size="26" color="#ff8b949e">
+          <!-- Upper keeps the date in caps whatever locale casing the device reports -->
+          <Upper>
+            <Template><![CDATA[%s %s %s]]>
+              <Parameter expression="[DAY_OF_WEEK_S]" />
+              <Parameter expression="[MONTH_S]" />
+              <Parameter expression="[DAY]" />
+            </Template>
+          </Upper>
+        </Font>
+      </Text>
+    </PartText>
+
+    <!-- Clock. Interactive layer -->
+    <DigitalClock x="0" y="70" width="450" height="95">
+      <TimeText x="0" y="0" width="450" height="95"
+                format="hh:mm" hourFormat="24" align="CENTER" alpha="255">
+        <Variant mode="AMBIENT" target="alpha" value="0" />
+        <Font family="silkscreen_bold" size="64" color="#fff0f6fc" />
+      </TimeText>
+
+      <!-- Clock. Ambient layer: dimmed, same position, no second-by-second re-render -->
+      <TimeText x="0" y="0" width="450" height="95"
+                format="hh:mm" hourFormat="24" align="CENTER" alpha="0">
+        <Variant mode="AMBIENT" target="alpha" value="255" />
+        <Font family="silkscreen_bold" size="64" color="#ffb0b8c4" />
+      </TimeText>
+    </DigitalClock>
+
+    <!-- Seconds, tucked to the right of the clock -->
+    <PartText x="352" y="140" width="48" height="32" name="seconds" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Text align="CENTER">
+        <Font family="silkscreen_regular" size="22" color="#ff3fb950">
+          <Template><![CDATA[%s]]>
+            <Parameter expression="[SECOND_Z]" />
+          </Template>
+        </Font>
+      </Text>
+    </PartText>
+
+    <!-- Mascot panel -->
+    <PartDraw x="94" y="162" width="262" height="180" name="mascot_panel" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Rectangle x="0" y="0" width="262" height="180">
+        <Fill color="#ff04070d" />
+        <Stroke color="#ff30363d" thickness="3" />
+      </Rectangle>
+    </PartDraw>
+
+    <!-- Octocat + Copilot -->
+    <PartImage x="102" y="168" width="246" height="168" name="mascot" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Image resource="mascot" />
+    </PartImage>
+
+    <!-- Battery / steps / heart rate row -->
+    <Group x="0" y="0" width="450" height="450" name="metrics" alpha="255">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+
+      <!-- Battery icon warns by colour: green / amber / red -->
+      <Condition>
+        <Expressions>
+          <Expression name="battery_low"><![CDATA[[BATTERY_PERCENT] < 15]]></Expression>
+          <Expression name="battery_mid"><![CDATA[[BATTERY_PERCENT] < 50]]></Expression>
+        </Expressions>
+        <Compare expression="battery_low">
+          <PartImage x="69" y="348" width="32" height="32" name="battery_icon_low">
+            <Image resource="battery_low" />
+          </PartImage>
+        </Compare>
+        <Compare expression="battery_mid">
+          <PartImage x="69" y="348" width="32" height="32" name="battery_icon_mid">
+            <Image resource="battery_mid" />
+          </PartImage>
+        </Compare>
+        <Default>
+          <PartImage x="69" y="348" width="32" height="32" name="battery_icon_full">
+            <Image resource="battery_full" />
+          </PartImage>
+        </Default>
+      </Condition>
+
+      <PartText x="104" y="348" width="70" height="32" name="battery_value">
+        <Text align="START">
+          <Font family="silkscreen_bold" size="20" color="#fff0f6fc">
+            <Template><![CDATA[%d%%]]>
+              <Parameter expression="[BATTERY_PERCENT]" />
+            </Template>
+          </Font>
+        </Text>
+      </PartText>
+
+      <PartImage x="177" y="348" width="32" height="32" name="steps_icon">
+        <Image resource="steps" />
+      </PartImage>
+
+      <PartText x="212" y="348" width="100" height="32" name="steps_value">
+        <Text align="START">
+          <Font family="silkscreen_bold" size="20" color="#fff0f6fc">
+            <Template><![CDATA[%d]]>
+              <Parameter expression="[STEP_COUNT]" />
+            </Template>
+          </Font>
+        </Text>
+      </PartText>
+
+      <PartImage x="315" y="348" width="32" height="32" name="heart_icon">
+        <Image resource="heart" />
+      </PartImage>
+
+      <PartText x="350" y="348" width="62" height="32" name="heart_value">
+        <Text align="START">
+          <Font family="silkscreen_bold" size="20" color="#fff0f6fc">
+            <Template><![CDATA[%s]]>
+              <Parameter expression="round([HEART_RATE]) &gt; 0 ? round([HEART_RATE]) : &quot;--&quot;" />
+            </Template>
+          </Font>
+        </Text>
+      </PartText>
+    </Group>
+
+  </Scene>
+</WatchFace>

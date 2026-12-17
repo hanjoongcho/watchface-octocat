@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Watch Face Format watch faces are resource-only bundles: there is no code, no activity and
+  no service. The system's watch face runtime reads res/raw/watchface.xml and draws it.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-feature android:name="android.hardware.type.watch" />
+
+    <!-- hasCode must stay false for the Watch Face Format -->
+    <application
+        android:label="@string/watch_face_name"
+        android:hasCode="false"
+        tools:ignore="MissingApplicationIcon">
+
+        <!-- Lets the watch install and use this face without a paired phone app -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="true" />
+
+        <!-- Watch Face Format version 2 = Wear OS 5 (Galaxy Watch 7 and later) -->
+        <property
+            android:name="com.google.wear.watchface.format.version"
+            android:value="2" />
+
+        <!-- Legacy preview hooks, used by launchers that predate watch_face_info.xml -->
+        <meta-data
+            android:name="com.google.android.wearable.watchface.preview"
+            android:resource="@drawable/preview" />
+        <meta-data
+            android:name="com.google.android.wearable.watchface.preview_circular"
+            android:resource="@drawable/preview" />
+    </application>
+</manifest>

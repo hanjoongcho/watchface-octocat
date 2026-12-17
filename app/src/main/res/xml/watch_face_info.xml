@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Watch face metadata. The runtime reads this file from res/xml/watch_face_info.xml.
+
+  Category is deliberately left out: categories are defined by each watch manufacturer, and
+  the default ("empty_category_meta") is the safe choice for a side-loaded fan watch face.
+-->
+<WatchFaceInfo>
+    <Preview value="@drawable/preview" />
+    <AvailableInRetail value="false" />
+    <Editable value="false" />
+    <MultipleInstancesAllowed value="true" />
+</WatchFaceInfo>
