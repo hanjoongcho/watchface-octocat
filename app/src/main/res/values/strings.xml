@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="watch_face_name">Octocat Dark</string>
+    <!-- One APK, two styles: the entry in the watch face list carries the name of the face, and
+         "Octocat Dark" / "GitHub Dev" are the two options in Customize (꾸미기). -->
+    <string name="watch_face_name">Octocat</string>
 </resources>

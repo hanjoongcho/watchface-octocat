@@ -1,27 +1,63 @@
-<img src="docs/preview.png" width="320" alt="Octocat Dark watch face">
+<p align="center">
+  <img src="docs/preview.png" width="300" alt="Octocat Dark">
+  <img src="docs/preview-dev.png" width="300" alt="GitHub Dev">
+</p>
 
-# 🖤 Octocat Dark
+# 🖤 Octocat — one watch face, two styles
 
-The GitHub mark turned inside out, for the **Galaxy Watch 7**. A 450 × 450 canvas of pure
-`#000000`, the Octocat silhouette enlarged 1.10× around the dead-center axis and filled with
-`#0D1117`, traced with a 2.5 px silver hairline, and the time sitting in the cat's head. Built
-with the **Watch Face Format (WFF) v2**, so the watch itself draws it: the APK holds XML, the
-mark with three metric icons and one font, nothing executable.
+Two watch faces for the **Galaxy Watch 7** in a single APK, and a switch in **Customize (꾸미기)** to
+pick between them:
 
-Black is the point. On an OLED the field around the mark switches off completely — the only lit
-pixels are the hairline, the date, the clock and three icon-and-number rows on the neck. Nothing
-glows, nothing burns in, and at night the face is a thin outline on a dark screen.
+- **Octocat Dark** — the GitHub mark turned inside out. A 450 × 450 canvas of pure `#000000`, the
+  Octocat silhouette filled with `#0D1117` and traced with a 2.5 px silver hairline, the time sitting
+  in the cat's head. Black is the point: on an OLED the field around the mark switches off completely.
+- **GitHub Dev** — a developer dashboard. The coding Octocat on his laptop with the year's
+  contribution graph behind him, and over it a terminal-flavoured read-out in GitHub's green: date,
+  a clock with a green colon, battery, weather, steps and heart rate, a snippet of Kotlin, the
+  unread notification count and `~ $ git commit`.
+
+Both are built with the **Watch Face Format (WFF) v2**, so the watch itself draws them: the APK holds
+XML, two mark images, five icons and one font — no executable code at all. Version **0.2.0**
+(`versionCode 4`).
 
 ## What's on your wrist
 
+**Octocat Dark**
+
 | | |
 |---|---|
-| 📅 **Date** | `THU DEC 17` under the ears, 25 px in `#9EAAB9` |
+| 📅 **Date** | `12.17 (THU)` under the ears, 25 px in `#9EAAB9` |
 | 🕛 **Clock** | `12:34` across the middle of the head, 94 px white, zero-padded 24-hour |
-| 🔋 **Battery** | battery icon + `64%` on the neck, 21 px white |
-| 👣 **Steps** | steps icon + today's count, 21 px in `#9EAAB9` |
-| ❤️ **Heart rate** | coral heart icon + beats per minute, 21 px in `#9EAAB9` |
-| 🌙 **AOD** | The outline stays as a dimmed hairline (35%); icons and values leave, with a dim grey clock and date on black |
+| 🔋 **Battery** | a live vector gauge on the neck — the bar inside the cell follows the charge — with `64%` stacked under it, 28 px white |
+| ❤️ **Heart rate** | coral heart + beats per minute curving up the top-left bezel, 24 px in `#9EAAB9` |
+| 👣 **Steps** | footsteps + today's count curving along the bottom-right bezel, 24 px in `#9EAAB9` |
+| 🌙 **AOD** | the outline stays as a dimmed hairline (35%); the gauge, icons and values leave, with a dim grey clock and date on black |
+
+**GitHub Dev**
+
+| | |
+|---|---|
+| 🐙 **Header** | the Octocat head on a white disc, `GitHub \| Wear OS`, 15 px |
+| 📅 **Date** | `12.17 (THU)` in `#5EEAD4` with a green rule under it, 22 px |
+| 🕛 **Clock** | `10:09`, 58 px white with a green `:` — the hour, the colon and the minute are three parts, so the colon can carry its own colour |
+| 🔋 **Battery** | live gauge + `82%` and `BATTERY` under it |
+| 🌤 **Weather** | live icon, `21C`, the condition name and today's `24 / 16`, straight from `[WEATHER.*]` (WFF v2); a quiet `--` / `No weather` when the phone has no data to give |
+| 👣 **Steps / ❤️ Heart** | `4,662` and `72` with `STEPS` / `BPM` labels, 22 px |
+| 💻 **Code** | five 11 px lines of Kotlin over the laptop screen |
+| 🔔 **Notifications** | bell, unread count from `[UNREAD_NOTIFICATION_COUNT]`, `Alerts` |
+| ⌨️ **Terminal** | `~ $ git commit` with a green block cursor and the green bar under it |
+| 🌙 **AOD** | the artwork dims to alpha 75 (about 29%), the read-out leaves, and the date and the clock come back in dim grey with a `#166534` colon |
+
+## Switching styles on the watch
+
+1. Long-press the current watch face → swipe to the end of the list → **Customize** (꾸미기).
+2. The first row is **Style**, with **Octocat Dark** and **GitHub Dev** in it.
+3. Pick one and press **OK**. The same row appears in **Galaxy Wearable → Watch faces → Customize**
+   on the phone.
+
+The face reports itself as editable (`<Editable value="true" />` in `watch_face_info.xml`), which is
+what makes the customization screen reachable at all; without it the two styles would ship but
+nothing would offer them.
 
 ## Requirements
 
@@ -40,11 +76,11 @@ glows, nothing burns in, and at night the face is a thin outline on a dark scree
    ```bash
    adb pair 192.168.0.42:37251      # type the 6-digit code when asked
    adb connect 192.168.0.42:40001   # the port from the wireless debugging screen
-   adb install -r watchface-octocat-0.1.2.apk
+   adb install -r watchface-octocat-0.2.0.apk
    ```
 
 5. **On the watch**, long-press the current watch face → swipe to the end → **Add watch face**
-   → pick **Octocat Dark**.
+   → pick **Octocat**, then **Customize** to choose the style.
 
 ## Build it yourself
 
@@ -55,66 +91,142 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Signed releases are built by GitHub Actions when a `v*` tag is pushed, or on demand from the
 **Actions → Release APK → Run workflow** button. The workflow expects four repository secrets —
-`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` — and publishes the APK as both
-a workflow artifact and a release asset.
+`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` — prints the package name and
+version it built, verifies the signature, checks that both marks, the icons, the font and the
+preview are packaged, and publishes the APK as both a workflow artifact and a release asset.
 
 ## How it's put together
 
 ```
-app/src/main/res/raw/watchface.xml        the whole watch face: mark, date, clock, metrics
-app/src/main/res/xml/watch_face_info.xml  picker metadata (preview image, multiple instances)
-app/src/main/res/drawable-nodpi/          the 450 x 450 mark, three 18 x 18 icons and the preview
+app/src/main/res/raw/watchface.xml        the whole watch face: the style switch + both styles
+app/src/main/res/xml/watch_face_info.xml  picker metadata (preview, editable, multiple instances)
+app/src/main/res/drawable-nodpi/          both 450 x 450 marks, five icons, the picker preview
 app/src/main/res/font/                    M PLUS Rounded 1c Bold, Latin subset
-tools/gen_assets.py                       redraws the mark, the icons and both previews
+tools/gen_assets.py                       redraws the marks, the icons and both previews
 tools/check_watchface.py                  XML, resource refs, data sources, layout, XSD
 tools/fetch_wff_schema.sh                 pulls the official WFF v2 XSD into .wff-schema/
-art/octocat-mark-source.jpg               the shared Octocat artwork the outline is traced from
+art/octocat-mark-source.jpg               the shared Octocat artwork the dark outline is traced from
+art/octocat-dev-source.png                the GitHub Dev artwork
 ```
 
-The canvas is a **450 × 450** coordinate space and the system scales it to the watch. Every box
-below is exactly one line tall (the font's ascent plus descent) and centred on the point it belongs
-to, so the glyphs land in the same place whether the renderer centres the line in its box or aligns
-the box's top:
+### The style switch
+
+A list configuration, declared once for the customization screen and used once in the Scene:
+
+```xml
+<UserConfigurations>
+  <ListConfiguration id="style" displayName="Style" defaultValue="dark">
+    <ListOption id="dark" displayName="Octocat Dark" />
+    <ListOption id="dev"  displayName="GitHub Dev" />
+  </ListConfiguration>
+</UserConfigurations>
+...
+<Scene>
+  <ListConfiguration id="style">
+    <ListOption id="dark"> …the dark style… </ListOption>
+    <ListOption id="dev">  …the GitHub Dev style… </ListOption>
+  </ListConfiguration>
+</Scene>
+```
+
+Both sides have to carry the same option ids — that is how the runtime pairs a choice with the
+content to draw — and `defaultValue` has to name one of them. `displayName` is a literal here
+rather than a string resource, so the rows read the same on every watch. Everything that belongs to
+one style lives inside its option, which is also what keeps the two AOD rules apart.
+
+### The canvas
+
+450 × 450 coordinate space, scaled by the system to the watch. Every text box below is exactly one
+line tall (the font's ascent plus descent) and aligned the way its `Text` says.
+
+**Octocat Dark**
 
 | Element | Box `x / y / w / h` | What goes in |
 |---|---|---|
 | Mark | `0 / 0 / 450 / 450` | `bg_octocat_dark`, dimmed to alpha 90 (~35%) in ambient |
-| Date | `75 / 122 / 300 / 36` | `[DAY_OF_WEEK_S] [MONTH_S] [DAY]` in caps, 25 px, `#9EAAB9` |
+| Date | `75 / 122 / 300 / 36` | `[MONTH].[DAY] ([DAY_OF_WEEK_S])` in caps, 25 px, `#9EAAB9` |
 | Clock | `75 / 148 / 300 / 134` | `hh:mm`, 94 px, `#FFFFFF`, `hourFormat="24"` |
-| Battery icon | `183 / 317 / 18 / 18` | `icon_battery`, `#D2DCE6` |
-| Battery | `207 / 311 / 120 / 30` | `[BATTERY_PERCENT]%`, 21 px, `#FFFFFF`, left-aligned |
-| Steps icon | `183 / 349 / 18 / 18` | `icon_steps`, `#9EAAB9` |
-| Steps | `207 / 343 / 120 / 30` | `[STEP_COUNT]`, 21 px, `#9EAAB9`, left-aligned |
-| Heart icon | `183 / 381 / 18 / 18` | `icon_heart`, `#F87171` |
-| Heart rate | `207 / 375 / 120 / 30` | `[HEART_RATE]`, 21 px, `#9EAAB9`, left-aligned |
+| Battery gauge | `0 / 0 / 450 / 450` `PartDraw` | cell `205 / 324 / 34 / 24`, terminal `241 / 331 / 4 / 10`, live bar `209 / 328 / 26 / 16` in `#FFFFFF` |
+| Battery | `150 / 352 / 150 / 40` | `[BATTERY_PERCENT]%`, 28 px, `#FFFFFF`, centred on (225, 372) |
+| Heart icon | `15 / 162 / 28 / 28`, `angle="284"` | `icon_heart`, `#F87171`, on the ring at r = 202 |
+| Heart rate | `0 / 0 / 450 / 450` `PartText` | `[HEART_RATE]`, `TextCircular` r = 202, 289–310°, `CLOCKWISE`, 24 px, `#9EAAB9` |
+| Steps icon | `304 / 387 / 32 / 32`, `angle="332"` | `icon_steps`, `#FFFFFF` / `#D2DCE6`, on the ring at r = 202 |
+| Steps | `0 / 0 / 450 / 450` `PartText` | `[STEP_COUNT]`, `TextCircular` r = 202, 145–110°, `COUNTER_CLOCKWISE`, 24 px, `#9EAAB9` |
 
-The mark itself is traced, not drawn: `tools/gen_assets.py` thresholds the white cat out of the
-artwork, clips the body to the ring's circle, enlarges it 1.10× around the vertical axis
-(x = 225, zero horizontal shift) and lifts it 36 px so the ears and tail stay inside the bezel.
-It then smooths the edge (bicubic upscale, light blur, threshold) and renders the whole thing at
-4× onto an 1800 × 1800 canvas — fill, hairline and all — before averaging down to 450 × 450.
-That last step is what makes the hairline clean at watch size; a plain downscale leaves it ragged.
-The three icons are drawn the same way at 4× and averaged down to 18 × 18.
+The mark is traced, not drawn: `tools/gen_assets.py` thresholds the white cat out of the artwork,
+clips the body to the ring's circle, enlarges it 1.10× around the vertical axis (x = 225, zero
+horizontal shift) and lifts it 36 px so the ears and tail stay inside the bezel. It then smooths the
+edge (bicubic upscale, light blur, threshold) and renders the whole thing at 4× onto an
+1800 × 1800 canvas — fill, hairline and all — before averaging down to 450 × 450. That last step is
+what makes the hairline clean at watch size; a plain downscale leaves it ragged. The two bezel icons
+are drawn the same way at 4× and averaged down to their native size, 28 × 28 and 32 × 32, so the
+renderer never scales them.
 
-### Two things the format makes you do
+**GitHub Dev**
+
+| Element | Box `x / y / w / h` | What goes in |
+|---|---|---|
+| Artwork | `0 / 0 / 450 / 450` | `bg_octocat_dev`, alpha 75 (~29%) in ambient |
+| Header mark | `150 / 30 / 24 / 24` | `icon_github_mark` — a round head with two ears, `#0D1117` on white |
+| Header | `180 / 27 / 140 / 28` | `GitHub \| Wear OS`, 15 px, `#FFFFFF` |
+| Battery gauge | `0 / 0 / 450 / 450` `PartDraw` | cell `170 / 78 / 34 / 24`, terminal `206 / 85 / 4 / 10`, live bar `174 / 82 / 26 / 16` |
+| Battery | `216 / 70 / 60 / 34` | `[BATTERY_PERCENT]%`, 24 px, with `BATTERY` at `216 / 104 / 70 / 18`, 11 px `#7E8B99` |
+| Weather icon | `286 / 64 / 32 / 32` | `icon_weather`, sun behind a cloud |
+| Temperature | `322 / 56 / 80 / 40` | `[WEATHER.TEMPERATURE]` + `C`/`F` from `[WEATHER.TEMPERATURE_UNIT]`, 28 px |
+| Condition | `322 / 96 / 100 / 22` | `[WEATHER.CONDITION_NAME]`, 14 px `#9EAAB9` |
+| High / low | `322 / 118 / 100 / 20` | `[WEATHER.DAYS.0.TEMPERATURE_HIGH] / …_LOW`, 13 px `#7E8B99` |
+| Date | `62 / 118 / 190 / 34` | `12.17 (THU)`, 22 px `#5EEAD4`, rule `62,152 → 193,152` in `#22C55E` |
+| Clock | hour `62 / 158 / 78 / 84` `align="END"`, colon `140 / 158 / 24 / 84`, minute `164 / 158 / 78 / 84` `align="START"` | 58 px white, green `:` |
+| Steps | `62 / 252 / 100 / 34` | `numberFormat("#,###", [STEP_COUNT])`, 22 px, `STEPS` under it |
+| Heart | `152 / 252 / 60 / 34` | `[HEART_RATE]`, 22 px, `BPM` under it |
+| Code | `246 / 158+i·15 / 150 / 18`, i = 0…4 | five 11 px lines |
+| Notifications | pill `62 / 344 / 120 / 34` | `icon_bell` at `72 / 353`, `[UNREAD_NOTIFICATION_COUNT]`, `Alerts` |
+| Terminal | pill `192 / 344 / 152 / 34` | `~ $ git commit`, 14 px `#22C55E`, cursor `306 / 351 / 8 / 18`, green bar `176 / 394 / 98 / 4` |
+
+### Things the format makes you do
 
 - **`hh`, not `HH`.** The WFF v2 schema spells a time pattern as `(h{1,2}):m{1,2}`, so the
-  zero-padded 24-hour time is `format="hh:mm"` plus `hourFormat="24"`.
+  zero-padded 24-hour time is `format="hh:mm"` plus `hourFormat="24"`. The schema also accepts a
+  bare `hh` or `mm`, which is what lets the GitHub Dev clock be three parts: the hour in a box it is
+  right-aligned in, the colon on its own in the next, the minute left-aligned in the third. Split
+  that way the colon can be green without touching the digits, and the two halves stay put whatever
+  the hour reads.
+- **The battery is drawn, and it moves.** There is no icon to scale, so each gauge is a `PartDraw`
+  — a stroked `RoundRectangle` for the cell, a filled one for the terminal and one for the bar —
+  and the bar's `width` is a `Transform`:
+  `clamp(26 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 26)`. Two `clamp`s: the inner one keeps
+  a bad reading in range, the outer leaves a 2 px sliver so an empty battery still reads as a
+  gauge rather than as nothing. The shapes carry absolute canvas coordinates and the `PartDraw`
+  spans the canvas, so nothing depends on how a renderer offsets a part's own origin.
+- **The dark face bends two figures round the rim.** `TextCircular` is the only way to bend text, and
+  an angle of 0° is 12 o'clock. The heart rate rides 289–310° `CLOCKWISE` (glyph tops facing out,
+  the number reading upward) and the steps ride 145–110° `COUNTER_CLOCKWISE` (tops facing in, so the
+  number reads upright instead of hanging upside down off the curve). Both stop short of the ears:
+  the mark is 1.10× and its hairline reaches r = 200 around 315°, which would run through the digits.
+- **Weather arrives as a condition, not a promise.** `[WEATHER.IS_AVAILABLE]` is checked in a
+  `<Condition>`: the live figures are the `Compare` branch, and a `<Default>` branch draws a dim
+  `--` and `No weather` for the phone that has not handed weather to the watch. Reading
+  `[WEATHER.TEMPERATURE]` without that check is how a watch face ends up showing `0C` on a June
+  afternoon. The high and low are today's from the daily forecast — `WEATHER.DAYS.0.*`, the form the
+  v2 schema and the data source reference both spell out.
 - **Ambient is a second copy.** `Variant` can only drive a handful of attributes, so each bright
-  element has an `AMBIENT` twin at `alpha="0"` that swaps in with `alpha="255"` and a dim grey in
-  always-on display: the clock drops to `#7E8B99`, the date to `#55606C`, the icons and the
-  metric values fade out with `Variant target="alpha"`, and the mark dims to alpha 90 (~35%) so
-  the silver outline stays faintly visible in AOD.
+  element is either dropped with `Variant target="alpha" value="0"` or given an `AMBIENT` twin at
+  `alpha="0"` that swaps in with `alpha="255"` and a dim grey. The dark mark dims to 90 (~35%) and
+  the GitHub Dev artwork to 75 (~29%); on the dark face the clock drops to `#7E8B99` and the date to
+  `#55606C`, on GitHub Dev both to `#7E8B99` with a `#166534` colon. Nothing else stays lit, which
+  is what keeps an always-on OLED from burning a dashboard into itself.
 
 ```bash
-python3 tools/gen_assets.py                    # redraw the mark and both previews
+python3 tools/gen_assets.py                    # redraw the marks, the icons and both previews
 tools/fetch_wff_schema.sh                      # once: official WFF v2 XSD into .wff-schema/
-python3 tools/check_watchface.py               # refs, fonts, data sources, layout, XSD
+python3 tools/check_watchface.py               # refs, fonts, data sources, styles, layout, XSD
 ```
 
-`check_watchface.py` also fails when a `Template` uses `%s` on a number (or `%d` on a string),
-when a drawable is carried but never drawn, and when the boxes in `watchface.xml` drift away from
-the ones the preview is rendered from. Requires Pillow and numpy.
+`check_watchface.py` also fails when a `Template` uses `%s` on a number (or `%d` on a string), when
+a drawable is carried but never drawn, when the style configuration and the Scene disagree about
+their option ids, when a gauge loses its `[BATTERY_PERCENT]` `Transform`, when a bright part has no
+`AMBIENT` twin, and when the boxes, ring angles, gauge shapes, pill shapes, alignments or font sizes
+in `watchface.xml` drift away from the ones each preview is rendered from. Requires Pillow and numpy.
 
 ## Credits
 
