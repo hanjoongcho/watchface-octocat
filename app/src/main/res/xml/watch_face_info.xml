@@ -3,7 +3,7 @@
   Watch face metadata. The runtime reads this file from res/xml/watch_face_info.xml.
 
   Editable is true because the face now has a setting: the style ListConfiguration in
-  res/raw/watchface.xml. Without it the favorites list hides the edit button and the two styles
+  res/raw/watchface.xml. Without it the favorites list hides the edit button and the three styles
   are out of reach.
 
   Category is deliberately left out: categories are defined by each watch manufacturer, and

@@ -2,20 +2,23 @@
 <!--
   Octocat — Watch Face Format (WFF) version 2, Wear OS 5+ (Galaxy Watch 7).
 
-  One APK, two styles, chosen on the watch in Customize (꾸미기) or in Galaxy Wearable:
+  One APK, three styles, chosen on the watch in Customize (꾸미기) or in Galaxy Wearable:
 
-    Octocat Dark   the GitHub mark turned inside out: a hairline Octocat on pure black, with the
-                   date, the clock, a live battery gauge and two figures curving round the bezel.
-    GitHub Dev     a developer dashboard: the coding Octocat on his laptop, a green contribution
-                   graph, and a terminal-flavoured read-out over it — weather, a Kotlin snippet,
-                   notification count, "~ $ git commit".
+    Octocat Dark      the GitHub mark turned inside out: a hairline Octocat on pure black, with
+                      the date, the clock, live weather in the body and three figures curving
+                      round the bezel — heart rate, charge and steps.
+    GitHub Dev        a developer dashboard: the coding Octocat on his laptop, a green
+                      contribution graph, and a terminal-flavoured read-out over it — weather, a
+                      Kotlin snippet, notification count, "~ $ git commit".
+    GitHub Dev Mono   the same dashboard with every trace of hue taken out: the artwork, the
+                      icons and the read-out in one cool silver.
 
   The canvas is a 450 x 450 virtual space; the system scales it to the device display.
 
   The choice itself is a ListConfiguration: the UserConfigurations block below declares it for the
   customization screen, and the ListConfiguration inside the Scene carries the content of each
-  option. The two <ListOption> ids there ("dark" and "dev") have to match the declared ones, which
-  is what the runtime pairs up.
+  option. The three <ListOption> ids there ("dark", "dev" and "mono") have to match the declared
+  ones, which is what the runtime pairs up.
 
   Element order in a scene is back to front. Everything that belongs to one style lives inside
   that style's option, so only one of them is ever drawn.
@@ -33,6 +36,7 @@
     <ListConfiguration id="style" displayName="Style" defaultValue="dark">
       <ListOption id="dark" displayName="Octocat Dark" />
       <ListOption id="dev" displayName="GitHub Dev" />
+      <ListOption id="mono" displayName="GitHub Dev Mono" />
     </ListConfiguration>
   </UserConfigurations>
 
@@ -54,13 +58,22 @@
 
             date        12.17 (THU)  centre (225, 140)   25 px, #9EAAB9
             clock       12:34        centre (225, 215)   94 px, #FFFFFF
-            battery     gauge 40x24  centre (225, 336)   live vector cell, #D2DCE6 cell, #FFFFFF bar
-                        64%          centre (225, 372)   28 px, #FFFFFF
+            weather     52 px icon   centre (225, 328)   icon_weather_large, live
+                        21C          centre (225, 376)   26 px, #FFFFFF
             heart rate  r = 202, 289-310 deg clockwise from 12: icon + 72, 24 px, #9EAAB9
+            battery     icon at 54 deg on r = 196, charge on the r = 202 arc, 62-84 deg clockwise:
+                        icon_battery + "64%", 24 px, #9EAAB9
             steps       r = 202, 145-110 deg counter-clockwise: icon + 4662, 24 px, #9EAAB9
 
-        For always-on display the mark dims to alpha 90 (about 35%); the gauge, the icons and the
-        values leave, and the clock and the date swap to AMBIENT twins in a dim grey.
+        0.2.3 moved the charge off the body. The gauge and its percentage left the neck, the
+        weather moved into the two rows they held (52 px icon centred on y = 328, the temperature
+        on y = 376), and the charge now curves down the top-right bezel as the mirror of the heart
+        rate on the top-left: an icon at the top of its block with the figure reading down the rim
+        after it. The icon rides at r = 196 rather than 202, because at 202 the far corner of its
+        28 px box would land on the r = 222 edge the round glass crops to.
+
+        For always-on display the mark dims to alpha 90 (about 35%); the weather, the icons and
+        the values leave, and the clock and the date swap to AMBIENT twins in a dim grey.
       -->
       <ListOption id="dark">
         <Group name="octocat_dark" x="0" y="0" width="450" height="450">
@@ -121,39 +134,52 @@
           </DigitalClock>
 
           <!--
-            Battery on the neck as a live gauge: a rounded cell with its terminal, and a bar whose
-            width follows [BATTERY_PERCENT] (0-100 %) across the 26 px of space inside the cell.
-            Two clamps: the inner one keeps a bad reading in range, the outer one leaves a 2 px
-            sliver so an empty battery still reads as a gauge rather than as nothing.
+            Weather in the body (WFF v2). [WEATHER.IS_AVAILABLE] decides which copy is drawn: the
+            live icon and temperature when the phone has handed weather to the watch, and the
+            same icon with a quiet placeholder when it has not, so the neck never shows a hole or a
+            "0C" on a June afternoon. The icon is 52 px — the size that fills the neck between the
+            tail and the right arm — and the figure sits 48 px under it, in the rows the battery
+            gauge and its percentage used to hold, so the body still carries one block of one
+            reading.
           -->
-          <PartDraw x="0" y="0" width="450" height="450" name="battery_gauge">
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-            <RoundRectangle x="205" y="324" width="34" height="24" cornerRadiusX="5"
-                            cornerRadiusY="5">
-              <Stroke color="#ffd2dce6" thickness="2" />
-            </RoundRectangle>
-            <RoundRectangle x="241" y="331" width="4" height="10" cornerRadiusX="1"
-                            cornerRadiusY="1">
-              <Fill color="#ffd2dce6" />
-            </RoundRectangle>
-            <RoundRectangle x="209" y="328" width="26" height="16" cornerRadiusX="2"
-                            cornerRadiusY="2">
-              <Transform target="width"
-                         value="clamp(26 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 26)" />
-              <Fill color="#ffffffff" />
-            </RoundRectangle>
-          </PartDraw>
+          <Condition>
+            <Expressions>
+              <Expression name="dark_weather_ready"><![CDATA[[WEATHER.IS_AVAILABLE]]]></Expression>
+            </Expressions>
 
-          <PartText x="150" y="352" width="150" height="40" name="battery" alpha="255">
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Text align="CENTER">
-              <Font family="mplus_rounded_bold" size="28" color="#ffffffff">
-                <Template><![CDATA[%d%%]]>
-                  <Parameter expression="[BATTERY_PERCENT]" />
-                </Template>
-              </Font>
-            </Text>
-          </PartText>
+            <Compare expression="dark_weather_ready">
+              <PartImage x="199" y="302" width="52" height="52" name="weather_icon">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Image resource="icon_weather_large" />
+              </PartImage>
+
+              <PartText x="125" y="356" width="200" height="40" name="weather_temp">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="CENTER">
+                  <Font family="mplus_rounded_bold" size="26" color="#ffffffff">
+                    <Template><![CDATA[%d%s]]>
+                      <Parameter expression="[WEATHER.TEMPERATURE]" />
+                      <Parameter expression='[WEATHER.TEMPERATURE_UNIT] == 1 ? "C" : "F"' />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Compare>
+
+            <Default>
+              <PartImage x="199" y="302" width="52" height="52" name="weather_icon_off">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Image resource="icon_weather_large" />
+              </PartImage>
+
+              <PartText x="125" y="356" width="200" height="40" name="weather_none">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="CENTER">
+                  <Font family="mplus_rounded_bold" size="26" color="#ff6e7b8b">--</Font>
+                </Text>
+              </PartText>
+            </Default>
+          </Condition>
 
           <!--
             Heart rate on the top-left bezel, reading upward along the rim. The arc starts at 289
@@ -200,6 +226,31 @@
             </TextCircular>
           </PartText>
 
+          <!--
+            Battery on the top-right bezel, the mirror of the heart rate on the top-left: a battery
+            icon at the top of the block, and [BATTERY_PERCENT]% reading down the rim after it with
+            the glyph tops facing out, the way the heart's digits read up the other side. The icon
+            is a still drawing — the figure beside it is what lives — turned 54 degrees so its
+            terminal points down the bezel, and it rides at r = 196: at r = 202 the far corner of
+            its 28 px box would land on the r = 222 edge the glass crops to.
+          -->
+          <PartImage x="370" y="96" width="28" height="28" name="battery_icon" angle="54">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="icon_battery" />
+          </PartImage>
+
+          <PartText x="0" y="0" width="450" height="450" name="battery" alpha="255">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <TextCircular centerX="225" centerY="225" width="404" height="404"
+                          startAngle="62" endAngle="84" direction="CLOCKWISE" align="START">
+              <Font family="mplus_rounded_bold" size="24" color="#ff9eaab9">
+                <Template><![CDATA[%d%%]]>
+                  <Parameter expression="[BATTERY_PERCENT]" />
+                </Template>
+              </Font>
+            </TextCircular>
+          </PartText>
+
         </Group>
       </ListOption>
 
@@ -213,7 +264,7 @@
         weather icon are pulled down one notch (saturation 85 %, brightness 92 %), and the
         read-out carries no pure white at all:
 
-            battery     cell (82, 60) 30x18, live bar, "82%" 20 px + "BATTERY" 10 px
+            battery     cell (96, 60) 30x18, live bar, "82%" 20 px + "BATTERY" 10 px
             weather     (214, 46) 48 px icon, "21C" 38 px, condition 17 px, "24 / 16" 14 px
             date        (58, 116)  "12.17 (THU)" 24 px in #8A96A6, sage rule under it
             clock       (54, 162)  "10" 54 px, sage ":", "09": 170 px wide in total
@@ -229,8 +280,9 @@
 
         There is no header row any more: the Octocat head on its white disc and the "GitHub |
         Wear OS" line are gone. The battery took the upper-left arc as a small token so it no
-        longer competes with the clock, and the weather moved left off the rim into the open space
-        beside the battery, where it could grow: a 48 px icon and a 38 px temperature in a block
+        longer competes with the clock, and 0.2.3 slides that token 14 px right — the cell was
+        crowding the left bezel while the right of the top row stood empty. The weather sits in
+        the open space beside it, where it could grow: a 48 px icon and a 38 px temperature in a block
         that runs from x = 212 to x = 342, still inside the round bezel (anything outside r = 222
         from the centre at (225, 225) is cropped).
 
@@ -256,15 +308,15 @@
           -->
           <PartDraw x="0" y="0" width="450" height="450" name="dev_battery_gauge">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <RoundRectangle x="82" y="60" width="30" height="18" cornerRadiusX="4"
+            <RoundRectangle x="96" y="60" width="30" height="18" cornerRadiusX="4"
                             cornerRadiusY="4">
               <Stroke color="#ffc8d3e0" thickness="2" />
             </RoundRectangle>
-            <RoundRectangle x="112" y="65" width="4" height="8" cornerRadiusX="1"
+            <RoundRectangle x="126" y="65" width="4" height="8" cornerRadiusX="1"
                             cornerRadiusY="1">
               <Fill color="#ffc8d3e0" />
             </RoundRectangle>
-            <RoundRectangle x="86" y="64" width="22" height="10" cornerRadiusX="2"
+            <RoundRectangle x="100" y="64" width="22" height="10" cornerRadiusX="2"
                             cornerRadiusY="2">
               <Transform target="width"
                          value="clamp(22 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 22)" />
@@ -272,7 +324,7 @@
             </RoundRectangle>
           </PartDraw>
 
-          <PartText x="122" y="54" width="60" height="30" name="dev_battery">
+          <PartText x="136" y="54" width="60" height="30" name="dev_battery">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
               <Font family="mplus_rounded_bold" size="20" color="#ffdce3ec">
@@ -283,7 +335,7 @@
             </Text>
           </PartText>
 
-          <PartText x="82" y="81" width="80" height="17" name="dev_battery_label">
+          <PartText x="96" y="81" width="80" height="17" name="dev_battery_label">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
               <Font family="mplus_rounded_bold" size="10" color="#ff6e7b8b">BATTERY</Font>
@@ -592,6 +644,382 @@
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
               <Font family="mplus_rounded_bold" size="14" color="#ff5ec27e">~ $ git commit</Font>
+            </Text>
+          </PartText>
+
+        </Group>
+      </ListOption>
+
+      <!--
+        ============================================================================
+        Style 3 — GitHub Dev Mono
+        ============================================================================
+
+        GitHub Dev with every trace of hue taken out. It is not a filter over the rendered face:
+        the artwork is drawable-nodpi/bg_octocat_dev_mono.png, the luminance of the Dev artwork
+        under a cool silver tint (0.94 / 0.97 / 1.02), and the two icons that carried colour —
+        the sun behind the cloud, and the heart — ship as their own monochrome drawings. The boxes,
+        the sizes and the alignments are Dev's own, battery shifted 14 px right included, so the
+        two dashboards sit in exactly the same places on the wrist.
+
+        The palette is one silver ramp rather than a set of accents:
+
+            #DCE3EC  every figure and word, the battery bar, the terminal prompt and its cursor
+            #C8D3E0  the accent the sage used to be: the colon, the rule, the cursor bar, the
+                     battery cell, the snippet's plain lines
+            #8A96A6  the labels, the date, the weather condition, the call in the snippet
+            #6E7B8B  the high/low, the empty-weather copy, the return in the snippet
+            #55606C  the terminal's hairline border and the dim colon of always-on display
+
+        In always-on display the artwork drops to alpha 75, the read-out leaves, and the date comes
+        back at #6E7B8B and the clock at #8A96A6 — one step brighter than the date, the way a
+        silver dial reads — with the colon at #55606C.
+      -->
+      <ListOption id="mono">
+        <Group name="github_dev_mono" x="0" y="0" width="450" height="450">
+
+          <PartImage x="0" y="0" width="450" height="450" name="mono_bg">
+            <Variant mode="AMBIENT" target="alpha" value="75" />
+            <Image resource="bg_octocat_dev_mono" />
+          </PartImage>
+
+          <!--
+            Battery: the same live gauge in the same place as GitHub Dev, in silver — the bar's
+            width is the charge, clamped twice, so the cell never draws outside itself.
+          -->
+          <PartDraw x="0" y="0" width="450" height="450" name="mono_battery_gauge">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <RoundRectangle x="96" y="60" width="30" height="18" cornerRadiusX="4"
+                            cornerRadiusY="4">
+              <Stroke color="#ffc8d3e0" thickness="2" />
+            </RoundRectangle>
+            <RoundRectangle x="126" y="65" width="4" height="8" cornerRadiusX="1"
+                            cornerRadiusY="1">
+              <Fill color="#ffc8d3e0" />
+            </RoundRectangle>
+            <RoundRectangle x="100" y="64" width="22" height="10" cornerRadiusX="2"
+                            cornerRadiusY="2">
+              <Transform target="width"
+                         value="clamp(22 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 22)" />
+              <Fill color="#ffdce3ec" />
+            </RoundRectangle>
+          </PartDraw>
+
+          <PartText x="136" y="54" width="60" height="30" name="mono_battery">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="20" color="#ffdce3ec">
+                <Template><![CDATA[%d%%]]>
+                  <Parameter expression="[BATTERY_PERCENT]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+
+          <PartText x="96" y="81" width="80" height="17" name="mono_battery_label">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="10" color="#ff6e7b8b">BATTERY</Font>
+            </Text>
+          </PartText>
+
+          <!--
+            Weather (WFF v2), in the monochrome copy of the same icon: [WEATHER.IS_AVAILABLE]
+            decides which copy is drawn — the live figures when the phone has handed weather to
+            the watch, a quiet placeholder when it has not — and the high and low are today's from
+            the daily forecast (WEATHER.DAYS.0), the form the v2 schema and the data source
+            reference spell out. Same 48 px icon and 38 px figure as GitHub Dev, in silver.
+          -->
+          <Condition>
+            <Expressions>
+              <Expression name="mono_weather_ready"><![CDATA[[WEATHER.IS_AVAILABLE]]]></Expression>
+            </Expressions>
+
+            <Compare expression="mono_weather_ready">
+              <PartImage x="212" y="46" width="48" height="48" name="mono_weather_icon">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Image resource="icon_weather_mono" />
+              </PartImage>
+
+              <PartText x="268" y="43" width="74" height="54" name="mono_weather_temp">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="START">
+                  <Font family="mplus_rounded_bold" size="38" color="#ffdce3ec">
+                    <Template><![CDATA[%d%s]]>
+                      <Parameter expression="[WEATHER.TEMPERATURE]" />
+                      <Parameter expression='[WEATHER.TEMPERATURE_UNIT] == 1 ? "C" : "F"' />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+
+              <PartText x="268" y="96" width="100" height="25" name="mono_weather_condition">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="START">
+                  <Font family="mplus_rounded_bold" size="17" color="#ff8a96a6">
+                    <Template><![CDATA[%s]]>
+                      <Parameter expression="[WEATHER.CONDITION_NAME]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+
+              <PartText x="268" y="121" width="100" height="21" name="mono_weather_range">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="START">
+                  <Font family="mplus_rounded_bold" size="14" color="#ff6e7b8b">
+                    <Template><![CDATA[%d / %d]]>
+                      <Parameter expression="[WEATHER.DAYS.0.TEMPERATURE_HIGH]" />
+                      <Parameter expression="[WEATHER.DAYS.0.TEMPERATURE_LOW]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Compare>
+
+            <Default>
+              <PartImage x="212" y="46" width="48" height="48" name="mono_weather_icon_off">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Image resource="icon_weather_mono" />
+              </PartImage>
+
+              <PartText x="268" y="43" width="74" height="54" name="mono_weather_none">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="START">
+                  <Font family="mplus_rounded_bold" size="38" color="#ff6e7b8b">--</Font>
+                </Text>
+              </PartText>
+
+              <PartText x="268" y="96" width="100" height="25" name="mono_weather_note">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="START">
+                  <Font family="mplus_rounded_bold" size="17" color="#ff6e7b8b">No weather</Font>
+                </Text>
+              </PartText>
+            </Default>
+          </Condition>
+
+          <!-- Date with the silver rule under it, as a shell prompt would underline a folder -->
+          <PartText x="58" y="116" width="200" height="36" name="mono_date">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="24" color="#ff8a96a6">
+                <Upper>
+                  <Template><![CDATA[%d.%d (%s)]]>
+                    <Parameter expression="[MONTH]" />
+                    <Parameter expression="[DAY]" />
+                    <Parameter expression="[DAY_OF_WEEK_S]" />
+                  </Template>
+                </Upper>
+              </Font>
+            </Text>
+          </PartText>
+
+          <PartText x="58" y="116" width="200" height="36" name="mono_date_ambient" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="24" color="#ff6e7b8b">
+                <Upper>
+                  <Template><![CDATA[%d.%d (%s)]]>
+                    <Parameter expression="[MONTH]" />
+                    <Parameter expression="[DAY]" />
+                    <Parameter expression="[DAY_OF_WEEK_S]" />
+                  </Template>
+                </Upper>
+              </Font>
+            </Text>
+          </PartText>
+
+          <PartDraw x="0" y="0" width="450" height="450" name="mono_rule">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Line startX="58" startY="156" endX="201" endY="156">
+              <Stroke color="#ffc8d3e0" thickness="3" cap="ROUND" />
+            </Line>
+          </PartDraw>
+
+          <!--
+            The clock, three parts: the hour, the silver colon, the minute. format="hh" and
+            format="mm" are both allowed by the schema's time pattern, and splitting them is what
+            lets the colon carry its own colour. hourFormat="24" keeps the face on the 24-hour
+            time the design shows.
+          -->
+          <DigitalClock x="0" y="0" width="450" height="450">
+            <TimeText x="54" y="162" width="74" height="82" format="hh" hourFormat="24"
+                      align="END" alpha="255">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
+              <Font family="mplus_rounded_bold" size="54" color="#ffdce3ec" />
+            </TimeText>
+
+            <TimeText x="54" y="162" width="74" height="82" format="hh" hourFormat="24"
+                      align="END" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="255" />
+              <Font family="mplus_rounded_bold" size="54" color="#ff8a96a6" />
+            </TimeText>
+
+            <TimeText x="154" y="162" width="78" height="82" format="mm" hourFormat="24"
+                      align="START" alpha="255">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
+              <Font family="mplus_rounded_bold" size="54" color="#ffdce3ec" />
+            </TimeText>
+
+            <TimeText x="154" y="162" width="78" height="82" format="mm" hourFormat="24"
+                      align="START" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="255" />
+              <Font family="mplus_rounded_bold" size="54" color="#ff8a96a6" />
+            </TimeText>
+          </DigitalClock>
+
+          <PartText x="128" y="162" width="26" height="82" name="mono_clock_colon" alpha="255">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="mplus_rounded_bold" size="54" color="#ffc8d3e0">:</Font>
+            </Text>
+          </PartText>
+
+          <PartText x="128" y="162" width="26" height="82" name="mono_clock_colon_ambient" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255" />
+            <Text align="CENTER">
+              <Font family="mplus_rounded_bold" size="54" color="#ff55606c">:</Font>
+            </Text>
+          </PartText>
+
+          <!--
+            Today's steps and the last heart rate, each with the icon GitHub Dev uses, in silver:
+            footprints at 24 x 24 and the heart at 20 x 20, upright and level with the figures
+            (centre y = 260), one step to the left of them. The icons sit at y = 248 and 250, and
+            the row ends at y = 275, above the artwork's own caption (y about 288-302), so
+            nothing is laid over it.
+          -->
+          <PartImage x="28" y="248" width="24" height="24" name="mono_steps_icon">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="icon_steps" />
+          </PartImage>
+
+          <PartText x="58" y="244" width="100" height="32" name="mono_steps">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="21" color="#ffdce3ec">
+                <Template><![CDATA[%s]]>
+                  <Parameter expression='numberFormat("#,###", [STEP_COUNT])' />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+
+          <PartImage x="132" y="250" width="20" height="20" name="mono_heart_icon">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="icon_heart_mono" />
+          </PartImage>
+
+          <PartText x="158" y="244" width="60" height="32" name="mono_heart">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="21" color="#ffdce3ec">
+                <Template><![CDATA[%d]]>
+                  <Parameter expression="[HEART_RATE]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+
+          <!-- A snippet in the corner, over the laptop screen, in a four-step silver ramp -->
+          <PartText x="250" y="158" width="150" height="18" name="mono_code_1">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="11" color="#ffc8d3e0">fun main() {</Font>
+            </Text>
+          </PartText>
+
+          <PartText x="250" y="173" width="150" height="18" name="mono_code_2">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="11"
+                    color="#ffdce3ec">  val octocat = GitHub</Font>
+            </Text>
+          </PartText>
+
+          <PartText x="250" y="188" width="150" height="18" name="mono_code_3">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="11"
+                    color="#ff8a96a6">  octocat.commit(today)</Font>
+            </Text>
+          </PartText>
+
+          <PartText x="250" y="203" width="150" height="18" name="mono_code_4">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="11"
+                    color="#ffdce3ec">  return openSource</Font>
+            </Text>
+          </PartText>
+
+          <PartText x="250" y="218" width="150" height="18" name="mono_code_5">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="11" color="#ffc8d3e0">}</Font>
+            </Text>
+          </PartText>
+
+          <!--
+            The bottom row: a notification badge on the left and a terminal that is one commit
+            away from a silver bar, with the unread count from the watch itself. The two pills are
+            sized to their content and centred on the canvas, so the row sits square inside the
+            bottom arc.
+          -->
+          <PartDraw x="0" y="0" width="450" height="450" name="mono_notify_pill">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <RoundRectangle x="100" y="346" width="100" height="34" cornerRadiusX="17"
+                            cornerRadiusY="17">
+              <Fill color="#ff0a1018" />
+              <Stroke color="#ff1f2937" thickness="1.5" />
+            </RoundRectangle>
+          </PartDraw>
+
+          <PartImage x="110" y="355" width="16" height="16" name="mono_bell">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="icon_bell" />
+          </PartImage>
+
+          <PartText x="130" y="350" width="20" height="24" name="mono_alerts_count">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="15" color="#ffdce3ec">
+                <Template><![CDATA[%d]]>
+                  <Parameter expression="[UNREAD_NOTIFICATION_COUNT]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+
+          <PartText x="148" y="355" width="60" height="16" name="mono_alerts_label">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="11" color="#ff8a96a6">Alerts</Font>
+            </Text>
+          </PartText>
+
+          <PartDraw x="0" y="0" width="450" height="450" name="mono_terminal">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <RoundRectangle x="208" y="346" width="136" height="34" cornerRadiusX="8"
+                            cornerRadiusY="8">
+              <Fill color="#ff0a1018" />
+              <Stroke color="#ff55606c" thickness="1.5" />
+            </RoundRectangle>
+            <RoundRectangle x="321" y="351" width="8" height="18" cornerRadiusX="2"
+                            cornerRadiusY="2">
+              <Fill color="#ffdce3ec" />
+            </RoundRectangle>
+            <RoundRectangle x="176" y="392" width="98" height="4" cornerRadiusX="2"
+                            cornerRadiusY="2">
+              <Fill color="#ffc8d3e0" />
+            </RoundRectangle>
+          </PartDraw>
+
+          <PartText x="220" y="350" width="110" height="21" name="mono_terminal_text">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="START">
+              <Font family="mplus_rounded_bold" size="14" color="#ffdce3ec">~ $ git commit</Font>
             </Text>
           </PartText>
 

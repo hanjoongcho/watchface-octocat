@@ -11,22 +11,25 @@ Checks:
   * every Template's format string matches the type of the parameters it is given
   * the style ListConfiguration is declared in UserConfigurations and used in the Scene, with the
     same option ids on both sides and a defaultValue that names one of them
-  * both marks and both previews are 450 x 450, the outer edge of the dark canvas is still pure
-    #000000 (no white ring creeping in from the artwork) and its silhouette is really the dark fill
+  * the marks and the previews of all three styles are 450 x 450, the outer edge of the dark canvas
+    is still pure #000000 (no white ring creeping in from the artwork) and its silhouette is really
+    the dark fill
   * the icons are the PNGs tools/gen_assets.py draws, at the sizes they are drawn at
   * every drawable is used by something, so leftovers from an older design do not ride along in
     the APK
-  * both battery gauges are vector RoundRectangles whose width follows [BATTERY_PERCENT]
-  * the GitHub Dev read-out uses only the softened palette of 0.2.2 — no pure #FFFFFF and none of
-    the neon greens of 0.2.1 — and the artwork behind it is the toned-down version of
-    art/octocat-dev-source.png, so a regenerated asset cannot quietly go back to the harsh tone
-  * every bright part of each style drops to alpha 0 in AMBIENT, the dark mark dims to 90 and the
-    GitHub Dev artwork to 75, and the dim twins of the date and the clock come in
+  * both dashboard battery gauges are vector RoundRectangles whose width follows
+    [BATTERY_PERCENT], and the dark style carries no gauge on its body any more
+  * each dashboard draws only from its own palette: GitHub Dev from the softened set of 0.2.2 (no
+    pure #FFFFFF, none of the neon greens of 0.2.1), GitHub Dev Mono from the silver ramp
+  * the artwork behind each dashboard is the toned-down art/octocat-dev-source.png — and, for mono,
+    its monochrome copy — so a regenerated asset cannot quietly go back to a hue
+  * every bright part of each style drops to alpha 0 in AMBIENT, the dark mark dims to 90 and a
+    dashboard's artwork to 75, and the dim twins of the date and the clock come in
   * the boxes in watchface.xml still agree with the layout tools/gen_assets.py renders each style's
     preview from, so the picture in the READMEs keeps telling the truth
-  * nothing but the artwork starts above the GitHub Dev top row, so the removed header row stays
-    free for the battery and the weather
-  * every GitHub Dev box and shape stays inside the r = 222 bezel the device crops to, so the
+  * nothing but the artwork starts above the top row, so the removed header row stays free for the
+    battery and the weather
+  * every dashboard box and shape stays inside the r = 222 bezel the device crops to, so the
     square preview cannot show a figure the wrist would lose
   * every text box is tall enough for one line of its own font (ascent + descent)
   * optional: validate against the official Watch Face Format v2 XSD. The schema is XSD 1.1, so
@@ -95,6 +98,7 @@ COMPLICATION_PREFIXES = {"COMPLICATION", "CONFIGURATION", "WEATHER", "PHOTOS"}
 # Assets the watch draws, and the two colours the dark mark is made of.
 MARK = "bg_octocat_dark"
 DEV_MARK = "bg_octocat_dev"
+MONO_MARK = "bg_octocat_dev_mono"
 MARK_FILL = (13, 17, 23)
 EDGE_RING = 6          # the outer pixels of the canvas must stay black: no white ring
 
@@ -180,9 +184,11 @@ def check_templates(problems: list[str], path: Path, tree: ET.ElementTree) -> No
 
 
 # The icons, and the sizes tools/gen_assets.py draws them at: native resolution, so the renderer
-# never has to scale them. icon_weather is drawn at the 48 x 48 the GitHub Dev top row gives it.
-ICON_SIZES = {"icon_heart": 28, "icon_steps": 32,
-              "icon_weather": 48, "icon_bell": 16}
+# never has to scale them. icon_weather_large is the 52 px copy the dark style's body uses,
+# icon_weather_mono and icon_heart_mono are the monochrome twins style 3 draws with.
+ICON_SIZES = {"icon_heart": 28, "icon_steps": 32, "icon_battery": 28,
+              "icon_weather": 48, "icon_weather_large": 52,
+              "icon_weather_mono": 48, "icon_heart_mono": 20, "icon_bell": 16}
 
 # The round glass: the device crops everything outside this circle around the canvas centre, while
 # the preview in docs/ is a full square and would happily show it.
@@ -191,31 +197,40 @@ BEZEL_RADIUS = 222
 
 # The style switch both sides of the document have to agree on.
 STYLE_CONFIGURATION = "style"
-STYLE_OPTIONS = ("dark", "dev")
+STYLE_OPTIONS = ("dark", "dev", "mono")
+
+# The two dashboard styles share one layout and differ only in ink. Their parts carry a prefix, so
+# the same checks can run against both: "dev_" for GitHub Dev, "mono_" for GitHub Dev Mono.
+STYLE2_PREFIXES = {"dev": "GitHub Dev", "mono": "GitHub Dev Mono"}
 
 # Parts of the dark style that belong to the bright face only: each must be invisible in AMBIENT.
-METRIC_PARTS = ("battery_gauge", "battery", "heart_icon", "heart_rate", "steps_icon", "steps")
+METRIC_PARTS = ("battery_icon", "battery", "heart_icon", "heart_rate", "steps_icon", "steps",
+                "weather_icon", "weather_temp", "weather_icon_off", "weather_none")
 
-# Parts of GitHub Dev that belong to the bright face only.
-DEV_BRIGHT_PARTS = (
-    "dev_battery_gauge", "dev_battery", "dev_battery_label",
-    "dev_weather_icon", "dev_weather_temp", "dev_weather_condition", "dev_weather_range",
-    "dev_weather_icon_off", "dev_weather_none", "dev_weather_note",
-    "dev_date", "dev_rule", "dev_steps_icon", "dev_steps", "dev_heart_icon", "dev_heart",
-    "dev_code_1", "dev_code_2", "dev_code_3", "dev_code_4", "dev_code_5",
-    "dev_notify_pill", "dev_bell", "dev_alerts_count", "dev_alerts_label",
-    "dev_terminal", "dev_terminal_text",
+# Parts of a dashboard (by role, without its prefix) that belong to the bright face only.
+STYLE2_BRIGHT_ROLES = (
+    "battery_gauge", "battery", "battery_label",
+    "weather_icon", "weather_temp", "weather_condition", "weather_range",
+    "weather_icon_off", "weather_none", "weather_note",
+    "date", "rule", "steps_icon", "steps", "heart_icon", "heart",
+    "code_1", "code_2", "code_3", "code_4", "code_5",
+    "notify_pill", "bell", "alerts_count", "alerts_label",
+    "terminal", "terminal_text",
 )
 
-# Parts that carry their own AMBIENT twin instead of leaving: (bright part, dim part).
-DEV_AMBIENT_TWINS = (("dev_date", "dev_date_ambient"),
-                     ("dev_clock_colon", "dev_clock_colon_ambient"))
+# Parts that carry their own AMBIENT twin instead of leaving, by role: (bright, dim).
+STYLE2_AMBIENT_TWINS = (("date", "date_ambient"), ("clock_colon", "clock_colon_ambient"))
 
-# The palette the GitHub Dev read-out is allowed to use (0.2.2, one notch down). The colours live in
-# tools/gen_assets.py so the picture and the wrist cannot drift apart.
-DEV_PALETTE_NAMES = ("DEV_TEXT", "DEV_TEXT_SECOND", "DEV_TEXT_TERTIARY", "DEV_SAGE",
-                     "DEV_SAGE_LIGHT", "DEV_SAGE_DEEP", "DEV_BLUE", "DEV_PURPLE",
-                     "DEV_CODE_INK", "DEV_SILVER", "DEV_PANEL", "DEV_PANEL_EDGE")
+# The palette each dashboard is allowed to use. The colours live in tools/gen_assets.py so the
+# picture and the wrist cannot drift apart: GitHub Dev draws with 0.2.2's softened sage set, GitHub
+# Dev Mono with the silver ramp that replaced every hue.
+STYLE2_PALETTES = {
+    "dev": ("DEV_TEXT", "DEV_TEXT_SECOND", "DEV_TEXT_TERTIARY", "DEV_SAGE", "DEV_SAGE_LIGHT",
+            "DEV_SAGE_DEEP", "DEV_BLUE", "DEV_PURPLE", "DEV_CODE_INK", "DEV_SILVER", "DEV_PANEL",
+            "DEV_PANEL_EDGE"),
+    "mono": ("MONO_TEXT", "MONO_TEXT_SECOND", "MONO_TEXT_TERTIARY", "MONO_SILVER", "MONO_DIM",
+             "DEV_PANEL", "DEV_PANEL_EDGE"),
+}
 # Colours 0.2.1 used that must not come back: they glare on an AMOLED.
 DEV_BANNED_INKS = {
     "#ffffff": "pure white is the harsh tone 0.2.2 replaced with #DCE3EC",
@@ -231,22 +246,29 @@ def _hex_ink(value: str) -> str:
     return "#" + (digits[2:] if len(digits) == 8 else digits)
 
 
-def check_dev_palette(problems: list[str], watchface: Path) -> None:
-    """GitHub Dev has to be drawn with the softened palette, not with 0.2.1's whites and neons."""
+def check_style2_palette(problems: list[str], watchface: Path, style: str) -> None:
+    """Each dashboard has to be drawn with its own palette, and nothing else.
+
+    GitHub Dev draws with 0.2.2's softened sage set — no pure white, none of 0.2.1's neons. GitHub
+    Dev Mono draws with the silver ramp, so any colour that survives there is a hue that should
+    have been taken out.
+    """
+    label = STYLE2_PREFIXES[style]
     sys.path.insert(0, str(ROOT / "tools"))
     try:
         import gen_assets
     except Exception as exc:  # Pillow or numpy missing: nothing to compare against
-        print(f"note: skipped the GitHub Dev palette check ({exc})")
+        print(f"note: skipped the {label} palette check ({exc})")
         return
 
-    allowed = {"#%02x%02x%02x" % tuple(getattr(gen_assets, name)) for name in DEV_PALETTE_NAMES}
-    dev = _style_options(ET.parse(watchface).getroot()).get("dev")
-    if dev is None:
+    allowed = {"#%02x%02x%02x" % tuple(getattr(gen_assets, name))
+               for name in STYLE2_PALETTES[style]}
+    option = _style_options(ET.parse(watchface).getroot()).get(style)
+    if option is None:
         return  # reported by the layout check
 
     seen = 0
-    for element in dev.iter():
+    for element in option.iter():
         for attribute in ("color", "fillColor"):
             value = element.get(attribute)
             if not value:
@@ -256,19 +278,32 @@ def check_dev_palette(problems: list[str], watchface: Path) -> None:
             name = element.get("name") or element.tag
             if ink in DEV_BANNED_INKS:
                 problems.append(
-                    f"watchface.xml: GitHub Dev {name} draws in {ink} — {DEV_BANNED_INKS[ink]}"
+                    f"watchface.xml: {label} {name} draws in {ink} — {DEV_BANNED_INKS[ink]}"
                 )
             elif ink not in allowed:
                 problems.append(
-                    f"watchface.xml: GitHub Dev {name} draws in {ink}, which is not part of the "
-                    f"softened palette {sorted(allowed)}"
+                    f"watchface.xml: {label} {name} draws in {ink}, which is not part of its "
+                    f"palette {sorted(allowed)}"
                 )
     if seen == 0:
-        problems.append("watchface.xml: the GitHub Dev style declares no colours at all")
+        problems.append(f"watchface.xml: the {label} style declares no colours at all")
+
+    if style == "mono":
+        # A monochrome face cannot borrow the colour artwork or the colour icons: pasting one back
+        # in would leave a single warm shape on an otherwise silver wrist.
+        silver_assets = {"bg_octocat_dev_mono", "icon_weather_mono", "icon_heart_mono",
+                         "icon_steps", "icon_bell"}
+        for image in option.iter("Image"):
+            name = image.get("resource", "")
+            if name and name not in silver_assets:
+                problems.append(
+                    f"watchface.xml: GitHub Dev Mono draws {name}, which is not one of its "
+                    f"monochrome assets {sorted(silver_assets)}"
+                )
 
 
-def check_dev_artwork(problems: list[str]) -> None:
-    """The artwork in the APK has to be the toned-down source, not the raw one."""
+def check_style2_artwork(problems: list[str], style: str) -> None:
+    """The artwork in the APK has to be the toned-down source — and, for mono, its silver copy."""
     try:
         from PIL import Image
         import numpy as np
@@ -278,30 +313,44 @@ def check_dev_artwork(problems: list[str]) -> None:
     try:
         import gen_assets
     except Exception as exc:
-        print(f"note: skipped the GitHub Dev artwork check ({exc})")
+        print(f"note: skipped the {STYLE2_PREFIXES[style]} artwork check ({exc})")
         return
 
-    artwork = DRAWABLE / f"{DEV_MARK}.png"
+    name = MONO_MARK if style == "mono" else DEV_MARK
+    artwork = DRAWABLE / f"{name}.png"
     if not artwork.exists() or not gen_assets.DEV_SOURCE.exists():
         return  # reported by the canvas check
 
     with Image.open(gen_assets.DEV_SOURCE) as source:
-        expected = np.asarray(gen_assets.tone_down(
-            source.convert("RGB").resize((450, 450), Image.Resampling.LANCZOS))).astype(int)
+        toned = gen_assets.tone_down(
+            source.convert("RGB").resize((450, 450), Image.Resampling.LANCZOS))
+    expected = np.asarray(gen_assets.mono_tone(toned) if style == "mono" else toned).astype(int)
     with Image.open(artwork) as image:
         actual = np.asarray(image.convert("RGB")).astype(int)
 
     difference = float(np.abs(actual - expected).mean())
     if difference > 2.0:
+        source_note = ("the monochrome copy of the toned-down art/octocat-dev-source.png"
+                       if style == "mono" else "the toned-down art/octocat-dev-source.png")
         problems.append(
-            f"{DEV_MARK}.png: differs from the toned-down art/octocat-dev-source.png by "
-            f"{difference:.1f} levels per channel on average — regenerate it with "
-            "tools/gen_assets.py so the artwork keeps its softened tone"
+            f"{name}.png: differs from {source_note} by {difference:.1f} levels per channel on "
+            "average — regenerate it with tools/gen_assets.py so the artwork keeps its tone"
         )
+
+    if style == "mono":
+        # True monochrome: the two colour channels that were scaled apart must not be able to
+        # reintroduce a hue. Red is the dimmest of the three factors, blue the brightest.
+        with Image.open(artwork) as image:
+            pixels = np.asarray(image.convert("RGB")).astype(int)
+        if not (pixels[..., 2] >= pixels[..., 0]).all():
+            problems.append(
+                f"{name}.png: has pixels where blue sits below red, so it is not the cool silver "
+                "copy of the artwork"
+            )
 
 
 def check_canvas_assets(problems: list[str]) -> None:
-    """Both marks and both previews must be the 450 x 450 canvas, and the dark field must stay black."""
+    """The marks and the previews must be the 450 x 450 canvas, and the dark field must stay black."""
     try:
         from PIL import Image
         import numpy as np
@@ -310,9 +359,11 @@ def check_canvas_assets(problems: list[str]) -> None:
 
     for relative in (f"app/src/main/res/drawable-nodpi/{MARK}.png",
                      f"app/src/main/res/drawable-nodpi/{DEV_MARK}.png",
+                     f"app/src/main/res/drawable-nodpi/{MONO_MARK}.png",
                      "app/src/main/res/drawable-nodpi/preview.png",
                      "docs/preview.png",
-                     "docs/preview-dev.png"):
+                     "docs/preview-dev.png",
+                     "docs/preview-dev-mono.png"):
         path = ROOT / relative
         if not path.exists():
             problems.append(f"{relative}: missing")
@@ -457,8 +508,8 @@ def check_user_configurations(problems: list[str], watchface: Path) -> None:
         )
 
 
-def check_layout_matches_preview(problems: list[str], watchface: Path) -> None:
-    """The preview in the READMEs is only honest while it uses the same boxes as the XML."""
+def check_dark_layout(problems: list[str], watchface: Path) -> None:
+    """The dark style: the preview is only honest while it uses the same boxes as the XML."""
     sys.path.insert(0, str(ROOT / "tools"))
     try:
         import gen_assets  # the layout constants the preview is drawn from
@@ -474,33 +525,29 @@ def check_layout_matches_preview(problems: list[str], watchface: Path) -> None:
                         "is missing")
         return
 
-    parts = {}
-    elements = {}
-    for element in dark.iter():
-        if element.tag in {"PartText", "PartImage", "PartDraw"} and element.get("name"):
-            parts[element.get("name")] = tuple(
-                int(element.get(attribute, 0)) for attribute in ("x", "y", "width", "height")
-            )
-            elements[element.get("name")] = element
+    parts = _named_parts(dark)
 
-    expected = {
+    # The charge left the body at 0.2.3: the weather took its rows and the battery moved to the
+    # top-right bezel. A gauge left behind in the body would draw a second, static battery.
+    if "battery_gauge" in parts or any(element.get("name") == "battery_gauge"
+                                       for element in dark.iter("PartDraw")):
+        problems.append("watchface.xml: the dark style still draws a battery_gauge on the body; "
+                        "0.2.3 moved the charge to the top-right bezel")
+
+    _compare_boxes(problems, parts, {
+        "octocat": (0, 0, 450, 450),
         "date": gen_assets.DATE_BOX,
-        "battery_gauge": gen_assets.GAUGE_BOX,
-        "battery": gen_assets.BATTERY_BOX,
+        "weather_icon": gen_assets.WEATHER_ICON_BOX,
+        "weather_icon_off": gen_assets.WEATHER_ICON_BOX,
+        "weather_temp": gen_assets.WEATHER_TEMP_BOX,
+        "weather_none": gen_assets.WEATHER_TEMP_BOX,
         "heart_icon": gen_assets.HEART_ICON_BOX,
         "steps_icon": gen_assets.STEPS_ICON_BOX,
+        "battery_icon": gen_assets.BATTERY_ICON_BOX,
         "heart_rate": gen_assets.CIRCULAR_PART_BOX,
         "steps": gen_assets.CIRCULAR_PART_BOX,
-    }
-    for name, box in expected.items():
-        actual = parts.get(name)
-        if actual is None:
-            problems.append(f"watchface.xml: no {name} part, so the preview cannot match it")
-        elif actual != box:
-            problems.append(
-                f"watchface.xml: {name} is at {actual}, but tools/gen_assets.py draws the "
-                f"preview from {box}"
-            )
+        "battery": gen_assets.CIRCULAR_PART_BOX,
+    }, "Octocat Dark")
 
     # The clock line is a TimeText child, which carries no name: compare it by its box.
     clock_boxes = [
@@ -513,13 +560,14 @@ def check_layout_matches_preview(problems: list[str], watchface: Path) -> None:
         )
 
     # The curved values: the preview bends them on the ring tools/gen_assets.py draws them on, so
-    # the center, the size of the circle and the two arcs have to be the same numbers.
+    # the centre, the size of the circle and each arc have to be the same numbers.
     arcs = {
         "heart_rate": (gen_assets.HEART_ARC, "CLOCKWISE"),
+        "battery": (gen_assets.BATTERY_ARC, "CLOCKWISE"),
         "steps": (gen_assets.STEPS_ARC, "COUNTER_CLOCKWISE"),
     }
     for name, (arc, direction) in arcs.items():
-        element = elements.get(name)
+        element = parts.get(name)
         if element is None:
             continue
         circulars = list(element.iter("TextCircular"))
@@ -547,35 +595,13 @@ def check_layout_matches_preview(problems: list[str], watchface: Path) -> None:
                 f"uses is {wanted_size} (r = {gen_assets.RING_RADIUS})"
             )
 
-    # The gauge: the cell, its terminal and the bar the preview fills from the same three boxes,
-    # and the icon boxes have to be the ones the ring angles put them in.
-    gauge = elements.get("battery_gauge")
-    if gauge is not None:
-        shapes = [
-            tuple(int(shape.get(attribute, 0)) for attribute in ("x", "y", "width", "height"))
-            for shape in gauge.iter("RoundRectangle")
-        ]
-        wanted = [
-            gen_assets.GAUGE_BODY,
-            gen_assets.GAUGE_NUB,
-            (gen_assets.GAUGE_FILL[0], gen_assets.GAUGE_FILL[1],
-             gen_assets.GAUGE_FILL[2], gen_assets.GAUGE_FILL[3]),
-        ]
-        if shapes != wanted:
-            problems.append(
-                f"watchface.xml: the battery gauge draws {shapes}, but tools/gen_assets.py draws "
-                f"the preview from {wanted}"
-            )
-
-    if parts.get("octocat") is not None and parts["octocat"] != (0, 0, 450, 450):
-        problems.append(f"watchface.xml: the mark should cover the whole canvas, not {parts['octocat']}")
-
-    # The icons also have to be turned by the angle their ring position puts them at, or the
-    # picture on the wrist and the picture in the READMEs face different ways.
+    # The icons have to be turned by the angle their ring position puts them at, or the picture on
+    # the wrist and the picture in the READMEs face different ways.
     icon_angles = {"heart_icon": gen_assets.HEART_ICON_TURN,
-                   "steps_icon": gen_assets.STEPS_ICON_TURN}
+                   "steps_icon": gen_assets.STEPS_ICON_TURN,
+                   "battery_icon": gen_assets.BATTERY_ICON_TURN}
     for name, angle in icon_angles.items():
-        element = elements.get(name)
+        element = parts.get(name)
         if element is None:
             continue
         actual = float(element.get("angle", 0)) % 360
@@ -585,110 +611,124 @@ def check_layout_matches_preview(problems: list[str], watchface: Path) -> None:
                 f"turns the preview icon {angle % 360:g} degrees"
             )
 
-    # Sizes too: the preview is only true while it draws each figure at the size the XML asks for.
-    preview_sizes = {float(gen_assets.SIZES[key]) for key in gen_assets.SIZES}
-    for element in dark.iter("Font"):
+    check_line_heights(problems, dark, "Octocat Dark", gen_assets.SIZES)
+
+
+def check_line_heights(problems: list[str], option: ET.Element, label: str,
+                       preview_sizes: dict) -> None:
+    """Every font has to be one the preview draws with, and every box one line tall for it."""
+    sizes = {float(value) for value in preview_sizes.values()}
+    for element in option.iter("Font"):
         size = float(element.get("size", 0))
-        if size not in preview_sizes:
+        if size not in sizes:
             problems.append(
-                f"watchface.xml: a Font is set to {size:g} px, which tools/gen_assets.py does not "
-                f"draw the preview with {sorted(preview_sizes)}"
+                f"watchface.xml: a {label} Font is set to {size:g} px, which tools/gen_assets.py "
+                f"does not draw the preview with {sorted(sizes)}"
             )
 
-    # One line of a font is ascent + descent; a shorter box clips the glyphs on some renderers.
     try:
         from PIL import ImageFont
     except ImportError:
-        ImageFont = None
-    if ImageFont is not None:
-        for element in dark.iter():
-            if element.tag not in {"PartText", "TimeText"}:
+        return
+    for element in option.iter():
+        if element.tag not in {"PartText", "TimeText"}:
+            continue
+        for font in element.iter("Font"):
+            family = font.get("family")
+            size = int(float(font.get("size", 0)))
+            if not family or size <= 0:
                 continue
-            for font in element.iter("Font"):
-                family = font.get("family")
-                size = int(float(font.get("size", 0)))
-                if not family or size <= 0:
-                    continue
-                ttf = RES / f"font/{family}.ttf"
-                if not ttf.exists():
-                    continue
-                ascent, descent = ImageFont.truetype(str(ttf), size).getmetrics()
-                line_height = ascent + descent
-                height = int(element.get("height", 0))
-                if height < line_height:
-                    problems.append(
-                        f"watchface.xml: {element.tag} {element.get('name') or element.get('format')} "
-                        f"is {height} px tall but one line of {family} at {size} px needs {line_height} px"
-                    )
-                break
+            ttf = RES / f"font/{family}.ttf"
+            if not ttf.exists():
+                continue
+            ascent, descent = ImageFont.truetype(str(ttf), size).getmetrics()
+            height = int(float(element.get("height", 0)))
+            if height < ascent + descent:
+                problems.append(
+                    f"watchface.xml: {label} {element.tag} "
+                    f"{element.get('name') or element.get('format')} is {height} px tall but one "
+                    f"line of {family} at {size} px needs {ascent + descent} px"
+                )
+            break
 
 
-def check_dev_layout(problems: list[str], watchface: Path) -> None:
-    """The GitHub Dev style: every box, shape, angle and size is the one its preview is drawn from."""
+def check_style2_layout(problems: list[str], watchface: Path, style: str) -> None:
+    """A dashboard style: every box, shape, angle, size and alignment is the preview's own.
+
+    GitHub Dev and GitHub Dev Mono are one layout in two inks, so this runs twice: `style` picks
+    the ListOption and its part prefix, and every number is compared with the same tables in
+    tools/gen_assets.py — which is what keeps the two styles at identical coordinates.
+    """
+    label = STYLE2_PREFIXES[style]
+    prefix = style + "_"
     sys.path.insert(0, str(ROOT / "tools"))
     try:
         import gen_assets
     except Exception as exc:  # Pillow or numpy missing: nothing to compare against
-        print(f"note: skipped the GitHub Dev layout check ({exc})")
+        print(f"note: skipped the {label} layout check ({exc})")
         return
 
     tree = ET.parse(watchface)
-    dev = _style_options(tree.getroot()).get("dev")
-    if dev is None:
-        problems.append("watchface.xml: no ListOption id=\"dev\", so the GitHub Dev style is missing")
+    option = _style_options(tree.getroot()).get(style)
+    if option is None:
+        problems.append(f"watchface.xml: no ListOption id=\"{style}\", so the {label} style is "
+                        "missing")
         return
 
-    parts = _named_parts(dev)
+    parts = _named_parts(option)
+
     # There is no header row any more. Only the artwork may start above the battery and the
     # weather; a text or icon part up there means something crept back into the freed space.
     for name, element in parts.items():
         # PartDraw parts span the canvas and carry absolute shape coordinates, so their own box
         # says nothing about where the ink is; the artwork is the canvas itself.
-        if name == "dev_bg" or element.tag == "PartDraw":
+        if name == f"{prefix}bg" or element.tag == "PartDraw":
             continue
         top = _box(element)[1]
         if top < gen_assets.DEV_TOP_ROW_Y:
             problems.append(
-                f"watchface.xml: GitHub Dev {name} starts at y = {top}, above the top row "
+                f"watchface.xml: {label} {name} starts at y = {top}, above the top row "
                 f"(y = {gen_assets.DEV_TOP_ROW_Y}); the header was removed, so nothing but the "
                 "artwork belongs there"
             )
 
-    _compare_boxes(problems, parts, {
-        "dev_bg": (0, 0, 450, 450),
-        "dev_battery_gauge": gen_assets.DEV_GAUGE_BOX,
-        "dev_battery": gen_assets.DEV_BATTERY_BOX,
-        "dev_battery_label": gen_assets.DEV_BATTERY_LABEL_BOX,
-        "dev_weather_icon": gen_assets.DEV_WEATHER_ICON_BOX,
-        "dev_weather_temp": gen_assets.DEV_WEATHER_TEMP_BOX,
-        "dev_weather_condition": gen_assets.DEV_WEATHER_COND_BOX,
-        "dev_weather_range": gen_assets.DEV_WEATHER_RANGE_BOX,
-        "dev_weather_icon_off": gen_assets.DEV_WEATHER_ICON_BOX,
-        "dev_weather_none": gen_assets.DEV_WEATHER_TEMP_BOX,
-        "dev_weather_note": gen_assets.DEV_WEATHER_COND_BOX,
-        "dev_date": gen_assets.DEV_DATE_BOX,
-        "dev_date_ambient": gen_assets.DEV_DATE_BOX,
-        "dev_rule": gen_assets.DEV_GAUGE_BOX,
-        "dev_clock_colon": gen_assets.DEV_CLOCK_COLON_BOX,
-        "dev_clock_colon_ambient": gen_assets.DEV_CLOCK_COLON_BOX,
-        "dev_steps_icon": gen_assets.DEV_STEPS_ICON_BOX,
-        "dev_steps": gen_assets.DEV_STEPS_BOX,
-        "dev_heart_icon": gen_assets.DEV_HEART_ICON_BOX,
-        "dev_heart": gen_assets.DEV_HEART_BOX,
-        "dev_notify_pill": gen_assets.DEV_GAUGE_BOX,
-        "dev_bell": gen_assets.DEV_BELL_BOX,
-        "dev_alerts_count": gen_assets.DEV_NOTIFY_COUNT_BOX,
-        "dev_alerts_label": gen_assets.DEV_NOTIFY_LABEL_BOX,
-        "dev_terminal": gen_assets.DEV_GAUGE_BOX,
-        "dev_terminal_text": gen_assets.DEV_TERMINAL_BOX,
-    }, "GitHub Dev")
+    canvas_part = gen_assets.DEV_GAUGE_BOX   # a PartDraw's box: the whole canvas
+    boxes = {
+        "bg": (0, 0, 450, 450),
+        "battery_gauge": canvas_part,
+        "battery": gen_assets.DEV_BATTERY_BOX,
+        "battery_label": gen_assets.DEV_BATTERY_LABEL_BOX,
+        "weather_icon": gen_assets.DEV_WEATHER_ICON_BOX,
+        "weather_temp": gen_assets.DEV_WEATHER_TEMP_BOX,
+        "weather_condition": gen_assets.DEV_WEATHER_COND_BOX,
+        "weather_range": gen_assets.DEV_WEATHER_RANGE_BOX,
+        "weather_icon_off": gen_assets.DEV_WEATHER_ICON_BOX,
+        "weather_none": gen_assets.DEV_WEATHER_TEMP_BOX,
+        "weather_note": gen_assets.DEV_WEATHER_COND_BOX,
+        "date": gen_assets.DEV_DATE_BOX,
+        "date_ambient": gen_assets.DEV_DATE_BOX,
+        "rule": canvas_part,
+        "clock_colon": gen_assets.DEV_CLOCK_COLON_BOX,
+        "clock_colon_ambient": gen_assets.DEV_CLOCK_COLON_BOX,
+        "steps_icon": gen_assets.DEV_STEPS_ICON_BOX,
+        "steps": gen_assets.DEV_STEPS_BOX,
+        "heart_icon": gen_assets.DEV_HEART_ICON_BOX,
+        "heart": gen_assets.DEV_HEART_BOX,
+        "notify_pill": canvas_part,
+        "bell": gen_assets.DEV_BELL_BOX,
+        "alerts_count": gen_assets.DEV_NOTIFY_COUNT_BOX,
+        "alerts_label": gen_assets.DEV_NOTIFY_LABEL_BOX,
+        "terminal": canvas_part,
+        "terminal_text": gen_assets.DEV_TERMINAL_BOX,
+    }
     for index, box in enumerate(gen_assets.DEV_CODE_LINE_BOXES, start=1):
-        _compare_boxes(problems, parts, {f"dev_code_{index}": box}, "GitHub Dev")
+        boxes[f"code_{index}"] = box
+    _compare_boxes(problems, parts, {f"{prefix}{role}": box for role, box in boxes.items()}, label)
 
     # The clock: the hour and the minute, each with its AMBIENT twin, in the boxes the preview
     # draws them in and turned the way the preview aligns them.
     time_texts = [(t.get("format"), t.get("align"), _box(t), t.get("alpha"))
-                  for t in dev.iter("TimeText")]
+                  for t in option.iter("TimeText")]
     wanted = [
         ("hh", gen_assets.DEV_CLOCK_ALIGN[0], tuple(gen_assets.DEV_CLOCK_HOUR_BOX), "255"),
         ("hh", gen_assets.DEV_CLOCK_ALIGN[0], tuple(gen_assets.DEV_CLOCK_HOUR_BOX), "0"),
@@ -697,103 +737,68 @@ def check_dev_layout(problems: list[str], watchface: Path) -> None:
     ]
     if time_texts != wanted:
         problems.append(
-            f"watchface.xml: the GitHub Dev clock draws {time_texts}, but the preview is drawn "
+            f"watchface.xml: the {label} clock draws {time_texts}, but the preview is drawn "
             f"from {wanted}"
         )
-    for text in dev.iter("TimeText"):
+    for text in option.iter("TimeText"):
         if text.get("hourFormat") != "24":
-            problems.append("watchface.xml: a GitHub Dev TimeText does not say hourFormat=\"24\"")
+            problems.append(f"watchface.xml: a {label} TimeText does not say hourFormat=\"24\"")
 
     # The dashboards: the gauge, the rule under the date, the two pills and the bar.
-    gauge = parts.get("dev_battery_gauge")
+    gauge = parts.get(f"{prefix}battery_gauge")
     if gauge is not None:
         shapes = [_box(shape) for shape in gauge.iter("RoundRectangle")]
         wanted_shapes = [gen_assets.DEV_BATTERY_BODY, gen_assets.DEV_BATTERY_NUB,
                          gen_assets.DEV_BATTERY_FILL]
         if [tuple(shape) for shape in shapes] != [tuple(shape) for shape in wanted_shapes]:
             problems.append(
-                f"watchface.xml: the GitHub Dev gauge draws {shapes}, but tools/gen_assets.py "
+                f"watchface.xml: the {label} gauge draws {shapes}, but tools/gen_assets.py "
                 f"draws the preview from {wanted_shapes}"
             )
 
-    rule = parts.get("dev_rule")
+    rule = parts.get(f"{prefix}rule")
     if rule is not None:
         lines = [[float(line.get(attribute, -1))
                   for attribute in ("startX", "startY", "endX", "endY")]
                  for line in rule.iter("Line")]
         if lines != [[float(value) for value in gen_assets.DEV_RULE]]:
             problems.append(
-                f"watchface.xml: the date rule runs {lines}, but tools/gen_assets.py draws it "
-                f"from {gen_assets.DEV_RULE}"
+                f"watchface.xml: the {label} date rule runs {lines}, but tools/gen_assets.py "
+                f"draws it from {gen_assets.DEV_RULE}"
             )
 
-    if parts.get("dev_notify_pill") is not None:
-        shapes = [_box(shape) for shape in parts["dev_notify_pill"].iter("RoundRectangle")]
+    if parts.get(f"{prefix}notify_pill") is not None:
+        shapes = [_box(shape) for shape in parts[f"{prefix}notify_pill"].iter("RoundRectangle")]
         if [tuple(shape) for shape in shapes] != [tuple(gen_assets.DEV_NOTIFY_PILL)]:
             problems.append(
-                f"watchface.xml: the notification pill is {shapes}, but tools/gen_assets.py "
-                f"draws it from {gen_assets.DEV_NOTIFY_PILL}"
+                f"watchface.xml: the {label} notification pill is {shapes}, but "
+                f"tools/gen_assets.py draws it from {gen_assets.DEV_NOTIFY_PILL}"
             )
 
-    if parts.get("dev_terminal") is not None:
-        shapes = [_box(shape) for shape in parts["dev_terminal"].iter("RoundRectangle")]
+    if parts.get(f"{prefix}terminal") is not None:
+        shapes = [_box(shape) for shape in parts[f"{prefix}terminal"].iter("RoundRectangle")]
         wanted_shapes = [gen_assets.DEV_TERMINAL_PILL, gen_assets.DEV_CURSOR, gen_assets.DEV_BAR]
         if [tuple(shape) for shape in shapes] != [tuple(shape) for shape in wanted_shapes]:
             problems.append(
-                f"watchface.xml: the terminal draws {shapes}, but tools/gen_assets.py draws the "
-                f"preview from {wanted_shapes}"
+                f"watchface.xml: the {label} terminal draws {shapes}, but tools/gen_assets.py "
+                f"draws the preview from {wanted_shapes}"
             )
 
-    # Alignment and colour belong to the layout too: the preview draws each line from the edge its
-    # Text declares, so a mismatch here would make the picture lie about where the words sit.
-    preview_sizes = {float(value) for value in gen_assets.DEV_SIZES.values()}
-    for element in dev.iter("Font"):
-        size = float(element.get("size", 0))
-        if size not in preview_sizes:
-            problems.append(
-                f"watchface.xml: a GitHub Dev Font is set to {size:g} px, which "
-                f"tools/gen_assets.py does not draw the preview with {sorted(preview_sizes)}"
-            )
-
-    for name, align in gen_assets.DEV_ALIGN.items():
-        element = parts.get(name)
+    # Alignment belongs to the layout too: the preview draws each line from the edge its Text
+    # declares, so a mismatch here would make the picture lie about where the words sit.
+    for role, align in gen_assets.ALIGN.items():
+        element = parts.get(f"{prefix}{role}")
         if element is None:
             continue
         text = element.find("Text")
         actual = text.get("align", "START") if text is not None else None
         if actual != align:
             problems.append(
-                f"watchface.xml: {name} aligns {actual}, but tools/gen_assets.py draws the "
-                f"preview {align}"
+                f"watchface.xml: {prefix}{role} aligns {actual}, but tools/gen_assets.py draws "
+                f"the preview {align}"
             )
 
-    # One line of a font is ascent + descent; a shorter box clips the glyphs on some renderers.
-    try:
-        from PIL import ImageFont
-    except ImportError:
-        ImageFont = None
-    if ImageFont is not None:
-        for element in dev.iter():
-            if element.tag not in {"PartText", "TimeText"}:
-                continue
-            for font in element.iter("Font"):
-                family = font.get("family")
-                size = int(float(font.get("size", 0)))
-                if not family or size <= 0:
-                    continue
-                ttf = RES / f"font/{family}.ttf"
-                if not ttf.exists():
-                    continue
-                ascent, descent = ImageFont.truetype(str(ttf), size).getmetrics()
-                height = int(float(element.get("height", 0)))
-                if height < ascent + descent:
-                    problems.append(
-                        f"watchface.xml: GitHub Dev {element.tag} "
-                        f"{element.get('name') or element.get('format')} is {height} px tall but "
-                        f"one line of {family} at {size} px needs {ascent + descent} px"
-                    )
-                text = "".join(font.itertext())
-                break
+    check_line_heights(problems, option, label, gen_assets.DEV_SIZES)
 
 
 def _bezel_excess(point: tuple[float, float]) -> float:
@@ -803,19 +808,20 @@ def _bezel_excess(point: tuple[float, float]) -> float:
     return (dx * dx + dy * dy) ** 0.5 - BEZEL_RADIUS
 
 
-def check_dev_bezel(problems: list[str], watchface: Path) -> None:
-    """The GitHub Dev read-out has to stay on the glass, not just in the square preview.
+def check_style2_bezel(problems: list[str], watchface: Path, style: str) -> None:
+    """A dashboard read-out has to stay on the glass, not just in the square preview.
 
-    The wrist crops to a circle of r = 222 around (225, 225) while docs/preview-dev.png is a full
+    The wrist crops to a circle of r = 222 around (225, 225) while docs/preview-dev*.png is a full
     square, so a box that pokes past the rim looks fine in the READMEs and loses its last glyphs on
     the watch. The battery cell already sits about 4 px inside it; the weather's 38 px temperature
     box is the tightest part of the top row, which is exactly the kind of nudge this catches.
     """
-    dev = _style_options(ET.parse(watchface).getroot()).get("dev")
-    if dev is None:
+    label = STYLE2_PREFIXES[style]
+    option = _style_options(ET.parse(watchface).getroot()).get(style)
+    if option is None:
         return  # reported by the layout check
 
-    for element in dev.iter():
+    for element in option.iter():
         name = element.get("name")
         if not name or element.tag not in {"PartText", "PartImage", "PartDraw"}:
             continue
@@ -840,16 +846,20 @@ def check_dev_bezel(problems: list[str], watchface: Path) -> None:
             excess = _bezel_excess(point)
             if excess > 0:
                 problems.append(
-                    f"watchface.xml: GitHub Dev {name} reaches {point}, {excess:.1f} px outside the "
+                    f"watchface.xml: {label} {name} reaches {point}, {excess:.1f} px outside the "
                     f"r = {BEZEL_RADIUS} bezel around {BEZEL_CENTER}, so the device would crop it"
                 )
 
 
 def check_battery_gauge(problems: list[str], watchface: Path) -> None:
-    """Every gauge has to be live: a bar whose width is driven by [BATTERY_PERCENT]."""
+    """Every dashboard gauge has to be live: a bar driven by [BATTERY_PERCENT].
+
+    The dark style's charge is a figure on the bezel rather than a gauge, so only the two
+    dashboards carry one — a gauge that appears in the dark style is caught by its layout check.
+    """
     tree = ET.parse(watchface)
     gauges = [element for element in tree.getroot().iter("PartDraw")
-              if element.get("name") in {"battery_gauge", "dev_battery_gauge"}]
+              if element.get("name") in {f"{style}_battery_gauge" for style in STYLE2_PREFIXES}]
     if not gauges:
         return  # reported by the layout check
 
@@ -907,9 +917,10 @@ def _first_clamp_argument(expression: str) -> str | None:
 def check_ambient(problems: list[str], watchface: Path) -> None:
     """Each style keeps only what is safe for always-on display.
 
-    Octocat Dark leaves the dimmed mark, the date and the clock. GitHub Dev leaves the artwork at
-    alpha 75 and the date and clock, and drops the whole read-out: a green dashboard glowing
-    through the night would burn in.
+    Octocat Dark leaves the dimmed mark, the date and the clock. A dashboard leaves the artwork at
+    alpha 75 and the date and clock, and drops the whole read-out: a dashboard glowing through the
+    night would burn in. The dim twins are per style — GitHub Dev keeps its sage colon, GitHub Dev
+    Mono its silver ones.
     """
     tree = ET.parse(watchface)
     options = _style_options(tree.getroot())
@@ -937,25 +948,30 @@ def check_ambient(problems: list[str], watchface: Path) -> None:
                 "hairline would either glare or vanish in always-on display"
             )
 
-    dev = options.get("dev")
-    if dev is not None:
-        dev_parts = _named_parts(dev)
-        for name in DEV_BRIGHT_PARTS:
-            element = dev_parts.get(name)
+    for style, label in STYLE2_PREFIXES.items():
+        option = options.get(style)
+        if option is None:
+            continue
+        prefix = style + "_"
+        parts = _named_parts(option)
+        for role in STYLE2_BRIGHT_ROLES:
+            name = f"{prefix}{role}"
+            element = parts.get(name)
             if element is not None and not hidden(element):
                 problems.append(
                     f"watchface.xml: {name} has no AMBIENT Variant dropping alpha to 0, so the "
-                    "GitHub Dev read-out would glow in always-on display"
+                    f"{label} read-out would glow in always-on display"
                 )
-        art = dev_parts.get("dev_bg")
+        art = parts.get(f"{prefix}bg")
         if art is not None and not dimmed_to(art, "75"):
             problems.append(
-                "watchface.xml: the GitHub Dev artwork has no AMBIENT Variant at alpha 75, so it "
+                f"watchface.xml: the {label} artwork has no AMBIENT Variant at alpha 75, so it "
                 "would stay at full brightness in always-on display"
             )
-        for bright, dim in DEV_AMBIENT_TWINS:
-            bright_part = dev_parts.get(bright)
-            dim_part = dev_parts.get(dim)
+        for bright_role, dim_role in STYLE2_AMBIENT_TWINS:
+            bright, dim = f"{prefix}{bright_role}", f"{prefix}{dim_role}"
+            bright_part = parts.get(bright)
+            dim_part = parts.get(dim)
             if dim_part is None:
                 problems.append(f"watchface.xml: no {dim} part, so {bright} has no dim twin")
                 continue
@@ -1028,11 +1044,12 @@ def main() -> int:
     check_user_configurations(problems, watchface)
     check_battery_gauge(problems, watchface)
     check_ambient(problems, watchface)
-    check_layout_matches_preview(problems, watchface)
-    check_dev_layout(problems, watchface)
-    check_dev_bezel(problems, watchface)
-    check_dev_palette(problems, watchface)
-    check_dev_artwork(problems)
+    check_dark_layout(problems, watchface)
+    for style in STYLE2_PREFIXES:
+        check_style2_layout(problems, watchface, style)
+        check_style2_bezel(problems, watchface, style)
+        check_style2_palette(problems, watchface, style)
+        check_style2_artwork(problems, style)
 
     if problems:
         print("FAIL")

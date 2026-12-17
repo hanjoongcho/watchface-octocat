@@ -9,15 +9,21 @@ Inputs
     app/src/main/res/font/mplus_rounded_bold.ttf
 
 Outputs
-    app/src/main/res/drawable-nodpi/bg_octocat_dark.png   style 1, full-screen 450 x 450 background
-    app/src/main/res/drawable-nodpi/bg_octocat_dev.png    style 2, full-screen 450 x 450 background
-    app/src/main/res/drawable-nodpi/icon_heart.png        28 x 28 heart icon (#F87171)
-    app/src/main/res/drawable-nodpi/icon_steps.png        32 x 32 footsteps icon (#D2DCE6 / #FFFFFF)
-    app/src/main/res/drawable-nodpi/icon_weather.png      48 x 48 sun behind a cloud, toned down
-    app/src/main/res/drawable-nodpi/icon_bell.png         16 x 16 notification bell (#DCE3EC)
-    app/src/main/res/drawable-nodpi/preview.png           picker preview of style 1, 450 x 450
-    docs/preview.png                                      same preview, for the READMEs
-    docs/preview-dev.png                                  style 2 preview, for the READMEs
+    app/src/main/res/drawable-nodpi/bg_octocat_dark.png       style 1, full-screen 450 x 450 background
+    app/src/main/res/drawable-nodpi/bg_octocat_dev.png        style 2, full-screen 450 x 450 background
+    app/src/main/res/drawable-nodpi/bg_octocat_dev_mono.png   style 3, the same artwork in monochrome
+    app/src/main/res/drawable-nodpi/icon_heart.png           28 x 28 heart icon (#F87171)
+    app/src/main/res/drawable-nodpi/icon_heart_mono.png      20 x 20 heart icon (#C8D3E0), style 3
+    app/src/main/res/drawable-nodpi/icon_steps.png           32 x 32 footsteps icon (#D2DCE6 / #FFFFFF)
+    app/src/main/res/drawable-nodpi/icon_battery.png         28 x 28 battery icon (#D2DCE6 / #9EAAB9)
+    app/src/main/res/drawable-nodpi/icon_weather.png         48 x 48 sun behind a cloud, toned down
+    app/src/main/res/drawable-nodpi/icon_weather_large.png   52 x 52 the same sun, for style 1's body
+    app/src/main/res/drawable-nodpi/icon_weather_mono.png    48 x 48 the same sun, in monochrome
+    app/src/main/res/drawable-nodpi/icon_bell.png            16 x 16 notification bell (#DCE3EC)
+    app/src/main/res/drawable-nodpi/preview.png               picker preview of style 1, 450 x 450
+    docs/preview.png                                          same preview, for the READMEs
+    docs/preview-dev.png                                      style 2 preview, for the READMEs
+    docs/preview-dev-mono.png                                 style 3 preview, for the READMEs
 
 The watch face is the GitHub mark turned inside out: the canvas is pure #000000, the Octocat
 silhouette is filled with #0D1117 and traced with a 2.5 px #D2DCE6 hairline, and the clock sits
@@ -30,10 +36,11 @@ smoothed (bicubic upscale, light Gaussian blur, threshold), and the whole drawin
 4x and averaged down, which is what gives the hairline its clean anti-aliasing.
 
 The composition is centered on the vertical axis (x = 225). On the body it carries the date, the
-clock and a live battery gauge with its percentage stacked under it; on the round bezel, outside
-the cat, it curves the heart rate up the top-left edge and today's steps down the bottom-right
-one. Those two figures follow the rim at RADIUS = 202, with their icons on the same ring, rotated
-to sit on the curve the way the digits beside them do.
+clock and the weather — a 52 px icon with the temperature under it, standing where the battery
+gauge used to be; on the round bezel, outside the cat, it curves the heart rate up the top-left
+edge, the charge down the top-right one and today's steps along the bottom-right. Those figures
+follow the rim at RADIUS = 202, with their icons on the same ring, rotated to sit on the curve the
+way the digits beside them do.
 
 The preview is drawn from the layout constants below, which hold the same numbers as
 app/src/main/res/raw/watchface.xml, so the picture in the READMEs is what the watch shows.
@@ -88,20 +95,15 @@ OUTLINE_DILATE = 21            # MaxFilter size on the 4x mask: 20/4 = 2.5 px ha
 DATE_BOX = (75, 122, 300, 36)          # 12.17 (THU), 25 px, centre (225, 140)
 TIME_BOX = (75, 148, 300, 134)         # 12:34,      94 px, centre (225, 215)
 
-# Battery: a vector gauge (PartDraw) on the body, centred on (225, 336), with the percentage
-# stacked 36 px under it. The gauge PartDraw covers the canvas and the shapes carry the absolute
-# coordinates, so the picture does not depend on how a renderer offsets a part's own origin.
-GAUGE_BOX = (0, 0, 450, 450)
-GAUGE_CENTER = (225, 336)
-GAUGE_BODY = (205, 324, 34, 24)        # rounded cell, 2 px stroke, corner radius 5
-GAUGE_BODY_RADIUS = 5
-GAUGE_NUB = (241, 331, 4, 10)          # right-hand terminal, corner radius 1
-GAUGE_NUB_RADIUS = 1
-GAUGE_FILL = (209, 328, 26, 16)        # inner bar: x, y, width at 100 %, height; radius 2
-GAUGE_FILL_RADIUS = 2
-GAUGE_FILL_MIN = 2                     # the bar never disappears, so the gauge still reads empty
-BATTERY_ROW_Y = 372
-BATTERY_BOX = (150, BATTERY_ROW_Y - 20, 150, 40)   # 64%, 28 px, centred on (225, 372)
+# Weather in the body: the icon stands on the neck where the battery gauge used to be, with the
+# temperature under it on the same vertical axis as the date and the clock. The icon box is
+# centred on (225, 328), the temperature line on (225, 376) — the two rows the gauge and its
+# percentage held, so nothing else on the body had to move.
+WEATHER_ICON_SIZE = 52
+WEATHER_ICON_BOX = (CENTER_X - WEATHER_ICON_SIZE // 2, 302, WEATHER_ICON_SIZE, WEATHER_ICON_SIZE)
+WEATHER_TEMP_Y = 376
+WEATHER_TEMP_BOX = (125, WEATHER_TEMP_Y - 20, 200, 40)   # "21C", 26 px, centred on (225, 376)
+
 
 # Bezel ring: the heart rate up the top-left edge, the steps down the bottom-right one. Angles
 # are degrees clockwise from 12 o'clock, the way TextCircular reads them. The arcs stop short of
@@ -121,10 +123,23 @@ STEPS_ICON_TURN = (STEPS_ICON_ANGLE + 180) % 360          # 332
 HEART_ICON_SIZE = 28
 STEPS_ICON_SIZE = 32
 
+# Battery on the top-right bezel: the mirror of the heart on the top-left, one block of icon plus
+# figures per side. The icon takes the top of the block, turned down the rim, and
+# [BATTERY_PERCENT]% curves after it, reading downward the way the heart rate reads upward on the
+# other side. The icon rides 6 px inside the ring the figures ride: at r = 202 the far corner of
+# its 28 px box lands exactly on the r = 222 edge the round glass crops to.
+BATTERY_ICON_ANGLE = 54.0
+BATTERY_ICON_SIZE = 28
+BATTERY_ICON_RADIUS = RING_RADIUS - 6
+BATTERY_ARC = (62, 84)                 # startAngle, endAngle, CLOCKWISE (reads downward)
+BATTERY_ICON_TURN = BATTERY_ICON_ANGLE % 360
+BATTERY_ICON_INK = (210, 220, 230)     # #D2DCE6, the hairline silver of the mark
+BATTERY_BAR_INK = (158, 170, 185)      # #9EAAB9, the dim bar inside the cell
+
 SIZES = {
     "date": 25,
     "time": 94,
-    "battery": 28,
+    "weather": 26,
     "bezel": 24,
 }
 
@@ -132,6 +147,7 @@ SIZES = {
 PREVIEW_TEXT = {
     "date": "12.17 (THU)",
     "time": "12:34",
+    "weather": "21C",
     "battery": "64%",
     "steps": "4662",
     "heart": "72",
@@ -177,12 +193,12 @@ DEV_GAUGE_BOX = (0, 0, 450, 450)             # the PartDraw spans the canvas
 # temperature at 38 px, the condition at 17 and the high/low at 14). The weather also moved left,
 # out of the far corner: the battery is only glanced at, so the block that a wrist is asked for
 # sits in the open space between the cell and the right bezel instead of hugging the rim.
-DEV_BATTERY_BODY = (82, 60, 30, 18)
+DEV_BATTERY_BODY = (96, 60, 30, 18)
 DEV_BATTERY_RADIUS = 4
-DEV_BATTERY_NUB = (112, 65, 4, 8)
-DEV_BATTERY_FILL = (86, 64, 22, 10)
-DEV_BATTERY_BOX = (122, 54, 60, 30)          # "82%", 20 px, ink from x = 122 (cell centre y 69)
-DEV_BATTERY_LABEL_BOX = (82, 81, 80, 17)     # "BATTERY", 10 px, under the cell
+DEV_BATTERY_NUB = (126, 65, 4, 8)
+DEV_BATTERY_FILL = (100, 64, 22, 10)
+DEV_BATTERY_BOX = (136, 54, 60, 30)          # "82%", 20 px, ink from x = 136 (cell centre y 69)
+DEV_BATTERY_LABEL_BOX = (96, 81, 80, 17)     # "BATTERY", 10 px, under the cell
 # Nothing but the artwork may start above this line: the header row belongs to the battery and
 # the weather now, and check_watchface.py keeps it that way. The line is the top of the temperature
 # box, whose 38 px line reaches higher than the other boxes even though its glyphs do not.
@@ -250,29 +266,31 @@ DEV_SIZES = {
 # How each part aligns inside its box — the `align` attribute of its Text in watchface.xml, which
 # is what decides whether the preview draws the line from the box's left edge, its middle or its
 # right edge. The clock is the reason this matters: the hour hangs off the right of its box, the
-# minute off the left of the next, so the green colon between them stays where it belongs.
-DEV_ALIGN = {
-    "dev_battery": "START",
-    "dev_battery_label": "START",
-    "dev_weather_temp": "START",
-    "dev_weather_condition": "START",
-    "dev_weather_range": "START",
-    "dev_weather_none": "START",
-    "dev_weather_note": "START",
-    "dev_date": "START",
-    "dev_date_ambient": "START",
-    "dev_clock_colon": "CENTER",
-    "dev_clock_colon_ambient": "CENTER",
-    "dev_steps": "START",
-    "dev_heart": "START",
-    "dev_code_1": "START",
-    "dev_code_2": "START",
-    "dev_code_3": "START",
-    "dev_code_4": "START",
-    "dev_code_5": "START",
-    "dev_alerts_count": "START",
-    "dev_alerts_label": "START",
-    "dev_terminal_text": "START",
+# minute off the left of the next, so the green colon between them stays where it belongs. The keys
+# are the part's role without its style prefix, so GitHub Dev (dev_) and GitHub Dev Mono (mono_)
+# share one table: the two styles are the same layout in different inks.
+ALIGN = {
+    "battery": "START",
+    "battery_label": "START",
+    "weather_temp": "START",
+    "weather_condition": "START",
+    "weather_range": "START",
+    "weather_none": "START",
+    "weather_note": "START",
+    "date": "START",
+    "date_ambient": "START",
+    "clock_colon": "CENTER",
+    "clock_colon_ambient": "CENTER",
+    "steps": "START",
+    "heart": "START",
+    "code_1": "START",
+    "code_2": "START",
+    "code_3": "START",
+    "code_4": "START",
+    "code_5": "START",
+    "alerts_count": "START",
+    "alerts_label": "START",
+    "terminal_text": "START",
 }
 DEV_CLOCK_ALIGN = ("END", "START")   # the hour's box, the minute's box
 
@@ -292,7 +310,22 @@ DEV_PREVIEW = {
     "alerts": "3",
     "terminal": "~ $ git commit",
 }
+# The inks each style-2 layout (GitHub Dev and its monochrome twin) draws with. The preview and
+# the wrist share them: a colour that is not in one of these tables fails tools/check_watchface.py.
 DEV_PREVIEW_PERCENT = 82
+
+DEV_INKS = {
+    "text": DEV_TEXT,
+    "second": DEV_TEXT_SECOND,
+    "tertiary": DEV_TEXT_TERTIARY,
+    "sage": DEV_SAGE,
+    "sage_light": DEV_SAGE_LIGHT,
+    "sage_deep": DEV_SAGE_DEEP,
+    "silver": DEV_SILVER,
+    "panel": DEV_PANEL,
+    "panel_edge": DEV_PANEL_EDGE,
+    "code_inks": DEV_CODE_INKS,
+}
 
 
 def load_font(size: int) -> ImageFont.FreeTypeFont:
@@ -310,14 +343,16 @@ def ring_point(angle: float, radius: float = RING_RADIUS) -> tuple[float, float]
     return CENTER_X + radius * math.sin(radians), CENTER_Y - radius * math.cos(radians)
 
 
-def icon_box(angle: float, size: int) -> tuple[int, int, int, int]:
+def icon_box(angle: float, size: int,
+             radius: float = RING_RADIUS) -> tuple[int, int, int, int]:
     """The PartImage box for an icon centered on the ring at `angle`."""
-    x, y = ring_point(angle)
+    x, y = ring_point(angle, radius)
     return (int(round(x - size / 2)), int(round(y - size / 2)), size, size)
 
 
 HEART_ICON_BOX = icon_box(HEART_ICON_ANGLE, HEART_ICON_SIZE)
 STEPS_ICON_BOX = icon_box(STEPS_ICON_ANGLE, STEPS_ICON_SIZE)
+BATTERY_ICON_BOX = icon_box(BATTERY_ICON_ANGLE, BATTERY_ICON_SIZE, BATTERY_ICON_RADIUS)
 
 
 # --- silhouette ------------------------------------------------------------
@@ -420,10 +455,37 @@ def _draw_steps(size: int) -> Image.Image:
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
+def _draw_battery(size: int = BATTERY_ICON_SIZE) -> Image.Image:
+    """A battery lying on its side, drawn on a 28-unit grid and turned by the PartImage `angle`.
+
+    The cell is a 2 px silver outline 18 x 11 with its terminal on the right, and a dim bar inside
+    showing about two thirds of a charge — enough to read as a battery at watch size without
+    pretending to be a live gauge: the figure beside it is what carries the charge. Turned 54
+    degrees clockwise on the rim, the terminal points down the bezel toward the percentage.
+    """
+    side = size * SUPERSAMPLE
+    image = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    unit = side / size
+
+    def box(*values: float) -> list[float]:
+        return [value * unit for value in values]
+
+    ink = (*BATTERY_ICON_INK, 255)
+    bar = (*BATTERY_BAR_INK, 255)
+    draw.rounded_rectangle(box(3.0, 8.5, 21.6, 19.5), radius=2.4 * unit, outline=ink,
+                           width=int(round(1.9 * unit)))
+    draw.rounded_rectangle(box(21.6, 11.4, 24.4, 16.6), radius=1.0 * unit, fill=ink)
+    draw.rounded_rectangle(box(5.9, 11.4, 14.8, 16.6), radius=0.8 * unit, fill=bar)
+    return image.resize((size, size), Image.Resampling.LANCZOS)
+
+
 def build_icons() -> dict[str, Image.Image]:
     return {
         "icon_heart": _draw_heart(HEART_ICON_SIZE, HEART_ICON_INK),
         "icon_steps": _draw_steps(STEPS_ICON_SIZE),
+        "icon_battery": _draw_battery(),
+        "icon_weather_large": _draw_weather(WEATHER_ICON_SIZE),
     }
 
 
@@ -459,13 +521,13 @@ def draw_arc_text(canvas: Image.Image, text: str, font: ImageFont.FreeTypeFont, 
 
 
 def draw_gauge(canvas: Image.Image, percent: int,
-               body: tuple[int, int, int, int] = GAUGE_BODY,
-               nub: tuple[int, int, int, int] = GAUGE_NUB,
-               fill: tuple[int, int, int, int] = GAUGE_FILL,
-               ink: tuple[int, int, int] = OUTLINE,
-               body_radius: float = GAUGE_BODY_RADIUS,
-               nub_radius: float = GAUGE_NUB_RADIUS,
-               fill_radius: float = GAUGE_FILL_RADIUS,
+               body: tuple[int, int, int, int],
+               nub: tuple[int, int, int, int],
+               fill: tuple[int, int, int, int],
+               ink: tuple[int, int, int],
+               body_radius: float,
+               nub_radius: float,
+               fill_radius: float,
                stroke: int = 2,
                fill_ink: tuple[int, int, int] = (255, 255, 255)) -> None:
     """The vector battery from watchface.xml: cell, terminal, and the bar that follows the charge."""
@@ -477,8 +539,8 @@ def draw_gauge(canvas: Image.Image, percent: int,
     draw.rounded_rectangle([nub_left, nub_top, nub_left + nub_width, nub_top + nub_height],
                            radius=nub_radius, fill=(*ink, 255))
     fill_left, fill_top, fill_max, fill_height = fill
-    fill_width = max(GAUGE_FILL_MIN,
-                     round(fill_max * max(0, min(100, percent)) / 100))
+    # The bar never disappears: a 2 px sliver keeps an empty battery reading as a gauge.
+    fill_width = max(2, round(fill_max * max(0, min(100, percent)) / 100))
     draw.rounded_rectangle([fill_left, fill_top, fill_left + fill_width, fill_top + fill_height],
                            radius=fill_radius, fill=(*fill_ink, 255))
 
@@ -486,16 +548,17 @@ def draw_gauge(canvas: Image.Image, percent: int,
 def build_preview(background: Image.Image, icons: dict[str, Image.Image]) -> Image.Image:
     canvas = background.copy().convert("RGBA")
 
-    def line(box, key, ink, size_key=None):
+    def line(box, key, ink):
         x, y, width, height = box
         ImageDraw.Draw(canvas).text((x + width / 2, y + height / 2), PREVIEW_TEXT[key],
-                                    font=load_font(SIZES[size_key or key]), fill=ink, anchor="mm")
+                                    font=load_font(SIZES[key]), fill=ink, anchor="mm")
 
     line(DATE_BOX, "date", DATE_INK)
     line(TIME_BOX, "time", TIME_INK)
 
-    draw_gauge(canvas, PREVIEW_PERCENT)
-    line(BATTERY_BOX, "battery", BATTERY_INK)
+    # Weather on the body: the icon over the temperature, both centred on x = 225.
+    _paste_icon(canvas, icons["icon_weather_large"], WEATHER_ICON_BOX)
+    line(WEATHER_TEMP_BOX, "weather", TIME_INK)
 
     # Bezel icons, placed and turned the way the XML turns their PartImage.
     canvas.alpha_composite(icons["icon_heart"].rotate(-HEART_ICON_TURN,
@@ -504,9 +567,13 @@ def build_preview(background: Image.Image, icons: dict[str, Image.Image]) -> Ima
     canvas.alpha_composite(icons["icon_steps"].rotate(-STEPS_ICON_TURN,
                                                       resample=Image.Resampling.BICUBIC),
                            STEPS_ICON_BOX[:2])
+    canvas.alpha_composite(icons["icon_battery"].rotate(-BATTERY_ICON_TURN,
+                                                        resample=Image.Resampling.BICUBIC),
+                           BATTERY_ICON_BOX[:2])
 
     bezel_font = load_font(SIZES["bezel"])
     draw_arc_text(canvas, PREVIEW_TEXT["heart"], bezel_font, BEZEL_INK, HEART_ARC, "CLOCKWISE")
+    draw_arc_text(canvas, PREVIEW_TEXT["battery"], bezel_font, BEZEL_INK, BATTERY_ARC, "CLOCKWISE")
     draw_arc_text(canvas, PREVIEW_TEXT["steps"], bezel_font, BEZEL_INK, STEPS_ARC,
                   "COUNTER_CLOCKWISE")
 
@@ -543,7 +610,8 @@ def build_dev_background() -> Image.Image:
 
 
 # --- style 2 icons ---------------------------------------------------------
-def _draw_weather(size: int = 48) -> Image.Image:
+def _draw_weather(size: int = 48, sun_ink: tuple[int, int, int] | None = None,
+                  cloud_ink: tuple[int, int, int] | None = None) -> Image.Image:
     """A sun behind a cloud: a warm disc with eight rays, and a soft cloud across its foot.
 
     The drawing is laid out on a 32-unit grid and scaled to whatever `size` asks for, so the same
@@ -551,8 +619,10 @@ def _draw_weather(size: int = 48) -> Image.Image:
     palette's own sun and cloud pulled down by `tone_down`, so the icon sits in the same light as
     the artwork behind it instead of glowing over it.
     """
-    sun_ink = tuple(tone_down(Image.new("RGB", (1, 1), (251, 191, 36))).getpixel((0, 0)))
-    cloud_ink = tuple(tone_down(Image.new("RGB", (1, 1), (229, 231, 235))).getpixel((0, 0)))
+    if sun_ink is None:
+        sun_ink = tuple(tone_down(Image.new("RGB", (1, 1), (251, 191, 36))).getpixel((0, 0)))
+    if cloud_ink is None:
+        cloud_ink = tuple(tone_down(Image.new("RGB", (1, 1), (229, 231, 235))).getpixel((0, 0)))
     side = size * SUPERSAMPLE
     image = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
@@ -614,9 +684,9 @@ def _dev_line(canvas: Image.Image, box, text: str, size: int, color, anchor: str
     ImageDraw.Draw(canvas).text(point, text, font=load_font(size), fill=(*color, 255), anchor=anchor)
 
 
-def _dev_part(canvas: Image.Image, name: str, box, text: str, size: int, color) -> None:
+def _dev_part(canvas: Image.Image, role: str, box, text: str, size: int, color) -> None:
     """A named part, drawn with the alignment its Text declares."""
-    _dev_line(canvas, box, text, size, color, ANCHORS[DEV_ALIGN[name]])
+    _dev_line(canvas, box, text, size, color, ANCHORS[ALIGN[role]])
 
 
 def _paste_icon(canvas: Image.Image, icon: Image.Image, box) -> None:
@@ -627,74 +697,135 @@ def _paste_icon(canvas: Image.Image, icon: Image.Image, box) -> None:
     canvas.alpha_composite(icon, (x, y))
 
 
-def build_dev_preview(background: Image.Image, icons: dict[str, Image.Image]) -> Image.Image:
-    """Draw style 2 from the same boxes the ListOption id="dev" block uses."""
+def build_style2_preview(background: Image.Image, icons: dict[str, Image.Image],
+                         inks: dict) -> Image.Image:
+    """Draw a style-2 layout (GitHub Dev or its monochrome twin) from the boxes both XML blocks use.
+
+    The two styles are the same dashboard in different inks, so they share one drawing routine:
+    `inks` picks the palette, and the caller hands in the weather and heart icons that belong to
+    it. Everything else — the boxes, the sizes, the alignments — is one table.
+    """
     canvas = background.copy().convert("RGBA")
     draw = ImageDraw.Draw(canvas)
 
-    _dev_part(canvas, "dev_date", DEV_DATE_BOX, DEV_PREVIEW["date"], DEV_SIZES["date"],
-              DEV_TEXT_SECOND)
-    draw.line([DEV_RULE[0], DEV_RULE[1], DEV_RULE[2], DEV_RULE[3]], fill=(*DEV_SAGE, 255),
+    _dev_part(canvas, "date", DEV_DATE_BOX, DEV_PREVIEW["date"], DEV_SIZES["date"], inks["second"])
+    draw.line([DEV_RULE[0], DEV_RULE[1], DEV_RULE[2], DEV_RULE[3]], fill=(*inks["sage"], 255),
               width=3, joint="curve")
 
-    _dev_line(canvas, DEV_CLOCK_HOUR_BOX, DEV_PREVIEW["hour"], DEV_SIZES["clock"], DEV_TEXT,
+    _dev_line(canvas, DEV_CLOCK_HOUR_BOX, DEV_PREVIEW["hour"], DEV_SIZES["clock"], inks["text"],
               ANCHORS[DEV_CLOCK_ALIGN[0]])
-    _dev_part(canvas, "dev_clock_colon", DEV_CLOCK_COLON_BOX, ":", DEV_SIZES["clock"], DEV_SAGE)
-    _dev_line(canvas, DEV_CLOCK_MINUTE_BOX, DEV_PREVIEW["minute"], DEV_SIZES["clock"], DEV_TEXT,
+    _dev_part(canvas, "clock_colon", DEV_CLOCK_COLON_BOX, ":", DEV_SIZES["clock"], inks["sage"])
+    _dev_line(canvas, DEV_CLOCK_MINUTE_BOX, DEV_PREVIEW["minute"], DEV_SIZES["clock"], inks["text"],
               ANCHORS[DEV_CLOCK_ALIGN[1]])
 
     draw_gauge(canvas, DEV_PREVIEW_PERCENT, body=DEV_BATTERY_BODY, nub=DEV_BATTERY_NUB,
-               fill=DEV_BATTERY_FILL, ink=DEV_SILVER, body_radius=DEV_BATTERY_RADIUS,
-               nub_radius=1, fill_radius=2, stroke=2, fill_ink=DEV_TEXT)
-    _dev_part(canvas, "dev_battery", DEV_BATTERY_BOX, DEV_PREVIEW["battery"],
-              DEV_SIZES["battery"], DEV_TEXT)
-    _dev_part(canvas, "dev_battery_label", DEV_BATTERY_LABEL_BOX, "BATTERY", DEV_SIZES["label"],
-              DEV_TEXT_TERTIARY)
+               fill=DEV_BATTERY_FILL, ink=inks["silver"], body_radius=DEV_BATTERY_RADIUS,
+               nub_radius=1, fill_radius=2, stroke=2, fill_ink=inks["text"])
+    _dev_part(canvas, "battery", DEV_BATTERY_BOX, DEV_PREVIEW["battery"],
+              DEV_SIZES["battery"], inks["text"])
+    _dev_part(canvas, "battery_label", DEV_BATTERY_LABEL_BOX, "BATTERY", DEV_SIZES["label"],
+              inks["tertiary"])
 
     _paste_icon(canvas, icons["icon_weather"], DEV_WEATHER_ICON_BOX)
-    _dev_part(canvas, "dev_weather_temp", DEV_WEATHER_TEMP_BOX, DEV_PREVIEW["temperature"],
-              DEV_SIZES["weather_temp"], DEV_TEXT)
-    _dev_part(canvas, "dev_weather_condition", DEV_WEATHER_COND_BOX, DEV_PREVIEW["condition"],
-              DEV_SIZES["weather_cond"], DEV_TEXT_SECOND)
-    _dev_part(canvas, "dev_weather_range", DEV_WEATHER_RANGE_BOX, DEV_PREVIEW["range"],
-              DEV_SIZES["weather_range"], DEV_TEXT_TERTIARY)
+    _dev_part(canvas, "weather_temp", DEV_WEATHER_TEMP_BOX, DEV_PREVIEW["temperature"],
+              DEV_SIZES["weather_temp"], inks["text"])
+    _dev_part(canvas, "weather_condition", DEV_WEATHER_COND_BOX, DEV_PREVIEW["condition"],
+              DEV_SIZES["weather_cond"], inks["second"])
+    _dev_part(canvas, "weather_range", DEV_WEATHER_RANGE_BOX, DEV_PREVIEW["range"],
+              DEV_SIZES["weather_range"], inks["tertiary"])
 
     _paste_icon(canvas, icons["icon_steps"], DEV_STEPS_ICON_BOX)
-    _dev_part(canvas, "dev_steps", DEV_STEPS_BOX, DEV_PREVIEW["steps"], DEV_SIZES["steps"],
-              DEV_TEXT)
+    _dev_part(canvas, "steps", DEV_STEPS_BOX, DEV_PREVIEW["steps"], DEV_SIZES["steps"],
+              inks["text"])
     _paste_icon(canvas, icons["icon_heart"], DEV_HEART_ICON_BOX)
-    _dev_part(canvas, "dev_heart", DEV_HEART_BOX, DEV_PREVIEW["heart"], DEV_SIZES["steps"],
-              DEV_TEXT)
+    _dev_part(canvas, "heart", DEV_HEART_BOX, DEV_PREVIEW["heart"], DEV_SIZES["steps"],
+              inks["text"])
 
-    for box, text, ink, line in zip(DEV_CODE_LINE_BOXES, DEV_CODE_LINES, DEV_CODE_INKS,
-                                    ("dev_code_1", "dev_code_2", "dev_code_3", "dev_code_4",
-                                     "dev_code_5")):
-        _dev_part(canvas, line, box, text, DEV_SIZES["code"], ink)
+    for box, text, ink, role in zip(DEV_CODE_LINE_BOXES, DEV_CODE_LINES, inks["code_inks"],
+                                    ("code_1", "code_2", "code_3", "code_4", "code_5")):
+        _dev_part(canvas, role, box, text, DEV_SIZES["code"], ink)
 
     draw.rounded_rectangle([DEV_NOTIFY_PILL[0], DEV_NOTIFY_PILL[1],
                             DEV_NOTIFY_PILL[0] + DEV_NOTIFY_PILL[2],
                             DEV_NOTIFY_PILL[1] + DEV_NOTIFY_PILL[3]],
-                           radius=DEV_PILL_RADIUS, fill=(*DEV_PANEL, 255),
-                           outline=(*DEV_PANEL_EDGE, 255), width=1)
+                           radius=DEV_PILL_RADIUS, fill=(*inks["panel"], 255),
+                           outline=(*inks["panel_edge"], 255), width=1)
     _paste_icon(canvas, icons["icon_bell"], DEV_BELL_BOX)
-    _dev_part(canvas, "dev_alerts_count", DEV_NOTIFY_COUNT_BOX, DEV_PREVIEW["alerts"],
-              DEV_SIZES["alert"], DEV_TEXT)
-    _dev_part(canvas, "dev_alerts_label", DEV_NOTIFY_LABEL_BOX, "Alerts", DEV_SIZES["label"],
-              DEV_TEXT_SECOND)
+    _dev_part(canvas, "alerts_count", DEV_NOTIFY_COUNT_BOX, DEV_PREVIEW["alerts"],
+              DEV_SIZES["alert"], inks["text"])
+    _dev_part(canvas, "alerts_label", DEV_NOTIFY_LABEL_BOX, "Alerts", DEV_SIZES["label"],
+              inks["second"])
 
     draw.rounded_rectangle([DEV_TERMINAL_PILL[0], DEV_TERMINAL_PILL[1],
                             DEV_TERMINAL_PILL[0] + DEV_TERMINAL_PILL[2],
                             DEV_TERMINAL_PILL[1] + DEV_TERMINAL_PILL[3]],
-                           radius=DEV_TERMINAL_RADIUS, fill=(*DEV_PANEL, 255),
-                           outline=(*DEV_SAGE_DEEP, 255), width=1)
-    _dev_part(canvas, "dev_terminal_text", DEV_TERMINAL_BOX, DEV_PREVIEW["terminal"],
-              DEV_SIZES["terminal"], DEV_SAGE_LIGHT)
+                           radius=DEV_TERMINAL_RADIUS, fill=(*inks["panel"], 255),
+                           outline=(*inks["sage_deep"], 255), width=1)
+    _dev_part(canvas, "terminal_text", DEV_TERMINAL_BOX, DEV_PREVIEW["terminal"],
+              DEV_SIZES["terminal"], inks["sage_light"])
     draw.rounded_rectangle([DEV_CURSOR[0], DEV_CURSOR[1], DEV_CURSOR[0] + DEV_CURSOR[2],
-                            DEV_CURSOR[1] + DEV_CURSOR[3]], radius=2, fill=(*DEV_SAGE_LIGHT, 255))
+                            DEV_CURSOR[1] + DEV_CURSOR[3]], radius=2,
+                           fill=(*inks["sage_light"], 255))
     draw.rounded_rectangle([DEV_BAR[0], DEV_BAR[1], DEV_BAR[0] + DEV_BAR[2],
-                            DEV_BAR[1] + DEV_BAR[3]], radius=2, fill=(*DEV_SAGE, 255))
+                            DEV_BAR[1] + DEV_BAR[3]], radius=2, fill=(*inks["sage"], 255))
 
     return canvas.convert("RGB")
+
+
+# --- style 3: GitHub Dev Mono ----------------------------------------------
+# The same dashboard with every trace of hue taken out: the artwork, the icons and the read-out are
+# all one cool silver. It is not a filter over the rendered face — the background is a monochrome
+# copy of bg_octocat_dev.png (luminance, with a hair of blue in the tint so the greys read cold
+# rather than muddy), and the two icons that carried colour get monochrome twins. The boxes, the
+# sizes and the alignments are GitHub Dev's own, so everything is where 0.2.3 put it.
+MONO_BG = "bg_octocat_dev_mono"
+MONO_TINT = (0.94, 0.97, 1.02)       # cool silver: red down a little, blue up a little
+
+MONO_TEXT = (220, 227, 236)          # #DCE3EC, every figure and word
+MONO_TEXT_SECOND = (138, 150, 166)   # #8A96A6, labels, the date, the condition, the dim clock
+MONO_TEXT_TERTIARY = (110, 123, 139) # #6E7B8B, the high/low, the empty-weather copy, the dim date
+MONO_SILVER = (200, 211, 224)        # #C8D3E0, the accent the sage was: colon, rule, cursor
+MONO_DIM = (85, 96, 108)             # #55606C, the terminal's hairline and the dim colon
+
+# One ink per code line, the way GitHub Dev's four syntax inks fold into silver: the two that were
+# coloured (the declaration and the return) become the brightest step, the plain lines the accent,
+# the call the label grey.
+MONO_CODE_INKS = (MONO_SILVER, MONO_TEXT, MONO_TEXT_SECOND, MONO_TEXT, MONO_SILVER)
+
+MONO_INKS = {
+    "text": MONO_TEXT,
+    "second": MONO_TEXT_SECOND,
+    "tertiary": MONO_TEXT_TERTIARY,
+    "sage": MONO_SILVER,
+    "sage_light": MONO_TEXT,
+    "sage_deep": MONO_DIM,
+    "silver": MONO_SILVER,
+    "panel": DEV_PANEL,              # the near-black pill fills are the same two dark surfaces
+    "panel_edge": DEV_PANEL_EDGE,
+    "code_inks": MONO_CODE_INKS,
+}
+
+
+def mono_tone(image: Image.Image) -> Image.Image:
+    """The monochrome copy of an artwork: its luminance under a cool silver tint."""
+    gray = np.asarray(image.convert("L")).astype(np.float32)
+    channels = [np.clip(gray * factor, 0.0, 255.0).round().astype(np.uint8)
+                for factor in MONO_TINT]
+    return Image.fromarray(np.dstack(channels), "RGB")
+
+
+def build_mono_background() -> Image.Image:
+    """GitHub Dev's artwork with the colour drained out of it."""
+    return mono_tone(build_dev_background())
+
+
+def build_mono_icons() -> dict[str, Image.Image]:
+    """The two icons that carried colour, in silver. The bell and the steps are already mono."""
+    return {
+        "icon_weather_mono": _draw_weather(DEV_WEATHER_ICON_BOX[2], sun_ink=MONO_TEXT_TERTIARY,
+                                           cloud_ink=MONO_SILVER),
+        "icon_heart_mono": _draw_heart(DEV_HEART_ICON_BOX[2], MONO_SILVER),
+    }
 
 
 def main() -> None:
@@ -719,17 +850,38 @@ def main() -> None:
     for name, icon in dev_icons.items():
         icon.save(DRAWABLE / f"{name}.png")
 
-    dev_preview = build_dev_preview(dev_background, {**icons, **dev_icons})
+    dev_preview = build_style2_preview(dev_background, {**icons, **dev_icons}, DEV_INKS)
     dev_preview.save(DOCS / "preview-dev.png")
+
+    mono_background = build_mono_background()
+    mono_background.save(DRAWABLE / f"{MONO_BG}.png")
+
+    mono_icons = build_mono_icons()
+    for name, icon in mono_icons.items():
+        icon.save(DRAWABLE / f"{name}.png")
+
+    # Style 3 swaps in the monochrome weather and heart; the bell and the footsteps it shares with
+    # the other two styles are already grey.
+    mono_preview = build_style2_preview(mono_background, {
+        "icon_weather": mono_icons["icon_weather_mono"],
+        "icon_heart": mono_icons["icon_heart_mono"],
+        "icon_steps": icons["icon_steps"],
+        "icon_bell": dev_icons["icon_bell"],
+    }, MONO_INKS)
+    mono_preview.save(DOCS / "preview-dev-mono.png")
 
     print(f"bg_octocat_dark {background.size}")
     for name, icon in icons.items():
-        print(f"{name:16s} {icon.size}")
-    print(f"preview          {preview.size}")
-    print(f"{DEV_BG}  {dev_background.size}")
+        print(f"{name:20s} {icon.size}")
+    print(f"preview             {preview.size}")
+    print(f"{DEV_BG} {dev_background.size}")
     for name, icon in dev_icons.items():
-        print(f"{name:16s} {icon.size}")
-    print(f"preview-dev      {dev_preview.size}")
+        print(f"{name:20s} {icon.size}")
+    print(f"preview-dev         {dev_preview.size}")
+    print(f"{MONO_BG} {mono_background.size}")
+    for name, icon in mono_icons.items():
+        print(f"{name:20s} {icon.size}")
+    print(f"preview-dev-mono    {mono_preview.size}")
 
 
 if __name__ == "__main__":
