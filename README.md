@@ -15,12 +15,12 @@ switch off completely.
 
 | | |
 |---|---|
-| 🕛 **Clock** | Two giant lines, hour over minute, zero-padded 24-hour in M PLUS Rounded 1c Bold at 86 px |
+| 🕛 **Clock** | Two giant lines, hour over minute, zero-padded 24-hour in M PLUS Rounded 1c Bold at 108 px, with the seconds at the minute's baseline |
 | 📅 **Date** | Chalk-written into the artwork: `THU` in the top box, `DEC` in the middle box, and the day in the dashed box below |
-| 🔋 **Battery** | Top of the little column left of the Octocat, with a chalk battery icon |
+| 🔋 **Battery** | Top of the column between the date boxes and the Octocat, with a chalk battery icon |
 | 👣 **Steps** | Middle of the column, straight from the Wear OS sensors |
 | ❤️ **Heart rate** | Bottom of the column, live bpm, `--` until the sensor catches up |
-| 🌙 **AOD** | The chalkboard and the three metrics leave; a dim grey clock and the date stay on black |
+| 🌙 **AOD** | The chalkboard, the seconds and the three metrics leave; a dim grey clock and the date stay on black |
 
 ## Requirements
 
@@ -75,14 +75,15 @@ a chalk line:
 
 | Element | Box in the artwork | What goes in |
 |---|---|---|
-| Day of week | `58 / 54 / 103 / 91` | `THU`, Patrick Hand 42 px |
+| Day of week | `58 / 54 / 103 / 91` | `THU`, Patrick Hand 46 px |
 | Month | `26 / 156 / 61 / 59` | `DEC`, Patrick Hand 30 px |
-| Day | `17 / 228 / 86 / 74` | `17`, M PLUS Rounded 48 px |
-| Hour | `185 / 39 / 160 / 130` | `hh`, M PLUS Rounded 86 px, `hourFormat="24"` |
-| Minute | `185 / 115 / 160 / 130` | `mm`, M PLUS Rounded 86 px |
-| Battery row | icon `126 / 236`, value from `158` | `[BATTERY_PERCENT]%` |
-| Steps row | icon `126 / 274`, value from `158` | `[STEP_COUNT]` |
-| Heart rate row | icon `126 / 312`, value from `158` | `round([HEART_RATE])`, or `--` |
+| Day | `17 / 228 / 86 / 74` | `17`, M PLUS Rounded 56 px |
+| Hour | `161 / 19 / 170 / 152` | `hh`, M PLUS Rounded 108 px, `hourFormat="24"` |
+| Minute | `161 / 106 / 170 / 152` | `mm`, M PLUS Rounded 108 px |
+| Seconds | `310 / 188 / 60 / 40` | `:ss`, M PLUS Rounded 26 px |
+| Battery row | icon 26 × 26 at `126 / 236`, value from `160` | `[BATTERY_PERCENT]%`, 28 px |
+| Steps row | icon 26 × 26 at `126 / 276`, value from `160` | `[STEP_COUNT]`, 28 px |
+| Heart rate row | icon 26 × 26 at `126 / 316`, value from `160` | `round([HEART_RATE])`, or `--`, 28 px |
 
 Left alone by design: the Octocat occupies `x 275..432, y 225..406`, so the clock stops at `y 230`
 and the metric column at `x 243`.

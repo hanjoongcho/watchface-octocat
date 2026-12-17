@@ -52,23 +52,25 @@ DAY_OF_WEEK_BOX = (58, 54, 103, 91)     # x, y, w, h of the top box
 MONTH_BOX = (26, 156, 61, 59)           # x, y, w, h of the middle box
 DAY_BOX = (17, 228, 86, 74)             # x, y, w, h of the dashed box
 
-HOUR_BOX = (185, 39, 160, 130)          # giant HH, centred on the open black area
-MINUTE_BOX = (185, 115, 160, 130)       # giant mm, stacked below it
+HOUR_BOX = (161, 19, 170, 152)          # giant hh, centred on the open black area
+MINUTE_BOX = (161, 106, 170, 152)       # giant mm, stacked right under it
+SECONDS_BOX = (310, 188, 60, 40)        # small ss, tucked at the minute line's lower right
 
 # Three metric rows in the open area between the dashed box and the Octocat.
-METRIC_ICON_SIZE = 22
+METRIC_ICON_SIZE = 26
 METRIC_ROWS = [                          # (icon x, icon y, value x, value centre y)
-    (126, 236, 158, 247),
-    (126, 274, 158, 285),
-    (126, 312, 158, 323),
+    (126, 236, 160, 249),
+    (126, 276, 160, 289),
+    (126, 316, 160, 329),
 ]
 
 SIZES = {
-    "day_of_week": 42,
+    "day_of_week": 46,
     "month": 30,
-    "day": 48,
-    "clock": 86,
-    "metric": 23,
+    "day": 56,
+    "clock": 108,
+    "seconds": 26,
+    "metric": 28,
 }
 
 
@@ -147,7 +149,7 @@ def _chalkify(mask: Image.Image) -> Image.Image:
 
 
 def build_icon(kind: str, size: int = METRIC_ICON_SIZE) -> Image.Image:
-    """A 22 px chalk icon: battery, walking figure or heart, drawn in a 22 x 22 box."""
+    """A chalk icon (26 px by default) drawn on a 22-unit grid."""
     side = size * SUPERSAMPLE
     mask = Image.new("L", (side, side), 0)
     d = ImageDraw.Draw(mask)
@@ -201,6 +203,8 @@ def build_preview(background: Image.Image, icons: dict[str, Image.Image]) -> Ima
     clock = load_font("mplus_rounded_bold", SIZES["clock"])
     _centre(HOUR_BOX, draw, "12", clock)
     _centre(MINUTE_BOX, draw, "34", clock)
+    _centre(SECONDS_BOX, draw, ":45", load_font("mplus_rounded_bold", SIZES["seconds"]),
+            fill=(215, 215, 215, 255))
 
     values = ("88%", "12345", "72")
     for (icon_x, icon_y, value_x, value_y), (kind, value) in zip(
