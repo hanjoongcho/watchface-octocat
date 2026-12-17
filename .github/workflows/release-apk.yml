@@ -103,8 +103,10 @@ jobs:
       - name: Check the packaged watch face is intact
         run: |
           APK_PATH="${{ steps.apk.outputs.path }}"
-          for entry in watchface.xml silkscreen preview.png; do
-            unzip -l "${APK_PATH}" | grep -q "${entry}" \
+          BUILD_TOOLS_DIR="$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -n1)"
+          RESOURCES_DUMP="$("${BUILD_TOOLS_DIR}/aapt2" dump resources "${APK_PATH}")"
+          for entry in raw/watchface font/silkscreen_regular drawable/preview; do
+            echo "${RESOURCES_DUMP}" | grep -q "${entry}" \
               || { echo "::error::${entry} is missing from the APK."; exit 1; }
           done
           echo "watchface.xml, Silkscreen fonts and preview image are all packaged."
