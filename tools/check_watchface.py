@@ -11,7 +11,8 @@ Checks:
   * every Template's format string matches the type of the parameters it is given
   * the mark and the preview are 450 x 450, the outer edge of the canvas is still pure #000000
     (no white ring creeping in from the artwork) and the silhouette is really the dark fill
-  * every drawable is used by something, so no chalk-era leftovers ride along in the APK
+  * every drawable is used by something, so leftovers from an older design do not ride along in
+    the APK
   * the boxes in watchface.xml still agree with the layout tools/gen_assets.py renders the
     preview from, so the picture in the READMEs keeps telling the truth
   * optional: validate against the official Watch Face Format v2 XSD. The schema is XSD 1.1, so

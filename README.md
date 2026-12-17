@@ -5,7 +5,7 @@
 The GitHub mark turned inside out, for the **Galaxy Watch 7**. A 450 × 450 canvas of pure
 `#000000`, the Octocat silhouette filled with `#0D1117` and traced with a 2.5 px silver hairline,
 and the time sitting in the cat's head. Built with the **Watch Face Format (WFF) v2**, so the watch
-itself draws it: the APK holds XML, one PNG and one font, nothing executable.
+itself draws it: the APK holds XML, two PNGs and one font, nothing executable.
 
 Black is the point. On an OLED the field around the mark switches off completely — the only lit
 pixels are the hairline, the date, the clock and two figures on the neck. Nothing glows, nothing
