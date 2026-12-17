@@ -85,8 +85,8 @@ a chalk line:
 | Steps row | icon 26 × 26 at `126 / 276`, value from `160` | `[STEP_COUNT]`, 28 px |
 | Heart rate row | icon 26 × 26 at `126 / 316`, value from `160` | `round([HEART_RATE])`, or `--`, 28 px |
 
-Left alone by design: the Octocat occupies `x 275..432, y 225..406`, so the clock stops at `y 230`
-and the metric column at `x 243`.
+Left alone by design: the Octocat occupies `x 275..432, y 225..406`, so the clock block stops at
+`y 224`, the seconds end at `y 218` and the metric column at `x 248`.
 
 ### Two things the format makes you do
 
@@ -95,7 +95,8 @@ and the metric column at `x 243`.
   `hourFormat="24"`.
 - **Ambient is a second copy.** `Variant` can only drive a handful of attributes, so each bright
   element has an `AMBIENT` twin at `alpha="0"` that swaps in with `alpha="255"` and a dim `#9A9A9A`
-  in always-on display. The chalkboard and the metrics simply fade out: `Variant target="alpha"`.
+  in always-on display. The chalkboard, the seconds and the metrics simply fade out:
+  `Variant target="alpha"`.
 
 ```bash
 python3 tools/gen_assets.py                    # chalkboard, icons, preview

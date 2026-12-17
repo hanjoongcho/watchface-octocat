@@ -92,7 +92,7 @@ art/chalk-bg-source.png                   좌표를 재는 기준이 되는 분�
   `[HOUR_0_23_Z]`가 주는 0을 채운 24시간제 시는 `format="hh"` + `hourFormat="24"`로 씁니다.
 - **앰비언트는 복제본입니다.** `Variant`로 바꿀 수 있는 속성이 몇 개로 한정돼 있어서, 밝은 요소마다
   `AMBIENT`에서 `alpha="0"`인 쌍둥이를 두고 `alpha="255"`와 어두운 `#9A9A9A`로 바꿔 끼웁니다.
-  칠판과 지표는 `Variant target="alpha"`로 그냥 사라집니다.
+  칠판·초·지표는 `Variant target="alpha"`로 그냥 사라집니다.
 
 ```bash
 python3 tools/gen_assets.py                    # 칠판, 아이콘, 미리보기
