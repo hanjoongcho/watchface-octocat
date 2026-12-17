@@ -19,9 +19,9 @@
   Typography: M PLUS Rounded 1c Bold throughout — rounded, wide, reads at arm's length. SIL OFL 1.1.
 
   Element order in a scene is back to front: the mark, the date, the clock, then the metric rows.
-  Each bright element has an AMBIENT twin at alpha 0, which the system swaps in for always-on
-  display: the mark, the metric icons and the metric values leave, the clock and the date stay in
-  a dim grey.
+  For always-on display the mark dims to alpha 90 (about 35%), keeping its silver hairline faintly
+  visible and burn-in safe. The metric icons and values leave; the clock and the date swap to an
+  AMBIENT twin that comes in with a dim grey.
 -->
 <WatchFace width="450" height="450" clipShape="CIRCLE">
 
@@ -30,9 +30,12 @@
 
   <Scene backgroundColor="#ff000000">
 
-    <!-- The mark itself. Hidden in ambient so AOD stays black and burn-in free. -->
+    <!--
+      The mark itself. In ambient it dims to alpha 90 (~35%) so the hairline outline stays softly
+      visible while the OLED field stays black and burn-in stays low.
+    -->
     <PartImage x="0" y="0" width="450" height="450" name="octocat">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Variant mode="AMBIENT" target="alpha" value="90" />
       <Image resource="bg_octocat_dark" />
     </PartImage>
 

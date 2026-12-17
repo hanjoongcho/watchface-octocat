@@ -21,7 +21,7 @@ glows, nothing burns in, and at night the face is a thin outline on a dark scree
 | 🔋 **Battery** | battery icon + `64%` on the neck, 21 px white |
 | 👣 **Steps** | steps icon + today's count, 21 px in `#9EAAB9` |
 | ❤️ **Heart rate** | coral heart icon + beats per minute, 21 px in `#9EAAB9` |
-| 🌙 **AOD** | The mark, icons and values leave; a dim grey clock and date stay on black |
+| 🌙 **AOD** | The outline stays as a dimmed hairline (35%); icons and values leave, with a dim grey clock and date on black |
 
 ## Requirements
 
@@ -40,7 +40,7 @@ glows, nothing burns in, and at night the face is a thin outline on a dark scree
    ```bash
    adb pair 192.168.0.42:37251      # type the 6-digit code when asked
    adb connect 192.168.0.42:40001   # the port from the wireless debugging screen
-   adb install -r watchface-octocat-0.1.1.apk
+   adb install -r watchface-octocat-0.1.2.apk
    ```
 
 5. **On the watch**, long-press the current watch face → swipe to the end → **Add watch face**
@@ -78,7 +78,7 @@ the box's top:
 
 | Element | Box `x / y / w / h` | What goes in |
 |---|---|---|
-| Mark | `0 / 0 / 450 / 450` | `bg_octocat_dark`, hidden in ambient |
+| Mark | `0 / 0 / 450 / 450` | `bg_octocat_dark`, dimmed to alpha 90 (~35%) in ambient |
 | Date | `75 / 122 / 300 / 36` | `[DAY_OF_WEEK_S] [MONTH_S] [DAY]` in caps, 25 px, `#9EAAB9` |
 | Clock | `75 / 148 / 300 / 134` | `hh:mm`, 94 px, `#FFFFFF`, `hourFormat="24"` |
 | Battery icon | `183 / 317 / 18 / 18` | `icon_battery`, `#D2DCE6` |
@@ -102,8 +102,9 @@ The three icons are drawn the same way at 4× and averaged down to 18 × 18.
   zero-padded 24-hour time is `format="hh:mm"` plus `hourFormat="24"`.
 - **Ambient is a second copy.** `Variant` can only drive a handful of attributes, so each bright
   element has an `AMBIENT` twin at `alpha="0"` that swaps in with `alpha="255"` and a dim grey in
-  always-on display: the clock drops to `#7E8B99`, the date to `#55606C`, and the mark, the icons
-  and the metric values fade out with `Variant target="alpha"`.
+  always-on display: the clock drops to `#7E8B99`, the date to `#55606C`, the icons and the
+  metric values fade out with `Variant target="alpha"`, and the mark dims to alpha 90 (~35%) so
+  the silver outline stays faintly visible in AOD.
 
 ```bash
 python3 tools/gen_assets.py                    # redraw the mark and both previews
