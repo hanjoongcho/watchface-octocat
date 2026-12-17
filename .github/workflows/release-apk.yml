@@ -105,11 +105,12 @@ jobs:
           APK_PATH="${{ steps.apk.outputs.path }}"
           BUILD_TOOLS_DIR="$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -n1)"
           RESOURCES_DUMP="$("${BUILD_TOOLS_DIR}/aapt2" dump resources "${APK_PATH}")"
-          for entry in raw/watchface font/silkscreen_regular drawable/preview; do
+          for entry in raw/watchface font/mplus_rounded_bold \
+                       drawable/bg_octocat_dark drawable/preview; do
             echo "${RESOURCES_DUMP}" | grep -q "${entry}" \
               || { echo "::error::${entry} is missing from the APK."; exit 1; }
           done
-          echo "watchface.xml, Silkscreen fonts and preview image are all packaged."
+          echo "watchface.xml, the font, the Octocat mark and the preview are all packaged."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
