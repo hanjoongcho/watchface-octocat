@@ -17,3 +17,6 @@ keystore.properties
 # Python
 __pycache__/
 *.pyc
+
+# Fetched Watch Face Format XSD (tools/fetch_wff_schema.sh)
+.wff-schema/

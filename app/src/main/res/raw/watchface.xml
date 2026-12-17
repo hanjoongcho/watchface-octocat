@@ -1,28 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Octocat Chalkboard — Watch Face Format (WFF) version 2, Wear OS 5+ (Galaxy Watch 7).
+  Dark Inverted Octocat — Watch Face Format (WFF) version 2, Wear OS 5+ (Galaxy Watch 7).
 
   The canvas is a 450 x 450 virtual space; the system scales it to the device display.
-  The whole picture is one hand-drawn chalk artwork (drawable-nodpi/bg_chalk_octocat.png,
-  pure #000000 with white chalk), and every number on top is positioned into a free area of
-  that drawing. Those boxes were measured on the artwork, so nothing sits on a chalk line:
+  The whole picture is one hairline drawing (drawable-nodpi/bg_octocat_dark.png): pure #000000
+  outside, the Octocat silhouette filled with #0D1117 and traced with a 2.5 px #D2DCE6 line.
+  On an OLED the black field switches off completely, so only the hairline and the figures are
+  lit. Everything else is placed inside that silhouette, top to bottom:
 
-      top chalk box       x  58 .. 161    y  54 .. 145      -> day of week, 46 px
-      middle chalk box    x  26 ..  87    y 156 .. 215      -> month, 30 px
-      dashed chalk box    x  17 .. 103    y 228 .. 302      -> day, 56 px
-      clock block         x 181 .. 310    y  56 .. 224      -> hh over mm, 108 px each
-      seconds             x 320 .. 360    y 198 .. 218      -> ss, 26 px
-      Octocat             x 275 .. 432    y 225 .. 406      -> left alone
-      metric column       x 126 .. 248    y 236 .. 342      -> battery, steps, heart rate
+      date        THU DEC 17   centre (225, 162.5)   23 px, #9EAAB9
+      clock       12:34        centre (225, 232.5)   86 px, #FFFFFF
+      battery     88%          centre (225, 342)     22 px, #FFFFFF, on the neck
+      steps       12345        centre (225, 376)     22 px, #9EAAB9, on the neck
 
-  Typography: the clock, the seconds and every number are M PLUS Rounded 1c Bold (rounded,
-  wide, reads at arm's length); the two letter labels are Patrick Hand (chalk handwriting).
-  Both are SIL OFL 1.1.
+  Typography: M PLUS Rounded 1c Bold throughout — rounded, wide, reads at arm's length. SIL OFL 1.1.
 
-  Element order in a scene is back to front: chalkboard, date, clock, seconds, then the metric
-  column. Each bright element has an AMBIENT twin at alpha 0, which the system swaps in for
-  always-on display: the chalkboard, the seconds and the metrics leave, the clock and the date
-  stay in a dim grey.
+  Element order in a scene is back to front: the mark, the date, the clock, then the metrics.
+  Each bright element has an AMBIENT twin at alpha 0, which the system swaps in for always-on
+  display: the mark, the battery and the steps leave, the clock and the date stay in a dim grey.
 -->
 <WatchFace width="450" height="450" clipShape="CIRCLE">
 
@@ -31,180 +26,86 @@
 
   <Scene backgroundColor="#ff000000">
 
-    <!-- The chalkboard itself. Hidden in ambient so AOD stays black and burn-in free. -->
-    <PartImage x="0" y="0" width="450" height="450" name="chalkboard">
+    <!-- The mark itself. Hidden in ambient so AOD stays black and burn-in free. -->
+    <PartImage x="0" y="0" width="450" height="450" name="octocat">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Image resource="bg_chalk_octocat" />
+      <Image resource="bg_octocat_dark" />
     </PartImage>
 
-    <!-- Day of week, chalk-written into the top box: THU -->
-    <PartText x="58" y="68" width="103" height="63" name="day_of_week">
+    <!-- Date, inside the head under the ears: THU DEC 17 -->
+    <PartText x="125" y="146" width="200" height="33" name="date">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="CENTER">
-        <Font family="patrick_hand" size="46" color="#ffffffff">
+        <Font family="mplus_rounded_bold" size="23" color="#ff9eaab9">
           <!-- Upper keeps the weekday in caps whatever casing the locale reports -->
           <Upper>
-            <Template><![CDATA[%s]]>
+            <Template><![CDATA[%s %s %d]]>
               <Parameter expression="[DAY_OF_WEEK_S]" />
+              <Parameter expression="[MONTH_S]" />
+              <Parameter expression="[DAY]" />
             </Template>
           </Upper>
         </Font>
       </Text>
     </PartText>
 
-    <PartText x="58" y="68" width="103" height="63" name="day_of_week_ambient" alpha="0">
+    <PartText x="125" y="146" width="200" height="33" name="date_ambient" alpha="0">
       <Variant mode="AMBIENT" target="alpha" value="255" />
       <Text align="CENTER">
-        <Font family="patrick_hand" size="46" color="#ff9a9a9a">
+        <Font family="mplus_rounded_bold" size="23" color="#ff55606c">
           <Upper>
-            <Template><![CDATA[%s]]>
+            <Template><![CDATA[%s %s %d]]>
               <Parameter expression="[DAY_OF_WEEK_S]" />
-            </Template>
-          </Upper>
-        </Font>
-      </Text>
-    </PartText>
-
-    <!-- Month, chalk-written into the middle box: DEC -->
-    <PartText x="26" y="165" width="61" height="42" name="month">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Text align="CENTER">
-        <Font family="patrick_hand" size="30" color="#ffffffff">
-          <Upper>
-            <Template><![CDATA[%s]]>
               <Parameter expression="[MONTH_S]" />
+              <Parameter expression="[DAY]" />
             </Template>
           </Upper>
-        </Font>
-      </Text>
-    </PartText>
-
-    <PartText x="26" y="165" width="61" height="42" name="month_ambient" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="255" />
-      <Text align="CENTER">
-        <Font family="patrick_hand" size="30" color="#ff9a9a9a">
-          <Upper>
-            <Template><![CDATA[%s]]>
-              <Parameter expression="[MONTH_S]" />
-            </Template>
-          </Upper>
-        </Font>
-      </Text>
-    </PartText>
-
-    <!-- Day number, inside the dashed box: 17 -->
-    <PartText x="17" y="226" width="86" height="79" name="day">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Text align="CENTER">
-        <Font family="mplus_rounded_bold" size="56" color="#ffffffff">
-          <Template><![CDATA[%s]]>
-            <Parameter expression="[DAY]" />
-          </Template>
-        </Font>
-      </Text>
-    </PartText>
-
-    <PartText x="17" y="226" width="86" height="79" name="day_ambient" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="255" />
-      <Text align="CENTER">
-        <Font family="mplus_rounded_bold" size="56" color="#ff9a9a9a">
-          <Template><![CDATA[%s]]>
-            <Parameter expression="[DAY]" />
-          </Template>
         </Font>
       </Text>
     </PartText>
 
     <!--
-      Clock: the hour stacked over the minute, one DigitalClock so the system treats both as
-      the interactive clock. format="hh" with hourFormat="24" is the zero-padded 24-hour hour,
-      i.e. [HOUR_0_23_Z]; the WFF v2 schema only accepts lowercase hh/mm in this attribute.
-      The two lines sit close enough to read as one block.
+      Clock, one line across the middle of the head. format="hh:mm" with hourFormat="24" is the
+      zero-padded 24-hour time; the WFF v2 schema only accepts lowercase h/m in this attribute
+      and spells the pattern as (h{1,2}):m{1,2}, so "hh:mm" is exactly right.
     -->
     <DigitalClock x="0" y="0" width="450" height="450">
-      <TimeText x="161" y="19" width="170" height="152" format="hh" hourFormat="24"
+      <TimeText x="75" y="172" width="300" height="121" format="hh:mm" hourFormat="24"
                 align="CENTER" alpha="255">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Font family="mplus_rounded_bold" size="108" color="#ffffffff" />
+        <Font family="mplus_rounded_bold" size="86" color="#ffffffff" />
       </TimeText>
 
-      <TimeText x="161" y="19" width="170" height="152" format="hh" hourFormat="24"
+      <TimeText x="75" y="172" width="300" height="121" format="hh:mm" hourFormat="24"
                 align="CENTER" alpha="0">
         <Variant mode="AMBIENT" target="alpha" value="255" />
-        <Font family="mplus_rounded_bold" size="108" color="#ff9a9a9a" />
-      </TimeText>
-
-      <TimeText x="161" y="106" width="170" height="152" format="mm" hourFormat="24"
-                align="CENTER" alpha="255">
-        <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Font family="mplus_rounded_bold" size="108" color="#ffffffff" />
-      </TimeText>
-
-      <TimeText x="161" y="106" width="170" height="152" format="mm" hourFormat="24"
-                align="CENTER" alpha="0">
-        <Variant mode="AMBIENT" target="alpha" value="255" />
-        <Font family="mplus_rounded_bold" size="108" color="#ff9a9a9a" />
+        <Font family="mplus_rounded_bold" size="86" color="#ff7e8b99" />
       </TimeText>
     </DigitalClock>
 
-    <!-- Seconds, leading colon and all, at the minute line's lower right. Ambient: gone. -->
-    <PartText x="310" y="189" width="60" height="37" name="seconds" alpha="255">
+    <!-- Battery on the neck. Ambient: gone. -->
+    <PartText x="165" y="326" width="120" height="32" name="battery" alpha="255">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="CENTER">
-        <Font family="mplus_rounded_bold" size="26" color="#ffd7d7d7">
-          <Template><![CDATA[:%s]]>
-            <Parameter expression="[SECOND_Z]" />
+        <Font family="mplus_rounded_bold" size="22" color="#ffffffff">
+          <Template><![CDATA[%d%%]]>
+            <Parameter expression="[BATTERY_PERCENT]" />
           </Template>
         </Font>
       </Text>
     </PartText>
 
-    <!-- Metric column: battery, steps and heart rate beside their chalk icons -->
-    <Group x="0" y="0" width="450" height="450" name="metrics" alpha="255">
+    <!-- Steps under it. Ambient: gone. -->
+    <PartText x="165" y="360" width="120" height="32" name="steps" alpha="255">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-
-      <PartImage x="126" y="236" width="26" height="26" name="battery_icon">
-        <Image resource="icon_battery" />
-      </PartImage>
-
-      <PartText x="160" y="229" width="120" height="40" name="battery_value">
-        <Text align="START">
-          <Font family="mplus_rounded_bold" size="28" color="#ffffffff">
-            <Template><![CDATA[%d%%]]>
-              <Parameter expression="[BATTERY_PERCENT]" />
-            </Template>
-          </Font>
-        </Text>
-      </PartText>
-
-      <PartImage x="126" y="276" width="26" height="26" name="steps_icon">
-        <Image resource="icon_steps" />
-      </PartImage>
-
-      <PartText x="160" y="269" width="120" height="40" name="steps_value">
-        <Text align="START">
-          <Font family="mplus_rounded_bold" size="28" color="#ffffffff">
-            <Template><![CDATA[%d]]>
-              <Parameter expression="[STEP_COUNT]" />
-            </Template>
-          </Font>
-        </Text>
-      </PartText>
-
-      <PartImage x="126" y="316" width="26" height="26" name="heart_icon">
-        <Image resource="icon_heart" />
-      </PartImage>
-
-      <PartText x="160" y="309" width="120" height="40" name="heart_value">
-        <Text align="START">
-          <Font family="mplus_rounded_bold" size="28" color="#ffffffff">
-            <Template><![CDATA[%s]]>
-              <Parameter expression="round([HEART_RATE]) &gt; 0 ? round([HEART_RATE]) : &quot;--&quot;" />
-            </Template>
-          </Font>
-        </Text>
-      </PartText>
-    </Group>
+      <Text align="CENTER">
+        <Font family="mplus_rounded_bold" size="22" color="#ff9eaab9">
+          <Template><![CDATA[%d]]>
+            <Parameter expression="[STEP_COUNT]" />
+          </Template>
+        </Font>
+      </Text>
+    </PartText>
 
   </Scene>
 </WatchFace>

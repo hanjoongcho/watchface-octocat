@@ -1,26 +1,25 @@
-<img src="docs/preview.png" width="320" alt="Octocat Chalkboard watch face">
+<img src="docs/preview.png" width="320" alt="Octocat Dark watch face">
 
-# 🖍️ Octocat Chalkboard
+# 🖤 Octocat Dark
 
-A chalkboard-doodle watch face for the **Galaxy Watch 7** — one hand-drawn picture, a clock you
-can read from across the room, and not a single line of code. Built with the **Watch Face Format
-(WFF) v2**, so the watch itself draws it: the APK holds XML, PNGs and two fonts, nothing executable.
+The GitHub mark turned inside out, for the **Galaxy Watch 7**. A 450 × 450 canvas of pure
+`#000000`, the Octocat silhouette filled with `#0D1117` and traced with a 2.5 px silver hairline,
+and the time sitting in the cat's head. Built with the **Watch Face Format (WFF) v2**, so the watch
+itself draws it: the APK holds XML, one PNG and one font, nothing executable.
 
-White chalk on pure `#000000`: the Octocat nurses a coffee at his laptop in the bottom-right
-corner, three wobbly boxes stack down the left edge for the date, and footprints, stars and a
-commit graph wander around the bezel. The black really is black — on an OLED the background pixels
-switch off completely.
+Black is the point. On an OLED the field around the mark switches off completely — the only lit
+pixels are the hairline, the date, the clock and two figures on the neck. Nothing glows, nothing
+burns in, and at night the face is a thin outline on a dark screen.
 
 ## What's on your wrist
 
 | | |
 |---|---|
-| 🕛 **Clock** | Two giant lines, hour over minute, zero-padded 24-hour in M PLUS Rounded 1c Bold at 108 px, with the seconds at the minute's baseline |
-| 📅 **Date** | Chalk-written into the artwork: `THU` in the top box, `DEC` in the middle box, and the day in the dashed box below |
-| 🔋 **Battery** | Top of the column between the date boxes and the Octocat, with a chalk battery icon |
-| 👣 **Steps** | Middle of the column, straight from the Wear OS sensors |
-| ❤️ **Heart rate** | Bottom of the column, live bpm, `--` until the sensor catches up |
-| 🌙 **AOD** | The chalkboard, the seconds and the three metrics leave; a dim grey clock and the date stay on black |
+| 📅 **Date** | `THU DEC 17` under the ears, 23 px in `#9EAAB9` |
+| 🕛 **Clock** | `12:34` across the middle of the head, 86 px white, zero-padded 24-hour |
+| 🔋 **Battery** | `88%` on the neck, 22 px white |
+| 👣 **Steps** | Today's count right under it, 22 px in `#9EAAB9` |
+| 🌙 **AOD** | The mark, the battery and the steps leave; a dim grey clock and date stay on black |
 
 ## Requirements
 
@@ -43,7 +42,7 @@ switch off completely.
    ```
 
 5. **On the watch**, long-press the current watch face → swipe to the end → **Add watch face**
-   → pick **Octocat Chalkboard**.
+   → pick **Octocat Dark**.
 
 ## Build it yourself
 
@@ -60,57 +59,60 @@ a workflow artifact and a release asset.
 ## How it's put together
 
 ```
-app/src/main/res/raw/watchface.xml        the whole watch face: chalkboard, date, clock, metrics
+app/src/main/res/raw/watchface.xml        the whole watch face: mark, date, clock, metrics
 app/src/main/res/xml/watch_face_info.xml  picker metadata (preview image, multiple instances)
-app/src/main/res/drawable-nodpi/          the 450 x 450 chalkboard, the three chalk icons, preview
-app/src/main/res/font/                    M PLUS Rounded 1c Bold + Patrick Hand, Latin subset
-tools/gen_assets.py                       regenerates the background, icons and both previews
-tools/check_watchface.py                  validates XML, resource refs, data sources, canvas size
-art/chalk-bg-source.png                   the chalk artwork everything is measured from
+app/src/main/res/drawable-nodpi/          the 450 x 450 mark and the picker preview
+app/src/main/res/font/                    M PLUS Rounded 1c Bold, Latin subset
+tools/gen_assets.py                       redraws the mark and both previews
+tools/check_watchface.py                  XML, resource refs, data sources, layout, XSD
+tools/fetch_wff_schema.sh                 pulls the official WFF v2 XSD into .wff-schema/
+art/octocat-mark-source.jpg               the shared Octocat artwork the outline is traced from
 ```
 
 The canvas is a **450 × 450** coordinate space and the system scales it to the watch. Every box
-below was measured on the artwork so that text sits dead-centre in a drawn box and never lands on
-a chalk line:
+below is exactly one line tall (the font's ascent plus descent) and centred on the point it belongs
+to, so the glyphs land in the same place whether the renderer centres the line in its box or aligns
+the box's top:
 
-| Element | Box in the artwork | What goes in |
+| Element | Box `x / y / w / h` | What goes in |
 |---|---|---|
-| Day of week | `58 / 68 / 103 / 63` | `THU`, Patrick Hand 46 px |
-| Month | `26 / 165 / 61 / 42` | `DEC`, Patrick Hand 30 px |
-| Day | `17 / 226 / 86 / 79` | `17`, M PLUS Rounded 56 px |
-| Hour | `161 / 19 / 170 / 152` | `hh`, M PLUS Rounded 108 px, `hourFormat="24"` |
-| Minute | `161 / 106 / 170 / 152` | `mm`, M PLUS Rounded 108 px |
-| Seconds | `310 / 189 / 60 / 37` | `:ss`, M PLUS Rounded 26 px |
-| Battery row | icon 26 × 26 at `126 / 236`, value from `160` | `[BATTERY_PERCENT]%`, 28 px |
-| Steps row | icon 26 × 26 at `126 / 276`, value from `160` | `[STEP_COUNT]`, 28 px |
-| Heart rate row | icon 26 × 26 at `126 / 316`, value from `160` | `round([HEART_RATE])`, or `--`, 28 px |
+| Mark | `0 / 0 / 450 / 450` | `bg_octocat_dark`, hidden in ambient |
+| Date | `125 / 146 / 200 / 33` | `[DAY_OF_WEEK_S] [MONTH_S] [DAY]` in caps, 23 px, `#9EAAB9` |
+| Clock | `75 / 172 / 300 / 121` | `hh:mm`, 86 px, `#FFFFFF`, `hourFormat="24"` |
+| Battery | `165 / 326 / 120 / 32` | `[BATTERY_PERCENT]%`, 22 px, `#FFFFFF` |
+| Steps | `165 / 360 / 120 / 32` | `[STEP_COUNT]`, 22 px, `#9EAAB9` |
 
-Left alone by design: the Octocat occupies `x 275..432, y 225..406`, so the clock block stops at
-`y 224`, the seconds end at `y 218` and the metric column at `x 248`.
+The mark itself is traced, not drawn: `tools/gen_assets.py` thresholds the white cat out of the
+artwork, cuts the body straight where the artwork runs it off the crop, smooths the outline along
+its own tangent so the raster's one-pixel stair-steps disappear, and renders the whole thing at 4×
+onto an 1800 × 1800 canvas — fill, hairline and all — before averaging down to 450 × 450. That last
+step is what makes the hairline clean at watch size; a plain downscale leaves it ragged.
 
 ### Two things the format makes you do
 
-- **`hh`, not `HH`.** The WFF v2 schema accepts only `h`/`m`/`s` in `TimeText/@format`, so the
-  zero-padded 24-hour hour that `[HOUR_0_23_Z]` gives you is spelled `format="hh"` plus
-  `hourFormat="24"`.
+- **`hh`, not `HH`.** The WFF v2 schema spells a time pattern as `(h{1,2}):m{1,2}`, so the
+  zero-padded 24-hour time is `format="hh:mm"` plus `hourFormat="24"`.
 - **Ambient is a second copy.** `Variant` can only drive a handful of attributes, so each bright
-  element has an `AMBIENT` twin at `alpha="0"` that swaps in with `alpha="255"` and a dim `#9A9A9A`
-  in always-on display. The chalkboard, the seconds and the metrics simply fade out:
-  `Variant target="alpha"`.
+  element has an `AMBIENT` twin at `alpha="0"` that swaps in with `alpha="255"` and a dim grey in
+  always-on display: the clock drops to `#7E8B99`, the date to `#55606C`, and the mark, the battery
+  and the steps fade out with `Variant target="alpha"`.
 
 ```bash
-python3 tools/gen_assets.py                    # chalkboard, icons, preview
-python3 tools/check_watchface.py               # refs, fonts, data sources, canvas
-python3 tools/check_watchface.py --schema path/to/watchface.xsd   # plus the official WFF XSD
+python3 tools/gen_assets.py                    # redraw the mark and both previews
+tools/fetch_wff_schema.sh                      # once: official WFF v2 XSD into .wff-schema/
+python3 tools/check_watchface.py               # refs, fonts, data sources, layout, XSD
 ```
+
+`check_watchface.py` also fails when a `Template` uses `%s` on a number (or `%d` on a string),
+when a drawable is carried but never drawn, and when the boxes in `watchface.xml` drift away from
+the ones the preview is rendered from. Requires Pillow, numpy and OpenCV (contour tracing).
 
 ## Credits
 
-- **Fonts:** [M PLUS Rounded 1c Bold](https://github.com/coz-m/MPLUS_FONTS) and
-  [Patrick Hand](https://fonts.google.com/specimen/Patrick+Hand), both SIL Open Font License 1.1 —
-  see [`docs/OFL-MPLUSRounded1c.txt`](docs/OFL-MPLUSRounded1c.txt) and
-  [`docs/OFL-PatrickHand.txt`](docs/OFL-PatrickHand.txt). Both ship subset to Latin to keep the APK
-  small; a locale that asks for a non-Latin weekday falls back to the watch's own font.
+- **Font:** [M PLUS Rounded 1c Bold](https://github.com/coz-m/MPLUS_FONTS), SIL Open Font
+  License 1.1 — see [`docs/OFL-MPLUSRounded1c.txt`](docs/OFL-MPLUSRounded1c.txt). It ships subset
+  to Latin to keep the APK small; a locale that asks for a non-Latin weekday falls back to the
+  watch's own font, so the date always reads in the language the watch is set to.
 - **Octocat** is a GitHub trademark, and this is a fan-made, non-commercial watch face
   that is not affiliated with, endorsed by or supported by GitHub. Please don't sell it.
 - **Code and XML:** GPL-3.0, like the rest of this repository.

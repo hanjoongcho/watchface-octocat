@@ -1,228 +1,174 @@
 #!/usr/bin/env python3
-"""Generate every asset for the Octocat chalkboard watch face, plus the README preview.
+"""Generate the artwork for the Dark Inverted Octocat watch face, plus the README preview.
 
     python3 tools/gen_assets.py
 
 Inputs
-    art/chalk-bg-source.png                  the chalkboard artwork (1254 x 1254)
-    app/src/main/res/font/*.ttf              the two fonts the watch face uses
+    art/octocat-mark-source.jpg              the shared Octocat mark (512 x 512)
+    app/src/main/res/font/mplus_rounded_bold.ttf
 
 Outputs
-    app/src/main/res/drawable-nodpi/bg_chalk_octocat.png   full-screen 450 x 450 background
-    app/src/main/res/drawable-nodpi/*.png                   hand-drawn chalk metric icons
-    app/src/main/res/drawable-nodpi/preview.png             picker preview, 450 x 450
-    docs/preview.png                                        same preview, for the READMEs
+    app/src/main/res/drawable-nodpi/bg_octocat_dark.png   full-screen 450 x 450 background
+    app/src/main/res/drawable-nodpi/preview.png           picker preview, 450 x 450
+    docs/preview.png                                      same preview, for the READMEs
+
+The watch face is the GitHub mark turned inside out: the canvas is pure #000000, the Octocat
+silhouette is filled with #0D1117 and traced with a 2.5 px #D2DCE6 hairline, and the clock sits
+inside the head. On an OLED the black field switches off completely and only the hairline and the
+figures are lit.
+
+The silhouette is traced from the JPEG: the white cat inside the black ring is thresholded out,
+its bottom edge is cut straight (the artwork runs the body off the crop), the outline is smoothed
+along its own tangent so the 1 px stair-steps of the raster disappear, and the whole drawing is
+rendered at 4x and averaged down, which is what gives the hairline its clean anti-aliasing.
 
 The preview is drawn from the layout constants below, which hold the same numbers as
 app/src/main/res/raw/watchface.xml, so the picture in the READMEs is what the watch shows.
 
-Requires Pillow and numpy.
+Requires Pillow, numpy and OpenCV (the contour tracing).
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-import zlib
-
+import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "app/src/main/res"
 DRAWABLE = RES / "drawable-nodpi"
 DOCS = ROOT / "docs"
 FONT_DIR = RES / "font"
+SOURCE = ROOT / "art/octocat-mark-source.jpg"
 
 CANVAS = 450
 
 # --- palette ---------------------------------------------------------------
-# The artwork is pure black with white chalk; nothing else is added, so the OLED can
-# switch off the background pixels completely. The dim grey used in always-on display
-# (#9A9A9A) lives in watchface.xml, next to the AMBIENT twins it belongs to.
-CHALK = (255, 255, 255, 255)
+# Pure black outside, a barely-there slate inside the cat, and one silver hairline. The dim greys
+# used in always-on display live in watchface.xml, next to the AMBIENT twins they belong to.
+BLACK = (0, 0, 0)
+FILL = (13, 17, 23)            # #0D1117, GitHub's own dark canvas
+OUTLINE = (210, 220, 230)      # #D2DCE6
+DATE_INK = (158, 170, 185)     # #9EAAB9
+TIME_INK = (255, 255, 255)
+BATTERY_INK = (255, 255, 255)
+STEPS_INK = (158, 170, 185)    # #9EAAB9
+
+# --- silhouette rendering --------------------------------------------------
+SUPERSAMPLE = 4                # draw at 1800 x 1800, average down to 450 x 450
+OUTLINE_PX = 2.5               # hairline width on the 450 canvas
+CONTOUR_SIGMA = 3.0            # smoothing along the contour, in source pixels (512 square)
 
 # --- layout, mirrored in app/src/main/res/raw/watchface.xml -----------------
-# Every box below was measured on the artwork at 450 x 450:
-#   top chalk box      x  58..161  y  54..145
-#   middle chalk box   x  26.. 87  y 156..215
-#   dashed chalk box   x  17..103  y 228..302
-#   Octocat            x 275..432  y 225..406
-# Each text box is exactly one line tall (font ascent + descent) and sits on the centre of the
-# chalk box it belongs to, so the glyphs land in the same place whether the renderer centres
-# the line in the box or aligns its top: the two readings coincide.
-DAY_OF_WEEK_BOX = (58, 68, 103, 63)     # THU, 46 px Patrick Hand, centre (109.5, 99.5)
-MONTH_BOX = (26, 165, 61, 42)           # DEC, 30 px Patrick Hand, centre (56.5, 186)
-DAY_BOX = (17, 226, 86, 79)             # 17,  56 px M PLUS Rounded, centre (60, 265.5)
-
-HOUR_BOX = (161, 19, 170, 152)          # giant hh, centred on the open black area
-MINUTE_BOX = (161, 106, 170, 152)       # giant mm, stacked right under it
-SECONDS_BOX = (310, 189, 60, 37)        # small ss, tucked at the minute line's lower right
-
-# Three metric rows in the open area between the dashed box and the Octocat.
-METRIC_ICON_SIZE = 26
-METRIC_ROWS = [                          # (icon x, icon y, value x, value centre y)
-    (126, 236, 160, 249),
-    (126, 276, 160, 289),
-    (126, 316, 160, 329),
-]
+# Every text box is exactly one line tall (font ascent + descent) and centred on the point where
+# the figure belongs, so the glyphs land in the same place whether the renderer centres the line
+# in its box or aligns the box's top: the two readings coincide.
+DATE_BOX = (125, 146, 200, 33)         # THU DEC 17, 23 px, centre (225, 162.5)
+TIME_BOX = (75, 172, 300, 121)         # 12:34,      86 px, centre (225, 232.5)
+BATTERY_BOX = (165, 326, 120, 32)      # 88%,        22 px, centre (225, 342)
+STEPS_BOX = (165, 360, 120, 32)        # 12345,      22 px, centre (225, 376)
 
 SIZES = {
-    "day_of_week": 46,
-    "month": 30,
-    "day": 56,
-    "clock": 108,
-    "seconds": 26,
-    "metric": 28,
+    "date": 23,
+    "time": 86,
+    "battery": 22,
+    "steps": 22,
+}
+
+# What the preview shows. The clock reads 12:34 so the picker image matches PREVIEW_TIME.
+PREVIEW_TEXT = {
+    "date": "THU DEC 17",
+    "time": "12:34",
+    "battery": "88%",
+    "steps": "12345",
 }
 
 
-def load_font(name: str, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(str(FONT_DIR / f"{name}.ttf"), size)
+def load_font(size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(str(FONT_DIR / "mplus_rounded_bold.ttf"), size)
 
 
-# --- background ------------------------------------------------------------
-def build_background() -> Image.Image:
-    """Downscale the chalkboard art to the watch canvas without letting the black drift.
+# --- silhouette ------------------------------------------------------------
+def _smooth_closed(points: np.ndarray, sigma: float) -> np.ndarray:
+    """Low-pass a closed contour along its own tangent, wrapping around the seam.
 
-    The art is white chalk on pure #000000. A plain LANCZOS resize turns the thin 1 px
-    strokes into grey mush and leaves #010101 dust in the field, so the result is lifted
-    with a gamma curve (keeps the strokes crisp) and anything below 6 is snapped back to
-    true black, which is what the OLED actually needs.
+    Smoothing along the path — not across it — irons out the one-pixel stair-steps a thresholded
+    raster edge is made of while leaving the shape where it was. Corners come out slightly rounded,
+    which is how the mark is drawn anyway.
     """
-    src = Image.open(ROOT / "art/chalk-bg-source.png").convert("RGB")
-    if src.size != (CANVAS, CANVAS):
-        src = src.resize((CANVAS, CANVAS), Image.LANCZOS)
+    radius = int(3 * sigma)
+    if radius < 1:
+        return points.astype(np.float64)
+    offsets = np.arange(-radius, radius + 1)
+    kernel = np.exp(-0.5 * (offsets / sigma) ** 2)
+    kernel /= kernel.sum()
 
-    pixels = np.array(src).astype(np.float32)
-    pixels = np.where(pixels < 6, 0.0, pixels)
-    pixels = np.clip((pixels / 255.0) ** 0.85 * 255.0, 0, 255)
-    return Image.fromarray(pixels.astype(np.uint8), "RGB").convert("RGBA")
-
-
-# --- chalk icons -----------------------------------------------------------
-SUPERSAMPLE = 6
-
-
-def _chalk_stroke(draw: ImageDraw.ImageDraw, points, width: float, colour=255, wobble: float = 0.5):
-    """Draw a hand-drawn stroke: a jittered polyline with round caps and a light second pass."""
-    # Seed from the path itself, so re-running the script gives the same chalk every time.
-    seed = zlib.crc32(repr([(round(x, 2), round(y, 2)) for x, y in points]).encode())
-    rng = np.random.default_rng(seed)
-    jittered = [
-        (x + rng.normal(0, wobble), y + rng.normal(0, wobble))
-        for x, y in points
-    ]
-    draw.line(jittered, fill=colour, width=int(round(width)), joint="curve")
-    radius = width / 2
-    for x, y in jittered:
-        draw.ellipse([x - radius, y - radius, x + radius, y + radius], fill=colour)
-    # A fainter offset pass: chalk skips over the board instead of leaving one clean line.
-    ghost = [(x + rng.normal(0, wobble * 1.6), y + rng.normal(0, wobble * 1.6)) for x, y in jittered]
-    draw.line(ghost, fill=int(colour * 0.45), width=max(1, int(round(width * 0.7))), joint="curve")
-
-
-def _rounded_path(x0, y0, x1, y1, radius, steps=6):
-    """Points around a rounded rectangle, so the stroke wobble follows the outline."""
-    points = []
-    corners = [
-        (x1 - radius, y0 + radius, -90, 0),
-        (x1 - radius, y1 - radius, 0, 90),
-        (x0 + radius, y1 - radius, 90, 180),
-        (x0 + radius, y0 + radius, 180, 270),
-    ]
-    for cx, cy, start, end in corners:
-        for i in range(steps + 1):
-            angle = np.radians(start + (end - start) * i / steps)
-            points.append((cx + radius * np.cos(angle), cy + radius * np.sin(angle)))
-    points.append(points[0])
-    return points
-
-
-def _chalkify(mask: Image.Image) -> Image.Image:
-    """Turn a hard white shape into chalk: a little grain in the alpha, a soft edge, nothing else."""
-    grain = np.random.default_rng(7).normal(1.0, 0.10, mask.size).clip(0.72, 1.0)
-    alpha = np.array(mask).astype(np.float32) * grain
-    soft = Image.fromarray(np.clip(alpha, 0, 255).astype(np.uint8), "L").filter(
-        ImageFilter.GaussianBlur(0.4)
-    )
-    out = Image.new("RGBA", mask.size, CHALK[:3] + (0,))
-    out.putalpha(soft)
+    count = len(points)
+    out = np.empty((count, 2), dtype=np.float64)
+    for axis in range(2):
+        column = points[:, axis].astype(np.float64)
+        wrapped = np.concatenate([column[-radius:], column, column[:radius]])
+        out[:, axis] = np.convolve(wrapped, kernel, mode="same")[radius:radius + count]
     return out
 
 
-def build_icon(kind: str, size: int = METRIC_ICON_SIZE) -> Image.Image:
-    """A chalk icon (26 px by default) drawn on a 22-unit grid."""
-    side = size * SUPERSAMPLE
-    mask = Image.new("L", (side, side), 0)
-    d = ImageDraw.Draw(mask)
-    u = side / 22.0          # one design unit
-    stroke = 2.2 * u
+def _silhouette_mask() -> np.ndarray:
+    """The white Octocat inside the black ring, cut straight where the body leaves the crop."""
+    gray = np.asarray(Image.open(SOURCE).convert("L"))
+    white = gray > 128
 
-    if kind == "battery":
-        # Body, terminal nub, and a chalk bar showing the level.
-        _chalk_stroke(d, _rounded_path(2.0 * u, 6.0 * u, 16.6 * u, 16.0 * u, 2.4 * u, 5), stroke)
-        _chalk_stroke(d, [(16.8 * u, 9.4 * u), (19.0 * u, 9.4 * u),
-                          (19.0 * u, 12.6 * u), (16.8 * u, 12.6 * u)], stroke * 0.9)
-        d.polygon([(4.6 * u, 8.8 * u), (10.4 * u, 8.8 * u), (10.4 * u, 13.2 * u), (4.6 * u, 13.2 * u)],
-                  fill=255)
-    elif kind == "steps":
-        # A chalk stick figure mid-stride: the one step icon that still reads at 22 px.
-        d.ellipse([9.5 * u, 2.6 * u, 12.5 * u, 5.6 * u], fill=255)
-        _chalk_stroke(d, [(11.0 * u, 6.1 * u), (11.0 * u, 12.3 * u)], stroke)
-        _chalk_stroke(d, [(10.9 * u, 8.1 * u), (6.7 * u, 10.9 * u)], stroke * 0.95)
-        _chalk_stroke(d, [(11.0 * u, 8.3 * u), (15.2 * u, 6.0 * u)], stroke * 0.95)
-        _chalk_stroke(d, [(11.0 * u, 12.1 * u), (7.1 * u, 18.9 * u)], stroke)
-        _chalk_stroke(d, [(11.0 * u, 12.1 * u), (15.0 * u, 17.4 * u), (15.1 * u, 19.3 * u)], stroke)
-    elif kind == "heart":
-        # Two lobes and a point, drawn as one continuous chalk line.
-        path = [(x * u, y * u) for x, y in [
-            (11.0, 19.0), (3.9, 11.4), (2.4, 7.9), (3.7, 4.6), (6.7, 3.4), (9.4, 4.7),
-            (11.0, 7.3), (12.6, 4.7), (15.3, 3.4), (18.3, 4.6), (19.6, 7.9), (18.1, 11.4),
-            (11.0, 19.0),
-        ]]
-        _chalk_stroke(d, path, stroke)
-    else:
-        raise ValueError(kind)
+    # The body runs off the bottom of the artwork into the white margin around the ring; cutting
+    # at the last row that is not a solid white band leaves the body with a straight bottom edge.
+    rows = white.mean(axis=1)
+    last = len(rows) - 1
+    while last > 0 and rows[last] > 0.99:
+        last -= 1
+    white[max(last - 1, 1):, :] = False
 
-    return _chalkify(mask.resize((size, size), Image.LANCZOS))
+    _, labels = cv2.connectedComponents(white.astype(np.uint8), connectivity=8)
+    middle = labels[labels.shape[0] // 2, labels.shape[1] // 2]
+    return (labels == middle).astype(np.uint8)
+
+
+def build_background() -> Image.Image:
+    """Black canvas, slate cat, silver hairline — drawn big and averaged down for the anti-aliasing."""
+    mask = _silhouette_mask()
+    scale = CANVAS / mask.shape[1]
+
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    side = CANVAS * SUPERSAMPLE
+    canvas = Image.new("RGB", (side, side), BLACK)
+    draw = ImageDraw.Draw(canvas)
+
+    for contour in contours:
+        if cv2.contourArea(contour) < 100:
+            continue
+        points = _smooth_closed(contour[:, 0, :], CONTOUR_SIGMA)
+        path = [(float(x) * scale * SUPERSAMPLE, float(y) * scale * SUPERSAMPLE) for x, y in points]
+        draw.polygon(path, fill=FILL)
+        # The stroke straddles the edge: half of it sits inside the fill, half on the black.
+        draw.line(path + [path[0]], fill=OUTLINE,
+                  width=int(round(OUTLINE_PX * SUPERSAMPLE)), joint="curve")
+
+    return canvas.resize((CANVAS, CANVAS), Image.BOX)
 
 
 # --- preview ---------------------------------------------------------------
-def _centre(box, draw, text, fnt, fill=CHALK):
-    x, y, w, h = box
-    draw.text((x + w / 2, y + h / 2), text, font=fnt, fill=fill, anchor="mm")
-
-
-def build_preview(background: Image.Image, icons: dict[str, Image.Image]) -> Image.Image:
+def build_preview(background: Image.Image) -> Image.Image:
     canvas = background.copy()
-    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(layer)
+    draw = ImageDraw.Draw(canvas)
 
-    _centre(DAY_OF_WEEK_BOX, draw, "THU", load_font("patrick_hand", SIZES["day_of_week"]))
-    _centre(MONTH_BOX, draw, "DEC", load_font("patrick_hand", SIZES["month"]))
-    _centre(DAY_BOX, draw, "17", load_font("mplus_rounded_bold", SIZES["day"]))
+    def line(box, key, ink):
+        x, y, width, height = box
+        draw.text((x + width / 2, y + height / 2), PREVIEW_TEXT[key],
+                  font=load_font(SIZES[key]), fill=ink, anchor="mm")
 
-    clock = load_font("mplus_rounded_bold", SIZES["clock"])
-    _centre(HOUR_BOX, draw, "12", clock)
-    _centre(MINUTE_BOX, draw, "34", clock)
-    _centre(SECONDS_BOX, draw, ":45", load_font("mplus_rounded_bold", SIZES["seconds"]),
-            fill=(215, 215, 215, 255))
-
-    values = ("88%", "12345", "72")
-    for (icon_x, icon_y, value_x, value_y), (kind, value) in zip(
-        METRIC_ROWS, zip(("battery", "steps", "heart"), values)
-    ):
-        layer.alpha_composite(icons[kind], (icon_x, icon_y))
-        draw.text((value_x, value_y), value, font=load_font("mplus_rounded_bold", SIZES["metric"]),
-                  fill=CHALK, anchor="lm")
-
-    canvas = Image.alpha_composite(canvas, layer)
-
-    # Round the corners off the way the watch renders a circular face.
-    mask = Image.new("L", (CANVAS, CANVAS), 0)
-    ImageDraw.Draw(mask).ellipse([0, 0, CANVAS - 1, CANVAS - 1], fill=255)
-    canvas.putalpha(mask)
+    line(DATE_BOX, "date", DATE_INK)
+    line(TIME_BOX, "time", TIME_INK)
+    line(BATTERY_BOX, "battery", BATTERY_INK)
+    line(STEPS_BOX, "steps", STEPS_INK)
     return canvas
 
 
@@ -231,20 +177,14 @@ def main() -> None:
     DOCS.mkdir(parents=True, exist_ok=True)
 
     background = build_background()
-    background.convert("RGB").save(DRAWABLE / "bg_chalk_octocat.png")
+    background.save(DRAWABLE / "bg_octocat_dark.png")
 
-    icons = {kind: build_icon(kind) for kind in ("battery", "steps", "heart")}
-    for kind, icon in icons.items():
-        icon.save(DRAWABLE / f"icon_{kind}.png")
-
-    preview = build_preview(background, icons)
+    preview = build_preview(background)
     preview.save(DRAWABLE / "preview.png")
     preview.save(DOCS / "preview.png")
 
-    print(f"background    {background.size}")
-    for kind, icon in icons.items():
-        print(f"icon_{kind:<9} {icon.size}")
-    print(f"preview       {preview.size}")
+    print(f"bg_octocat_dark {background.size}")
+    print(f"preview          {preview.size}")
 
 
 if __name__ == "__main__":

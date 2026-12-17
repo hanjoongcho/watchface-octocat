@@ -5,16 +5,19 @@
 
 Checks:
   * res/raw/watchface.xml and res/xml/watch_face_info.xml are well-formed XML
-  * every @drawable / @font / @string reference resolves to a file in res/
+  * every @drawable / @font / @string / @xml reference resolves to a file in res/
   * every Font family name resolves to a ttf in res/font/
   * every [DATA_SOURCE] used is one the Watch Face Format provides
-  * the chalkboard background and the preview are 450 x 450, and the background is still
-    mostly pure #000000 (the watch draws it on an OLED, so off-black dust shows up as haze)
+  * every Template's format string matches the type of the parameters it is given
+  * the mark and the preview are 450 x 450, the outer edge of the canvas is still pure #000000
+    (no white ring creeping in from the artwork) and the silhouette is really the dark fill
+  * every drawable is used by something, so no chalk-era leftovers ride along in the APK
   * the boxes in watchface.xml still agree with the layout tools/gen_assets.py renders the
     preview from, so the picture in the READMEs keeps telling the truth
-  * optional: validate against the official Watch Face Format XSD when one is supplied
-    (that schema is XSD 1.1, so the check uses the 'xmlschema' package when it is installed
-    and falls back to lxml, which can only read XSD 1.0)
+  * optional: validate against the official Watch Face Format v2 XSD. The schema is XSD 1.1, so
+    the check uses the 'xmlschema' package when it is installed and falls back to lxml, which can
+    only read XSD 1.0. Without --schema it looks for the tree that tools/fetch_wff_schema.sh
+    downloads (.wff-schema/2/watchface.xsd) and skips the step if it is not there.
 
 Exit code 0 means everything checked out.
 """
@@ -22,6 +25,7 @@ Exit code 0 means everything checked out.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -29,6 +33,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "app/src/main/res"
+DRAWABLE = RES / "drawable-nodpi"
+SCHEMA_CACHE = ROOT / ".wff-schema/2/watchface.xsd"
+
+def rel(path: Path) -> str:
+    """A short name for messages, even when the file sits outside the repository."""
+    try:
+        return str(Path(path).resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
 
 # Data sources documented for the Watch Face Format. Anything else fails the check.
 SOURCES = {
@@ -37,7 +51,7 @@ SOURCES = {
     "HOUR_MIN_0_23", "HOUR_MIN_0_23_Z", "HOUR_MIN_AM_PM", "MINUTE", "MINUTE_Z", "SECOND", "SECOND_Z",
     "MILLISECOND", "DAY", "DAY_Z", "DAY_0_30", "DAY_0_30_Z", "DAY_OF_WEEK", "DAY_OF_WEEK_S", "MONTH",
     "MONTH_Z", "MONTH_S", "YEAR", "YEAR_S", "YEAR_2_DIGIT", "DAY_OF_YEAR", "DAY_OF_YEAR_Z", "WEEK_OF_YEAR",
-    "AM_PM", "AMPM_STATE", "IS_24_HOUR_MODE", "SECOND_Z" "TIMEZONE", "UTC_TIMESTAMP", "SECONDS_IN_DAY",
+    "AM_PM", "AMPM_STATE", "IS_24_HOUR_MODE", "TIMEZONE", "UTC_TIMESTAMP", "SECONDS_IN_DAY",
     "SECONDS_IN_DAY_Z", "STEP_COUNT", "STEP_GOAL", "STEP_PERCENT", "HEART_RATE", "HEART_RATE_Z",
     "CALORIES", "DISTANCE", "FLOORS", "BATTERY_PERCENT", "BATTERY_CHARGING_STATUS", "BATTERY_IS_LOW",
     "NOTIFICATIONS_COUNT", "ACCELEROMETER_ANGLE_X", "ACCELEROMETER_ANGLE_Y", "ACCELEROMETER_ANGLE_Z",
@@ -45,9 +59,27 @@ SOURCES = {
     "COMPLICATION", "CONFIGURATION", "WEATHER", "TEXT", "PHOTOS",
 }
 
+# The ones that hand a Template a number rather than a string, so %d is what they take.
+NUMERIC_SOURCES = {
+    "HOUR", "HOUR_0_23", "HOUR_0_23_Z", "HOUR_1_24", "HOUR_1_24_Z", "HOUR_Z", "HOUR_0_11", "HOUR_0_11_Z",
+    "HOUR_MIN_1_12", "HOUR_MIN_1_12_Z", "HOUR_MIN_0_11", "HOUR_MIN_0_11_Z", "HOUR_MIN_1_24", "HOUR_MIN_1_24_Z",
+    "HOUR_MIN_0_23", "HOUR_MIN_0_23_Z", "MINUTE", "MINUTE_Z", "SECOND", "SECOND_Z", "MILLISECOND",
+    "DAY", "DAY_Z", "DAY_0_30", "DAY_0_30_Z", "DAY_OF_WEEK", "MONTH", "MONTH_Z", "YEAR", "YEAR_2_DIGIT",
+    "DAY_OF_YEAR", "DAY_OF_YEAR_Z", "WEEK_OF_YEAR", "SECONDS_IN_DAY", "SECONDS_IN_DAY_Z",
+    "STEP_COUNT", "STEP_GOAL", "STEP_PERCENT", "HEART_RATE", "HEART_RATE_Z", "CALORIES", "DISTANCE",
+    "FLOORS", "BATTERY_PERCENT", "NOTIFICATIONS_COUNT", "ACCELEROMETER_ANGLE_X",
+    "ACCELEROMETER_ANGLE_Y", "ACCELEROMETER_ANGLE_Z",
+}
+
 REF_RE = re.compile(r"@(drawable|font|string|xml|raw)/([A-Za-z0-9_]+)")
 SOURCE_RE = re.compile(r"\[([A-Z][A-Z0-9_]*)[.\]]")
+CONVERSION_RE = re.compile(r"%(?:%|(\d+\$)?([dsf]))")
 COMPLICATION_PREFIXES = {"COMPLICATION", "CONFIGURATION", "WEATHER", "PHOTOS"}
+
+# Assets the watch draws, and the two colours the mark is made of.
+MARK = "bg_octocat_dark"
+MARK_FILL = (13, 17, 23)
+EDGE_RING = 6          # the outer pixels of the canvas must stay black: no white ring
 
 
 def res_dirs(kind: str) -> list[Path]:
@@ -101,15 +133,44 @@ def validate_schema(schema_path: Path, document: Path) -> list[str]:
     return [f"watchface.xml line {error.line}: {error.message}" for error in schema.error_log]
 
 
+def check_templates(problems: list[str], path: Path, tree: ET.ElementTree) -> None:
+    """A Template's %d/%s has to match the data source handed to it, or the watch shows nothing."""
+    for template in tree.getroot().iter("Template"):
+        text = template.text or ""
+        conversions = [match[1] for match in CONVERSION_RE.findall(text) if match[1]]
+        parameters = [parameter.get("expression", "") for parameter in template.findall("Parameter")]
+        if len(conversions) != len(parameters):
+            problems.append(
+                f"{rel(path)}: Template {text!r} has {len(conversions)} conversion(s) "
+                f"but {len(parameters)} Parameter(s)"
+            )
+            continue
+        for conversion, expression in zip(conversions, parameters):
+            match = re.fullmatch(r"\[([A-Z][A-Z0-9_]*)\]", expression)
+            if not match:
+                continue
+            source = match[1]
+            if conversion in {"d", "f"} and source not in NUMERIC_SOURCES and source in SOURCES:
+                problems.append(
+                    f"{rel(path)}: Template {text!r} uses %{conversion} for [{source}], "
+                    f"which is not a number"
+                )
+            if conversion == "s" and source in NUMERIC_SOURCES:
+                problems.append(
+                    f"{rel(path)}: Template {text!r} uses %s for [{source}], "
+                    f"which is a number — use %d"
+                )
+
+
 def check_canvas_assets(problems: list[str]) -> None:
-    """The artwork and the preview must be the 450 x 450 canvas, and the field must stay black."""
+    """The mark and the previews must be the 450 x 450 canvas, and the field must stay black."""
     try:
         from PIL import Image
         import numpy as np
     except ImportError:  # Pillow is only needed for this check
         return
 
-    for relative in ("app/src/main/res/drawable-nodpi/bg_chalk_octocat.png",
+    for relative in (f"app/src/main/res/drawable-nodpi/{MARK}.png",
                      "app/src/main/res/drawable-nodpi/preview.png",
                      "docs/preview.png"):
         path = ROOT / relative
@@ -120,15 +181,49 @@ def check_canvas_assets(problems: list[str]) -> None:
             if image.size != (450, 450):
                 problems.append(f"{relative}: {image.size[0]} x {image.size[1]}, not 450 x 450")
 
-    background = ROOT / "app/src/main/res/drawable-nodpi/bg_chalk_octocat.png"
-    if background.exists():
-        with Image.open(background) as image:
-            pixels = np.array(image.convert("RGB"))
-        black = float(((pixels == 0).all(axis=2)).mean())
-        if black < 0.75:
+    mark = DRAWABLE / f"{MARK}.png"
+    if not mark.exists():
+        return
+
+    with Image.open(mark) as image:
+        pixels = np.array(image.convert("RGB"))
+
+    black = float(((pixels == 0).all(axis=2)).mean())
+    if black < 0.5:
+        problems.append(
+            f"{MARK}.png: only {black:.0%} of the canvas is pure #000000; "
+            "the field around the mark should stay black on an OLED"
+        )
+
+    ring = np.concatenate([
+        pixels[:EDGE_RING].reshape(-1, 3), pixels[-EDGE_RING:].reshape(-1, 3),
+        pixels[:, :EDGE_RING].reshape(-1, 3), pixels[:, -EDGE_RING:].reshape(-1, 3),
+    ])
+    if not (ring == 0).all():
+        problems.append(
+            f"{MARK}.png: the outer {EDGE_RING} px are not pure #000000 — a light ring from the "
+            "source artwork is showing at the edge of the watch face"
+        )
+
+    fill = int((np.abs(pixels.astype(int) - np.array(MARK_FILL)).sum(axis=2) == 0).sum())
+    if fill < 20000:
+        problems.append(
+            f"{MARK}.png: only {fill} px of the #{MARK_FILL[0]:02X}{MARK_FILL[1]:02X}"
+            f"{MARK_FILL[2]:02X} silhouette fill — the mark looks incomplete"
+        )
+
+
+def check_no_orphans(problems: list[str], texts: dict[Path, str]) -> None:
+    """Every drawable the APK carries should be something the watch face actually draws."""
+    used = set()
+    for text in texts.values():
+        used.update(name for name in re.findall(r'resource="([^"@\[]+)"', text))
+        used.update(name for kind, name in REF_RE.findall(text) if kind == "drawable")
+    for entry in sorted(p for p in DRAWABLE.iterdir() if p.is_file()):
+        if entry.stem not in used:
             problems.append(
-                f"bg_chalk_octocat.png: only {black:.0%} of the canvas is pure #000000; "
-                "the chalk field should stay black on an OLED"
+                f"{rel(entry)}: not referenced by any resource attribute; "
+                "delete it or wire it in"
             )
 
 
@@ -137,7 +232,7 @@ def check_layout_matches_preview(problems: list[str], watchface: Path) -> None:
     sys.path.insert(0, str(ROOT / "tools"))
     try:
         import gen_assets  # the layout constants the preview is drawn from
-    except Exception as exc:  # Pillow or numpy missing: nothing to compare against
+    except Exception as exc:  # Pillow, numpy or OpenCV missing: nothing to compare against
         print(f"note: skipped the preview/layout check ({exc})")
         return
 
@@ -150,15 +245,9 @@ def check_layout_matches_preview(problems: list[str], watchface: Path) -> None:
             )
 
     expected = {
-        "day_of_week": gen_assets.DAY_OF_WEEK_BOX,
-        "month": gen_assets.MONTH_BOX,
-        "day": gen_assets.DAY_BOX,
-        "battery_icon": (gen_assets.METRIC_ROWS[0][0], gen_assets.METRIC_ROWS[0][1],
-                         gen_assets.METRIC_ICON_SIZE, gen_assets.METRIC_ICON_SIZE),
-        "steps_icon": (gen_assets.METRIC_ROWS[1][0], gen_assets.METRIC_ROWS[1][1],
-                       gen_assets.METRIC_ICON_SIZE, gen_assets.METRIC_ICON_SIZE),
-        "heart_icon": (gen_assets.METRIC_ROWS[2][0], gen_assets.METRIC_ROWS[2][1],
-                       gen_assets.METRIC_ICON_SIZE, gen_assets.METRIC_ICON_SIZE),
+        "date": gen_assets.DATE_BOX,
+        "battery": gen_assets.BATTERY_BOX,
+        "steps": gen_assets.STEPS_BOX,
     }
     for name, box in expected.items():
         actual = parts.get(name)
@@ -170,19 +259,35 @@ def check_layout_matches_preview(problems: list[str], watchface: Path) -> None:
                 f"preview from {box}"
             )
 
-    # The clock lines are TimeText children, which carry no name: compare them by order.
+    # The clock line is a TimeText child, which carries no name: compare it by its box.
     clock_boxes = [
         tuple(int(t.get(attribute, 0)) for attribute in ("x", "y", "width", "height"))
         for t in tree.getroot().iter("TimeText")
     ]
-    for label, box in (("hour", gen_assets.HOUR_BOX), ("minute", gen_assets.MINUTE_BOX)):
-        if box not in clock_boxes:
-            problems.append(f"watchface.xml: no TimeText at the {label} box {box} the preview uses")
+    if gen_assets.TIME_BOX not in clock_boxes:
+        problems.append(
+            f"watchface.xml: no TimeText at the clock box {gen_assets.TIME_BOX} the preview uses"
+        )
+
+    # Sizes too: the preview is only true while it draws each figure at the size the XML asks for.
+    preview_sizes = {float(gen_assets.SIZES[key]) for key in ("date", "battery", "steps", "time")}
+    for element in tree.getroot().iter("Font"):
+        size = float(element.get("size", 0))
+        if size not in preview_sizes:
+            problems.append(
+                f"watchface.xml: a Font is set to {size:g} px, which tools/gen_assets.py does not "
+                f"draw the preview with {sorted(preview_sizes)}"
+            )
+
+    mark_part = parts.get("octocat")
+    if mark_part is not None and mark_part != (0, 0, 450, 450):
+        problems.append(f"watchface.xml: the mark should cover the whole canvas, not {mark_part}")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--schema", type=Path, help="Watch Face Format watchface.xsd to validate against")
+    parser.add_argument("--schema", type=Path,
+                        help="Watch Face Format v2 watchface.xsd to validate against")
     args = parser.parse_args()
 
     problems: list[str] = []
@@ -194,33 +299,46 @@ def main() -> int:
         try:
             trees[path] = ET.parse(path)
         except ET.ParseError as exc:
-            problems.append(f"{path.relative_to(ROOT)}: not well-formed XML ({exc})")
+            problems.append(f"{rel(path)}: not well-formed XML ({exc})")
 
+    texts = {}
     for path, tree in trees.items():
         text = path.read_text(encoding="utf-8")
+        texts[path] = text
         for kind, name in REF_RE.findall(text):
             if not find_resource(kind, name):
-                problems.append(f"{path.relative_to(ROOT)}: missing @{kind}/{name}")
+                problems.append(f"{rel(path)}: missing @{kind}/{name}")
 
         for family in tree.getroot().iter("Font"):
             name = family.get("family")
             if name and name != "SYNC_TO_DEVICE" and not (RES / f"font/{name}.ttf").exists():
-                problems.append(f"{path.relative_to(ROOT)}: Font family '{name}' has no res/font/{name}.ttf")
+                problems.append(f"{rel(path)}: Font family '{name}' has no res/font/{name}.ttf")
 
         # The format takes drawable names without a prefix: <Image resource="mascot"/>
         for image in tree.getroot().iter("Image"):
             name = image.get("resource")
             if name and "[" not in name and "@" not in name and not find_resource("drawable", name):
-                problems.append(f"{path.relative_to(ROOT)}: missing drawable '{name}'")
+                problems.append(f"{rel(path)}: missing drawable '{name}'")
 
         for source in set(SOURCE_RE.findall(text)):
             if source not in SOURCES and source not in COMPLICATION_PREFIXES:
-                problems.append(f"{path.relative_to(ROOT)}: unknown data source [{source}]")
+                problems.append(f"{rel(path)}: unknown data source [{source}]")
 
-    if args.schema:
-        problems.extend(validate_schema(args.schema, watchface))
+        check_templates(problems, path, tree)
+
+    schema = args.schema or (SCHEMA_CACHE if SCHEMA_CACHE.exists() else None)
+    if schema is None and os.environ.get("WFF_SCHEMA"):
+        schema = Path(os.environ["WFF_SCHEMA"])
+    if schema is not None:
+        if Path(schema).exists():
+            problems.extend(validate_schema(Path(schema), watchface))
+        else:
+            problems.append(f"--schema {schema}: no such file")
+    else:
+        print("note: no WFF schema found; run tools/fetch_wff_schema.sh to add the XSD check")
 
     check_canvas_assets(problems)
+    check_no_orphans(problems, texts)
     check_layout_matches_preview(problems, watchface)
 
     if problems:
@@ -229,8 +347,9 @@ def main() -> int:
             print(f"  - {problem}")
         return 1
 
-    print(f"OK  {len(list(RES.glob('drawable-nodpi/*.png')))} drawables, "
-          f"{len(list(RES.glob('font/*.ttf')))} fonts, watchface.xml + watch_face_info.xml")
+    print(f"OK  {len(list(DRAWABLE.glob('*.png')))} drawables, "
+          f"{len(list(RES.glob('font/*.ttf')))} fonts, watchface.xml + watch_face_info.xml"
+          f"{', WFF v2 XSD' if schema is not None else ''}")
     return 0
 
 
