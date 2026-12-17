@@ -10,6 +10,8 @@ Checks:
   * every [DATA_SOURCE] used is one the Watch Face Format provides
   * the chalkboard background and the preview are 450 x 450, and the background is still
     mostly pure #000000 (the watch draws it on an OLED, so off-black dust shows up as haze)
+  * the boxes in watchface.xml still agree with the layout tools/gen_assets.py renders the
+    preview from, so the picture in the READMEs keeps telling the truth
   * optional: validate against the official Watch Face Format XSD when one is supplied
     (that schema is XSD 1.1, so the check uses the 'xmlschema' package when it is installed
     and falls back to lxml, which can only read XSD 1.0)
@@ -130,6 +132,54 @@ def check_canvas_assets(problems: list[str]) -> None:
             )
 
 
+def check_layout_matches_preview(problems: list[str], watchface: Path) -> None:
+    """The preview in the READMEs is only honest while it uses the same boxes as the XML."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        import gen_assets  # the layout constants the preview is drawn from
+    except Exception as exc:  # Pillow or numpy missing: nothing to compare against
+        print(f"note: skipped the preview/layout check ({exc})")
+        return
+
+    tree = ET.parse(watchface)
+    parts = {}
+    for element in tree.getroot().iter():
+        if element.tag in {"PartText", "PartImage"} and element.get("name"):
+            parts[element.get("name")] = tuple(
+                int(element.get(attribute, 0)) for attribute in ("x", "y", "width", "height")
+            )
+
+    expected = {
+        "day_of_week": gen_assets.DAY_OF_WEEK_BOX,
+        "month": gen_assets.MONTH_BOX,
+        "day": gen_assets.DAY_BOX,
+        "battery_icon": (gen_assets.METRIC_ROWS[0][0], gen_assets.METRIC_ROWS[0][1],
+                         gen_assets.METRIC_ICON_SIZE, gen_assets.METRIC_ICON_SIZE),
+        "steps_icon": (gen_assets.METRIC_ROWS[1][0], gen_assets.METRIC_ROWS[1][1],
+                       gen_assets.METRIC_ICON_SIZE, gen_assets.METRIC_ICON_SIZE),
+        "heart_icon": (gen_assets.METRIC_ROWS[2][0], gen_assets.METRIC_ROWS[2][1],
+                       gen_assets.METRIC_ICON_SIZE, gen_assets.METRIC_ICON_SIZE),
+    }
+    for name, box in expected.items():
+        actual = parts.get(name)
+        if actual is None:
+            problems.append(f"watchface.xml: no {name} part, so the preview cannot match it")
+        elif actual != box:
+            problems.append(
+                f"watchface.xml: {name} is at {actual}, but tools/gen_assets.py draws the "
+                f"preview from {box}"
+            )
+
+    # The clock lines are TimeText children, which carry no name: compare them by order.
+    clock_boxes = [
+        tuple(int(t.get(attribute, 0)) for attribute in ("x", "y", "width", "height"))
+        for t in tree.getroot().iter("TimeText")
+    ]
+    for label, box in (("hour", gen_assets.HOUR_BOX), ("minute", gen_assets.MINUTE_BOX)):
+        if box not in clock_boxes:
+            problems.append(f"watchface.xml: no TimeText at the {label} box {box} the preview uses")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--schema", type=Path, help="Watch Face Format watchface.xsd to validate against")
@@ -171,6 +221,7 @@ def main() -> int:
         problems.extend(validate_schema(args.schema, watchface))
 
     check_canvas_assets(problems)
+    check_layout_matches_preview(problems, watchface)
 
     if problems:
         print("FAIL")
