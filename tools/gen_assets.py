@@ -1,242 +1,221 @@
 #!/usr/bin/env python3
-"""Generate every pixel-art asset for the Octocat watch face, plus the README preview.
-
-Everything is drawn at a native pixel grid and upscaled with NEAREST so no asset ever
-lands on the watch with a blurred edge.
+"""Generate every asset for the Octocat chalkboard watch face, plus the README preview.
 
     python3 tools/gen_assets.py
 
 Inputs
-    art/mascot-source.png                    the coding Octocat artwork
-    app/src/main/res/font/silkscreen_*.ttf   the pixel font (SIL OFL 1.1)
+    art/chalk-bg-source.png                  the chalkboard artwork (1254 x 1254)
+    app/src/main/res/font/*.ttf              the two fonts the watch face uses
 
 Outputs
-    app/src/main/res/drawable-nodpi/*.png    mascot, pixel icons, preview
-    docs/preview.png                          same preview, for the READMEs
+    app/src/main/res/drawable-nodpi/bg_chalk_octocat.png   full-screen 450 x 450 background
+    app/src/main/res/drawable-nodpi/*.png                   hand-drawn chalk metric icons
+    app/src/main/res/drawable-nodpi/preview.png             picker preview, 450 x 450
+    docs/preview.png                                        same preview, for the READMEs
 
-Requires Pillow and OpenCV (cv2).
+The preview is drawn from the layout constants below, which hold the same numbers as
+app/src/main/res/raw/watchface.xml, so the picture in the READMEs is what the watch shows.
+
+Requires Pillow and numpy.
 """
+
+from __future__ import annotations
 
 from pathlib import Path
 
-import cv2
+import zlib
+
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "app/src/main/res"
 DRAWABLE = RES / "drawable-nodpi"
 DOCS = ROOT / "docs"
+FONT_DIR = RES / "font"
 
-# --- palette (GitHub dark) -------------------------------------------------
-BG = (13, 17, 23, 255)        # #0D1117 canvas
-PANEL = (4, 7, 13, 255)       # #04070D card the mascot sits on
-BORDER = (48, 54, 61, 255)    # #30363D hairline
-PRIMARY = (240, 246, 252, 255)  # #F0F6FC
-MUTED = (139, 148, 158, 255)  # #8B949E
-GREEN = (63, 185, 80, 255)    # #3FB950
-AMBER = (210, 153, 34, 255)   # #D29922
-RED = (248, 81, 73, 255)      # #F85149
-BLUE = (88, 166, 255, 255)    # #58A6FF
+CANVAS = 450
 
-# --- layout shared with watchface.xml (450 x 450 virtual canvas) -----------
-DATE_CENTER = (225, 56)
-CLOCK_CENTER = (225, 117)
-SECONDS_CENTER = (376, 156)
-PANEL_RECT = (54, 184, 250, 360)                 # mascot card, left/top/right/bottom
-MASCOT_BOX = (68, 188, 168)                      # x, y, side (square, drawn as-is)
-ROWS = [  # (icon x, icon y, value left x, value)
-    (264, 198, 304, "88%"),
-    (264, 262, 304, "12345"),
-    (264, 326, 304, "72"),
+# --- palette ---------------------------------------------------------------
+# The artwork is pure black with white chalk; nothing else is added, so the OLED can
+# switch off the background pixels completely. The dim grey used in always-on display
+# (#9A9A9A) lives in watchface.xml, next to the AMBIENT twins it belongs to.
+CHALK = (255, 255, 255, 255)
+
+# --- layout, mirrored in app/src/main/res/raw/watchface.xml -----------------
+# Every box below was measured on the artwork at 450 x 450:
+#   top chalk box      x  58..161  y  54..145
+#   middle chalk box   x  26.. 87  y 156..215
+#   dashed chalk box   x  17..103  y 228..302
+#   Octocat            x 275..432  y 225..406
+DAY_OF_WEEK_BOX = (58, 54, 103, 91)     # x, y, w, h of the top box
+MONTH_BOX = (26, 156, 61, 59)           # x, y, w, h of the middle box
+DAY_BOX = (17, 228, 86, 74)             # x, y, w, h of the dashed box
+
+HOUR_BOX = (185, 54, 160, 100)          # giant HH, centred on the open black area
+MINUTE_BOX = (185, 130, 160, 100)       # giant mm, stacked below it
+
+# Three metric rows in the open area between the dashed box and the Octocat.
+METRIC_ICON_SIZE = 22
+METRIC_ROWS = [                          # (icon x, icon y, value x, value centre y)
+    (126, 236, 158, 247),
+    (126, 274, 158, 285),
+    (126, 312, 158, 323),
 ]
 
-
-def load_font(weight: str, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(str(RES / f"font/silkscreen_{weight}.ttf"), size)
-
-
-# --- mascot ---------------------------------------------------------------
-# The source is 1254 px square but was drawn on a coarse grid: one art pixel is ~7.9 px
-# wide there, so sampling one value per art pixel recovers exactly what the artist drew.
-ART_PIXEL = 7.87
-# The backdrop is #010306-ish and the cat's body is only slightly brighter, so the flood
-# tolerance has to sit between the two: 9 clears the backdrop but still stops at the body,
-# the tentacles and the laptop's near-black screen.
-BG_TOLERANCE = 9
-MASCOT_SCALE = 2
+SIZES = {
+    "day_of_week": 42,
+    "month": 30,
+    "day": 48,
+    "clock": 86,
+    "metric": 23,
+}
 
 
-def build_mascot() -> Image.Image:
-    """Cut the flat dark background out, snap to the artwork's own pixel grid, upscale x2."""
-    bgr = cv2.imread(str(ROOT / "art/mascot-source.png"), cv2.IMREAD_COLOR)
-    h, w = bgr.shape[:2]
-
-    # The artwork sits on a near-black backdrop that touches the border; flood it away from
-    # every edge so the mascot keeps a clean transparent silhouette instead of a hard square.
-    mask = np.zeros((h + 2, w + 2), np.uint8)
-    seeds = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1),
-             (w // 2, 0), (0, h // 2), (w - 1, h // 2), (w // 2, h - 1)]
-    tol = (BG_TOLERANCE,) * 3
-    for seed in seeds:
-        cv2.floodFill(bgr, mask, seed, 0, tol, tol, 4 | (255 << 8) | cv2.FLOODFILL_MASK_ONLY)
-    rgba = cv2.cvtColor(bgr, cv2.COLOR_BGR2BGRA)
-    rgba[mask[1:-1, 1:-1] > 0, 3] = 0
-
-    ys, xs = np.nonzero(rgba[:, :, 3] > 0)
-    core = rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-
-    # One sample per art pixel. INTER_AREA averages the block instead of point-sampling it,
-    # which keeps the original colours without picking up the artwork's soft edges.
-    native = round(core.shape[1] / ART_PIXEL)
-    small = cv2.resize(core, (native, native), interpolation=cv2.INTER_AREA)
-    small[:, :, 3] = np.where(small[:, :, 3] >= 128, 255, 0).astype(np.uint8)
-
-    # The cat's body is a very dark grey on purpose; lift only those pixels so it still reads
-    # as a silhouette against the dark panel on an OLED watch.
-    px = small.astype(int)
-    peak = px[:, :, :3].max(axis=2, keepdims=True)
-    lift = np.where(peak < 58, 22, np.where(peak < 90, 8, 0))
-    core = np.concatenate(
-        [np.clip(px[:, :, :3] + lift, 0, 255), px[:, :, 3:]], axis=2
-    ).astype(np.uint8)
-
-    art = Image.fromarray(core, "RGBA")
-    return art.resize((art.width * MASCOT_SCALE, art.height * MASCOT_SCALE), Image.NEAREST)
+def load_font(name: str, size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(str(FONT_DIR / f"{name}.ttf"), size)
 
 
-def scaled(image: Image.Image, size: tuple[int, int]) -> Image.Image:
-    """Resample an RGBA image with area averaging (PIL's premultiplied filters can blow up)."""
-    out = cv2.resize(np.array(image), size, interpolation=cv2.INTER_AREA)
-    return Image.fromarray(out, "RGBA")
+# --- background ------------------------------------------------------------
+def build_background() -> Image.Image:
+    """Downscale the chalkboard art to the watch canvas without letting the black drift.
+
+    The art is white chalk on pure #000000. A plain LANCZOS resize turns the thin 1 px
+    strokes into grey mush and leaves #010101 dust in the field, so the result is lifted
+    with a gamma curve (keeps the strokes crisp) and anything below 6 is snapped back to
+    true black, which is what the OLED actually needs.
+    """
+    src = Image.open(ROOT / "art/chalk-bg-source.png").convert("RGB")
+    if src.size != (CANVAS, CANVAS):
+        src = src.resize((CANVAS, CANVAS), Image.LANCZOS)
+
+    pixels = np.array(src).astype(np.float32)
+    pixels = np.where(pixels < 6, 0.0, pixels)
+    pixels = np.clip((pixels / 255.0) ** 0.85 * 255.0, 0, 255)
+    return Image.fromarray(pixels.astype(np.uint8), "RGB").convert("RGBA")
 
 
-# --- pixel icons ----------------------------------------------------------
-def render_glyph(rows: list[str], colors: dict[str, tuple], scale: int = 2) -> Image.Image:
-    width = max(len(r) for r in rows)
-    canvas = np.zeros((16, width, 4), np.uint8)
-    for y, row in enumerate(rows):
-        for x, ch in enumerate(row):
-            if ch in colors:
-                canvas[y, x] = colors[ch]
-    img = Image.fromarray(canvas, "RGBA")
-    return img.resize((width * scale, 16 * scale), Image.NEAREST)
+# --- chalk icons -----------------------------------------------------------
+SUPERSAMPLE = 6
 
 
-BATTERY_ROWS = [
-    "................",
-    "................",
-    "................",
-    ".BBBBBBBBBBB....",
-    ".BFFFFFFFFFB....",
-    ".BFFFFFFFFFB....",
-    ".BFFFFFFFFFBTT..",
-    ".BFFFFFFFFFBTT..",
-    ".BFFFFFFFFFBTT..",
-    ".BFFFFFFFFFB....",
-    ".BFFFFFFFFFB....",
-    ".BBBBBBBBBBB....",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-
-FOOT = [
-    ".#.#.#.",
-    ".......",
-    ".#####.",
-    "#######",
-    "#######",
-    "#######",
-    ".#####.",
-    "..###..",
-    "..###..",
-]
+def _chalk_stroke(draw: ImageDraw.ImageDraw, points, width: float, colour=255, wobble: float = 0.5):
+    """Draw a hand-drawn stroke: a jittered polyline with round caps and a light second pass."""
+    # Seed from the path itself, so re-running the script gives the same chalk every time.
+    seed = zlib.crc32(repr([(round(x, 2), round(y, 2)) for x, y in points]).encode())
+    rng = np.random.default_rng(seed)
+    jittered = [
+        (x + rng.normal(0, wobble), y + rng.normal(0, wobble))
+        for x, y in points
+    ]
+    draw.line(jittered, fill=colour, width=int(round(width)), joint="curve")
+    radius = width / 2
+    for x, y in jittered:
+        draw.ellipse([x - radius, y - radius, x + radius, y + radius], fill=colour)
+    # A fainter offset pass: chalk skips over the board instead of leaving one clean line.
+    ghost = [(x + rng.normal(0, wobble * 1.6), y + rng.normal(0, wobble * 1.6)) for x, y in jittered]
+    draw.line(ghost, fill=int(colour * 0.45), width=max(1, int(round(width * 0.7))), joint="curve")
 
 
-def _footprint_pair() -> list[str]:
-    """Two footprints walking down to the right, each 7x9 inside the 16x16 grid."""
-    grid = [["."] * 16 for _ in range(16)]
-    for origin_x, origin_y in ((0, 0), (9, 7)):
-        for y, row in enumerate(FOOT):
-            for x, ch in enumerate(row):
-                if ch == "#":
-                    grid[origin_y + y][origin_x + x] = "#"
-    return ["".join(row) for row in grid]
+def _rounded_path(x0, y0, x1, y1, radius, steps=6):
+    """Points around a rounded rectangle, so the stroke wobble follows the outline."""
+    points = []
+    corners = [
+        (x1 - radius, y0 + radius, -90, 0),
+        (x1 - radius, y1 - radius, 0, 90),
+        (x0 + radius, y1 - radius, 90, 180),
+        (x0 + radius, y0 + radius, 180, 270),
+    ]
+    for cx, cy, start, end in corners:
+        for i in range(steps + 1):
+            angle = np.radians(start + (end - start) * i / steps)
+            points.append((cx + radius * np.cos(angle), cy + radius * np.sin(angle)))
+    points.append(points[0])
+    return points
 
 
-STEPS_ROWS = _footprint_pair()
-
-HEART_ROWS = [
-    "................",
-    "................",
-    "...##.....##....",
-    "..####...####...",
-    ".############...",
-    ".############...",
-    "..##########....",
-    "...########.....",
-    "....######......",
-    ".....####.......",
-    "......##........",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
+def _chalkify(mask: Image.Image) -> Image.Image:
+    """Turn a hard white shape into chalk: a little grain in the alpha, a soft edge, nothing else."""
+    grain = np.random.default_rng(7).normal(1.0, 0.10, mask.size).clip(0.72, 1.0)
+    alpha = np.array(mask).astype(np.float32) * grain
+    soft = Image.fromarray(np.clip(alpha, 0, 255).astype(np.uint8), "L").filter(
+        ImageFilter.GaussianBlur(0.4)
+    )
+    out = Image.new("RGBA", mask.size, CHALK[:3] + (0,))
+    out.putalpha(soft)
+    return out
 
 
-def build_icons() -> dict[str, Image.Image]:
-    icons = {}
-    for name, fill in (
-        ("battery_full", GREEN),
-        ("battery_mid", AMBER),
-        ("battery_low", RED),
+def build_icon(kind: str, size: int = METRIC_ICON_SIZE) -> Image.Image:
+    """A 22 px chalk icon: battery, walking figure or heart, drawn in a 22 x 22 box."""
+    side = size * SUPERSAMPLE
+    mask = Image.new("L", (side, side), 0)
+    d = ImageDraw.Draw(mask)
+    u = side / 22.0          # one design unit
+    stroke = 2.2 * u
+
+    if kind == "battery":
+        # Body, terminal nub, and a chalk bar showing the level.
+        _chalk_stroke(d, _rounded_path(2.0 * u, 6.0 * u, 16.6 * u, 16.0 * u, 2.4 * u, 5), stroke)
+        _chalk_stroke(d, [(16.8 * u, 9.4 * u), (19.0 * u, 9.4 * u),
+                          (19.0 * u, 12.6 * u), (16.8 * u, 12.6 * u)], stroke * 0.9)
+        d.polygon([(4.6 * u, 8.8 * u), (10.4 * u, 8.8 * u), (10.4 * u, 13.2 * u), (4.6 * u, 13.2 * u)],
+                  fill=255)
+    elif kind == "steps":
+        # A chalk stick figure mid-stride: the one step icon that still reads at 22 px.
+        d.ellipse([9.5 * u, 2.6 * u, 12.5 * u, 5.6 * u], fill=255)
+        _chalk_stroke(d, [(11.0 * u, 6.1 * u), (11.0 * u, 12.3 * u)], stroke)
+        _chalk_stroke(d, [(10.9 * u, 8.1 * u), (6.7 * u, 10.9 * u)], stroke * 0.95)
+        _chalk_stroke(d, [(11.0 * u, 8.3 * u), (15.2 * u, 6.0 * u)], stroke * 0.95)
+        _chalk_stroke(d, [(11.0 * u, 12.1 * u), (7.1 * u, 18.9 * u)], stroke)
+        _chalk_stroke(d, [(11.0 * u, 12.1 * u), (15.0 * u, 17.4 * u), (15.1 * u, 19.3 * u)], stroke)
+    elif kind == "heart":
+        # Two lobes and a point, drawn as one continuous chalk line.
+        path = [(x * u, y * u) for x, y in [
+            (11.0, 19.0), (3.9, 11.4), (2.4, 7.9), (3.7, 4.6), (6.7, 3.4), (9.4, 4.7),
+            (11.0, 7.3), (12.6, 4.7), (15.3, 3.4), (18.3, 4.6), (19.6, 7.9), (18.1, 11.4),
+            (11.0, 19.0),
+        ]]
+        _chalk_stroke(d, path, stroke)
+    else:
+        raise ValueError(kind)
+
+    return _chalkify(mask.resize((size, size), Image.LANCZOS))
+
+
+# --- preview ---------------------------------------------------------------
+def _centre(box, draw, text, fnt, fill=CHALK):
+    x, y, w, h = box
+    draw.text((x + w / 2, y + h / 2), text, font=fnt, fill=fill, anchor="mm")
+
+
+def build_preview(background: Image.Image, icons: dict[str, Image.Image]) -> Image.Image:
+    canvas = background.copy()
+    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+
+    _centre(DAY_OF_WEEK_BOX, draw, "THU", load_font("patrick_hand", SIZES["day_of_week"]))
+    _centre(MONTH_BOX, draw, "DEC", load_font("patrick_hand", SIZES["month"]))
+    _centre(DAY_BOX, draw, "17", load_font("mplus_rounded_bold", SIZES["day"]))
+
+    clock = load_font("mplus_rounded_bold", SIZES["clock"])
+    _centre(HOUR_BOX, draw, "12", clock)
+    _centre(MINUTE_BOX, draw, "34", clock)
+
+    values = ("88%", "12345", "72")
+    for (icon_x, icon_y, value_x, value_y), (kind, value) in zip(
+        METRIC_ROWS, zip(("battery", "steps", "heart"), values)
     ):
-        icons[name] = render_glyph(BATTERY_ROWS, {"B": MUTED, "F": fill, "T": MUTED})
-    # Rebuilt as a symmetric heart: Silkscreen-adjacent pixel look, 14 px wide.
-    heart = [list(r) for r in HEART_ROWS]
-    for y, half in enumerate([0, 0, 2, 3, 6, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0, 0]):
-        for x in range(7 - half, 7 + half):
-            heart[y][x] = "#"
-    icons["heart"] = render_glyph(["".join(r) for r in heart], {"#": RED})
-    icons["steps"] = render_glyph(STEPS_ROWS, {"#": BLUE})
-    return icons
+        layer.alpha_composite(icons[kind], (icon_x, icon_y))
+        draw.text((value_x, value_y), value, font=load_font("mplus_rounded_bold", SIZES["metric"]),
+                  fill=CHALK, anchor="lm")
 
+    canvas = Image.alpha_composite(canvas, layer)
 
-# --- preview --------------------------------------------------------------
-def build_preview(mascot: Image.Image, icons: dict[str, Image.Image]) -> Image.Image:
-    canvas = Image.new("RGBA", (450, 450), BG)
-    draw = ImageDraw.Draw(canvas)
-
-    draw.text(DATE_CENTER, "THU DEC 17", font=load_font("regular", 26),
-              fill=MUTED, anchor="mm")
-    draw.text(CLOCK_CENTER, "12:34", font=load_font("bold", 64),
-              fill=PRIMARY, anchor="mm")
-    draw.text(SECONDS_CENTER, "00", font=load_font("regular", 22),
-              fill=GREEN, anchor="mm")
-
-    x0, y0, x1, y1 = PANEL_RECT
-    draw.rectangle((x0, y0, x1 - 1, y1 - 1), fill=PANEL, outline=BORDER, width=3)
-
-    # The system scales the drawable to MASCOT_BOX, so shrink it here the same way.
-    side = MASCOT_BOX[2]
-    canvas.alpha_composite(scaled(mascot, (side, side)), (MASCOT_BOX[0], MASCOT_BOX[1]))
-
-    for (icon_x, icon_y, text_x, value), icon in zip(
-        ROWS, (icons["battery_full"], icons["steps"], icons["heart"])
-    ):
-        canvas.alpha_composite(icon, (icon_x, icon_y))
-        draw.text((text_x, icon_y + 16), value, font=load_font("bold", 20),
-                  fill=PRIMARY, anchor="lm")
-
-    # Round the corners off the way the watch renders it, and hint the case edge.
-    mask = Image.new("L", (450, 450), 0)
-    ImageDraw.Draw(mask).ellipse([0, 0, 449, 449], fill=255)
+    # Round the corners off the way the watch renders a circular face.
+    mask = Image.new("L", (CANVAS, CANVAS), 0)
+    ImageDraw.Draw(mask).ellipse([0, 0, CANVAS - 1, CANVAS - 1], fill=255)
     canvas.putalpha(mask)
-    ImageDraw.Draw(canvas).ellipse([1, 1, 448, 448], outline=(48, 54, 61, 120), width=2)
     return canvas
 
 
@@ -244,20 +223,20 @@ def main() -> None:
     DRAWABLE.mkdir(parents=True, exist_ok=True)
     DOCS.mkdir(parents=True, exist_ok=True)
 
-    mascot = build_mascot()
-    mascot.save(DRAWABLE / "mascot_octocat_coding.png")
+    background = build_background()
+    background.convert("RGB").save(DRAWABLE / "bg_chalk_octocat.png")
 
-    icons = build_icons()
-    for name, icon in icons.items():
-        icon.save(DRAWABLE / f"{name}.png")
+    icons = {kind: build_icon(kind) for kind in ("battery", "steps", "heart")}
+    for kind, icon in icons.items():
+        icon.save(DRAWABLE / f"icon_{kind}.png")
 
-    preview = build_preview(mascot, icons)
+    preview = build_preview(background, icons)
     preview.save(DRAWABLE / "preview.png")
     preview.save(DOCS / "preview.png")
 
-    print(f"mascot        {mascot.size}")
-    for name, icon in icons.items():
-        print(f"{name:13s} {icon.size}")
+    print(f"background    {background.size}")
+    for kind, icon in icons.items():
+        print(f"icon_{kind:<9} {icon.size}")
     print(f"preview       {preview.size}")
 
 

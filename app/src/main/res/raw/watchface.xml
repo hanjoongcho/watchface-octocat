@@ -1,112 +1,159 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Octocat pixel watch face — Watch Face Format (WFF) version 2, Wear OS 5+ (Galaxy Watch 7).
+  Octocat Chalkboard — Watch Face Format (WFF) version 2, Wear OS 5+ (Galaxy Watch 7).
 
-  Coordinate space is a 450 x 450 virtual canvas; the system scales it to the device display.
-  Everything visible here is drawn in a pixel-art idiom: blocky icons upscaled with NEAREST,
-  the Silkscreen pixel font, and hard-edged panels.
+  The canvas is a 450 x 450 virtual space; the system scales it to the device display.
+  The whole picture is one hand-drawn chalk artwork (drawable-nodpi/bg_chalk_octocat.png,
+  pure #000000 with white chalk), and every number on top is positioned into a free area of
+  that drawing. Those boxes were measured on the artwork, so nothing sits on a chalk line:
 
-  Composition: date and clock on top, the coding Octocat in its card on the lower left, and
-  battery / steps / heart rate stacked in three rows on the lower right.
+      top chalk box       x  58 .. 161    y  54 .. 145      -> day of week
+      middle chalk box    x  26 ..  87    y 156 .. 215      -> month
+      dashed chalk box    x  17 .. 103    y 228 .. 302      -> day
+      open black area     x 185 .. 345    y  54 .. 230      -> the two clock lines
+      Octocat             x 275 .. 432    y 225 .. 406      -> left alone
+      metric column       x 126 .. 243    y 236 .. 334      -> battery, steps, heart rate
 
-  Element order in a scene is back to front: panel, mascot, then text and icons on top.
+  Typography: the clock and every number are M PLUS Rounded 1c Bold (rounded, wide, reads at
+  arm's length); the two letter labels are Patrick Hand (chalk handwriting). Both are OFL.
+
+  Element order in a scene is back to front: chalkboard, date, clock, then the metric column.
+  Each bright element has an AMBIENT twin at alpha 0, which the system swaps in for always-on
+  display: the chalkboard and the metrics leave, the clock and the date stay in a dim grey.
 -->
 <WatchFace width="450" height="450" clipShape="CIRCLE">
 
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="12:34:00" />
 
-  <Scene backgroundColor="#ff0d1117">
+  <Scene backgroundColor="#ff000000">
 
-    <!-- Date: THU DEC 17 -->
-    <PartText x="0" y="40" width="450" height="32" name="date">
+    <!-- The chalkboard itself. Hidden in ambient so AOD stays black and burn-in free. -->
+    <PartImage x="0" y="0" width="450" height="450" name="chalkboard">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Image resource="bg_chalk_octocat" />
+    </PartImage>
+
+    <!-- Day of week, chalk-written into the top box: THU -->
+    <PartText x="58" y="54" width="103" height="91" name="day_of_week">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="CENTER">
-        <Font family="silkscreen_regular" size="26" color="#ff8b949e">
-          <!-- Upper keeps the date in caps whatever locale casing the device reports -->
+        <Font family="patrick_hand" size="42" color="#ffffffff">
+          <!-- Upper keeps the weekday in caps whatever casing the locale reports -->
           <Upper>
-            <Template><![CDATA[%s %s %s]]>
+            <Template><![CDATA[%s]]>
               <Parameter expression="[DAY_OF_WEEK_S]" />
-              <Parameter expression="[MONTH_S]" />
-              <Parameter expression="[DAY]" />
             </Template>
           </Upper>
         </Font>
       </Text>
     </PartText>
 
-    <!-- Clock. Interactive layer -->
-    <DigitalClock x="0" y="70" width="450" height="95">
-      <TimeText x="0" y="0" width="450" height="95"
-                format="hh:mm" hourFormat="24" align="CENTER" alpha="255">
-        <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Font family="silkscreen_bold" size="64" color="#fff0f6fc" />
-      </TimeText>
+    <PartText x="58" y="54" width="103" height="91" name="day_of_week_ambient" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="255" />
+      <Text align="CENTER">
+        <Font family="patrick_hand" size="42" color="#ff9a9a9a">
+          <Upper>
+            <Template><![CDATA[%s]]>
+              <Parameter expression="[DAY_OF_WEEK_S]" />
+            </Template>
+          </Upper>
+        </Font>
+      </Text>
+    </PartText>
 
-      <!-- Clock. Ambient layer: dimmed, same position, no second-by-second re-render -->
-      <TimeText x="0" y="0" width="450" height="95"
-                format="hh:mm" hourFormat="24" align="CENTER" alpha="0">
-        <Variant mode="AMBIENT" target="alpha" value="255" />
-        <Font family="silkscreen_bold" size="64" color="#ffb0b8c4" />
-      </TimeText>
-    </DigitalClock>
-
-    <!-- Seconds, tucked to the right of the clock -->
-    <PartText x="352" y="140" width="48" height="32" name="seconds" alpha="255">
+    <!-- Month, chalk-written into the middle box: DEC -->
+    <PartText x="26" y="156" width="61" height="59" name="month">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="CENTER">
-        <Font family="silkscreen_regular" size="22" color="#ff3fb950">
+        <Font family="patrick_hand" size="30" color="#ffffffff">
+          <Upper>
+            <Template><![CDATA[%s]]>
+              <Parameter expression="[MONTH_S]" />
+            </Template>
+          </Upper>
+        </Font>
+      </Text>
+    </PartText>
+
+    <PartText x="26" y="156" width="61" height="59" name="month_ambient" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="255" />
+      <Text align="CENTER">
+        <Font family="patrick_hand" size="30" color="#ff9a9a9a">
+          <Upper>
+            <Template><![CDATA[%s]]>
+              <Parameter expression="[MONTH_S]" />
+            </Template>
+          </Upper>
+        </Font>
+      </Text>
+    </PartText>
+
+    <!-- Day number, inside the dashed box: 17 -->
+    <PartText x="17" y="228" width="86" height="74" name="day">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Text align="CENTER">
+        <Font family="mplus_rounded_bold" size="48" color="#ffffffff">
           <Template><![CDATA[%s]]>
-            <Parameter expression="[SECOND_Z]" />
+            <Parameter expression="[DAY]" />
           </Template>
         </Font>
       </Text>
     </PartText>
 
-    <!-- Mascot card, lower left. Corners stay inside the r = 225 circle. -->
-    <PartDraw x="54" y="184" width="196" height="176" name="mascot_panel" alpha="255">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Rectangle x="0" y="0" width="196" height="176">
-        <Fill color="#ff04070d" />
-        <Stroke color="#ff30363d" thickness="3" />
-      </Rectangle>
-    </PartDraw>
+    <PartText x="17" y="228" width="86" height="74" name="day_ambient" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="255" />
+      <Text align="CENTER">
+        <Font family="mplus_rounded_bold" size="48" color="#ff9a9a9a">
+          <Template><![CDATA[%s]]>
+            <Parameter expression="[DAY]" />
+          </Template>
+        </Font>
+      </Text>
+    </PartText>
 
-    <!-- Coding Octocat at his laptop -->
-    <PartImage x="68" y="188" width="168" height="168" name="mascot" alpha="255">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Image resource="mascot_octocat_coding" />
-    </PartImage>
+    <!--
+      Clock: the hour stacked over the minute, one DigitalClock so the system treats both as
+      the interactive clock. format="hh" with hourFormat="24" is the zero-padded 24-hour hour,
+      i.e. [HOUR_0_23_Z]; the WFF v2 schema only accepts lowercase hh/mm in this attribute.
+    -->
+    <DigitalClock x="0" y="0" width="450" height="450">
+      <TimeText x="185" y="54" width="160" height="100" format="hh" hourFormat="24"
+                align="CENTER" alpha="255">
+        <Variant mode="AMBIENT" target="alpha" value="0" />
+        <Font family="mplus_rounded_bold" size="86" color="#ffffffff" />
+      </TimeText>
 
-    <!-- Right column: battery, steps and heart rate, one row each -->
+      <TimeText x="185" y="54" width="160" height="100" format="hh" hourFormat="24"
+                align="CENTER" alpha="0">
+        <Variant mode="AMBIENT" target="alpha" value="255" />
+        <Font family="mplus_rounded_bold" size="86" color="#ff9a9a9a" />
+      </TimeText>
+
+      <TimeText x="185" y="130" width="160" height="100" format="mm" hourFormat="24"
+                align="CENTER" alpha="255">
+        <Variant mode="AMBIENT" target="alpha" value="0" />
+        <Font family="mplus_rounded_bold" size="86" color="#ffffffff" />
+      </TimeText>
+
+      <TimeText x="185" y="130" width="160" height="100" format="mm" hourFormat="24"
+                align="CENTER" alpha="0">
+        <Variant mode="AMBIENT" target="alpha" value="255" />
+        <Font family="mplus_rounded_bold" size="86" color="#ff9a9a9a" />
+      </TimeText>
+    </DigitalClock>
+
+    <!-- Metric column: battery, steps and heart rate beside their chalk icons -->
     <Group x="0" y="0" width="450" height="450" name="metrics" alpha="255">
       <Variant mode="AMBIENT" target="alpha" value="0" />
 
-      <!-- Battery icon warns by colour: green / amber / red -->
-      <Condition>
-        <Expressions>
-          <Expression name="battery_low"><![CDATA[[BATTERY_PERCENT] < 15]]></Expression>
-          <Expression name="battery_mid"><![CDATA[[BATTERY_PERCENT] < 50]]></Expression>
-        </Expressions>
-        <Compare expression="battery_low">
-          <PartImage x="264" y="198" width="32" height="32" name="battery_icon_low">
-            <Image resource="battery_low" />
-          </PartImage>
-        </Compare>
-        <Compare expression="battery_mid">
-          <PartImage x="264" y="198" width="32" height="32" name="battery_icon_mid">
-            <Image resource="battery_mid" />
-          </PartImage>
-        </Compare>
-        <Default>
-          <PartImage x="264" y="198" width="32" height="32" name="battery_icon_full">
-            <Image resource="battery_full" />
-          </PartImage>
-        </Default>
-      </Condition>
+      <PartImage x="126" y="236" width="22" height="22" name="battery_icon">
+        <Image resource="icon_battery" />
+      </PartImage>
 
-      <PartText x="304" y="198" width="88" height="32" name="battery_value">
+      <PartText x="158" y="233" width="120" height="28" name="battery_value">
         <Text align="START">
-          <Font family="silkscreen_bold" size="20" color="#fff0f6fc">
+          <Font family="mplus_rounded_bold" size="23" color="#ffffffff">
             <Template><![CDATA[%d%%]]>
               <Parameter expression="[BATTERY_PERCENT]" />
             </Template>
@@ -114,13 +161,13 @@
         </Text>
       </PartText>
 
-      <PartImage x="264" y="262" width="32" height="32" name="steps_icon">
-        <Image resource="steps" />
+      <PartImage x="126" y="274" width="22" height="22" name="steps_icon">
+        <Image resource="icon_steps" />
       </PartImage>
 
-      <PartText x="304" y="262" width="104" height="32" name="steps_value">
+      <PartText x="158" y="271" width="120" height="28" name="steps_value">
         <Text align="START">
-          <Font family="silkscreen_bold" size="20" color="#fff0f6fc">
+          <Font family="mplus_rounded_bold" size="23" color="#ffffffff">
             <Template><![CDATA[%d]]>
               <Parameter expression="[STEP_COUNT]" />
             </Template>
@@ -128,13 +175,13 @@
         </Text>
       </PartText>
 
-      <PartImage x="264" y="326" width="32" height="32" name="heart_icon">
-        <Image resource="heart" />
+      <PartImage x="126" y="312" width="22" height="22" name="heart_icon">
+        <Image resource="icon_heart" />
       </PartImage>
 
-      <PartText x="304" y="326" width="64" height="32" name="heart_value">
+      <PartText x="158" y="309" width="120" height="28" name="heart_value">
         <Text align="START">
-          <Font family="silkscreen_bold" size="20" color="#fff0f6fc">
+          <Font family="mplus_rounded_bold" size="23" color="#ffffffff">
             <Template><![CDATA[%s]]>
               <Parameter expression="round([HEART_RATE]) &gt; 0 ? round([HEART_RATE]) : &quot;--&quot;" />
             </Template>

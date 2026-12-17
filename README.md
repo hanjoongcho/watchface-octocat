@@ -1,22 +1,26 @@
-<img src="docs/preview.png" width="320" alt="Octocat Pixel watch face">
+<img src="docs/preview.png" width="320" alt="Octocat Chalkboard watch face">
 
-# 👾 Octocat Pixel
+# 🖍️ Octocat Chalkboard
 
-A pixel-art watch face for the **Galaxy Watch 7** — no code, no battery drain, just 450 × 450 of
-deliberately blocky love. Built with the **Watch Face Format (WFF) v2**, so the watch itself draws
-it: the APK contains XML, PNGs and a font, and not a single line of executable code.
+A chalkboard-doodle watch face for the **Galaxy Watch 7** — one hand-drawn picture, a clock you
+can read from across the room, and not a single line of code. Built with the **Watch Face Format
+(WFF) v2**, so the watch itself draws it: the APK holds XML, PNGs and two fonts, nothing executable.
+
+White chalk on pure `#000000`: the Octocat nurses a coffee at his laptop in the bottom-right
+corner, three wobbly boxes stack down the left edge for the date, and footprints, stars and a
+commit graph wander around the bezel. The black really is black — on an OLED the background pixels
+switch off completely.
 
 ## What's on your wrist
 
 | | |
 |---|---|
-| 🕛 **Clock** | 24-hour, Silkscreen pixel font. Seconds tick in green beside it |
-| 📅 **Date** | `THU DEC 17`, uppercase and unbothered |
-| 🐙 **Mascot** | The coding Octocat, typing at his laptop in a GitHub-dark card on the left |
-| 🔋 **Battery** | Top of the right-hand stack. Amber under 50 %, red under 15 % |
-| 👣 **Steps** | Middle of the stack, straight from the Wear OS sensors |
-| ❤️ **Heart rate** | Bottom of the stack, live bpm, `--` when the sensor hasn't caught up |
-| 🌙 **AOD** | Card, mascot, the three rows and seconds leave; a dim clock and the date stay |
+| 🕛 **Clock** | Two giant lines, hour over minute, zero-padded 24-hour in M PLUS Rounded 1c Bold at 86 px |
+| 📅 **Date** | Chalk-written into the artwork: `THU` in the top box, `DEC` in the middle box, and the day in the dashed box below |
+| 🔋 **Battery** | Top of the little column left of the Octocat, with a chalk battery icon |
+| 👣 **Steps** | Middle of the column, straight from the Wear OS sensors |
+| ❤️ **Heart rate** | Bottom of the column, live bpm, `--` until the sensor catches up |
+| 🌙 **AOD** | The chalkboard and the three metrics leave; a dim grey clock and the date stay on black |
 
 ## Requirements
 
@@ -39,7 +43,7 @@ it: the APK contains XML, PNGs and a font, and not a single line of executable c
    ```
 
 5. **On the watch**, long-press the current watch face → swipe to the end → **Add watch face**
-   → pick **Octocat Pixel**.
+   → pick **Octocat Chalkboard**.
 
 ## Build it yourself
 
@@ -48,52 +52,63 @@ it: the APK contains XML, PNGs and a font, and not a single line of executable c
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Signed releases are built by GitHub Actions when a `v*` tag is pushed. The workflow expects four
-repository secrets — `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` — and
-publishes the APK as a release asset.
+Signed releases are built by GitHub Actions when a `v*` tag is pushed, or on demand from the
+**Actions → Release APK → Run workflow** button. The workflow expects four repository secrets —
+`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` — and publishes the APK as both
+a workflow artifact and a release asset.
 
 ## How it's put together
 
 ```
-app/src/main/res/raw/watchface.xml        the whole watch face: scene, clock, mascot card, metrics
+app/src/main/res/raw/watchface.xml        the whole watch face: chalkboard, date, clock, metrics
 app/src/main/res/xml/watch_face_info.xml  picker metadata (preview image, multiple instances)
-app/src/main/res/drawable-nodpi/          mascot and 32 × 32 pixel icons, no density scaling
-app/src/main/res/font/                    Silkscreen regular + bold
-tools/gen_assets.py                       regenerates every PNG + docs/preview.png
-tools/check_watchface.py                  validates XML, resource refs and data source names
-art/mascot-source.png                     the mascot artwork the assets are cut from
+app/src/main/res/drawable-nodpi/          the 450 x 450 chalkboard, the three chalk icons, preview
+app/src/main/res/font/                    M PLUS Rounded 1c Bold + Patrick Hand, Latin subset
+tools/gen_assets.py                       regenerates the background, icons and both previews
+tools/check_watchface.py                  validates XML, resource refs, data sources, canvas size
+art/chalk-bg-source.png                   the chalk artwork everything is measured from
 ```
 
-The canvas is a **450 × 450** coordinate space; the system scales it to the watch. Coordinates that
-matter if you want to move things:
+The canvas is a **450 × 450** coordinate space and the system scales it to the watch. Every box
+below was measured on the artwork so that text sits dead-centre in a drawn box and never lands on
+a chalk line:
 
-| Element | x / y / w / h |
-|---|---|
-| Date | `0 / 40 / 450 / 32`, 26 px |
-| Clock | `0 / 70 / 450 / 95`, 64 px bold |
-| Seconds | `352 / 140 / 48 / 32`, 22 px |
-| Mascot card (left) | `54 / 184 / 196 / 176` (3 px `#30363D` stroke) |
-| Mascot image | `68 / 188 / 168 / 168` |
-| Battery row | icon 32 × 32 at `264 / 198`, value from `304` |
-| Steps row | icon 32 × 32 at `264 / 262`, value from `304` |
-| Heart rate row | icon 32 × 32 at `264 / 326`, value from `304` |
+| Element | Box in the artwork | What goes in |
+|---|---|---|
+| Day of week | `58 / 54 / 103 / 91` | `THU`, Patrick Hand 42 px |
+| Month | `26 / 156 / 61 / 59` | `DEC`, Patrick Hand 30 px |
+| Day | `17 / 228 / 86 / 74` | `17`, M PLUS Rounded 48 px |
+| Hour | `185 / 54 / 160 / 100` | `hh`, M PLUS Rounded 86 px, `hourFormat="24"` |
+| Minute | `185 / 130 / 160 / 100` | `mm`, M PLUS Rounded 86 px |
+| Battery row | icon `126 / 236`, value from `158` | `[BATTERY_PERCENT]%` |
+| Steps row | icon `126 / 274`, value from `158` | `[STEP_COUNT]` |
+| Heart rate row | icon `126 / 312`, value from `158` | `round([HEART_RATE])`, or `--` |
 
-Palette: `#0D1117` canvas · `#04070D` panel · `#30363D` hairline · `#F0F6FC` text ·
-`#8B949E` muted · `#3FB950` green · `#D29922` amber · `#F85149` red · `#58A6FF` blue.
+Left alone by design: the Octocat occupies `x 275..432, y 225..406`, so the clock stops at `y 230`
+and the metric column at `x 243`.
 
-Assets are generated at their native pixel grid and upscaled with **NEAREST**, so nothing on the
-watch is ever resampled into a blur:
+### Two things the format makes you do
+
+- **`hh`, not `HH`.** The WFF v2 schema accepts only `h`/`m`/`s` in `TimeText/@format`, so the
+  zero-padded 24-hour hour that `[HOUR_0_23_Z]` gives you is spelled `format="hh"` plus
+  `hourFormat="24"`.
+- **Ambient is a second copy.** `Variant` can only drive a handful of attributes, so each bright
+  element has an `AMBIENT` twin at `alpha="0"` that swaps in with `alpha="255"` and a dim `#9A9A9A`
+  in always-on display. The chalkboard and the metrics simply fade out: `Variant target="alpha"`.
 
 ```bash
-python3 tools/gen_assets.py                    # mascot, icons, preview
-python3 tools/check_watchface.py               # refs, fonts, data sources
-python3 tools/check_watchface.py --schema …    # plus the official WFF XSD, if you have it
+python3 tools/gen_assets.py                    # chalkboard, icons, preview
+python3 tools/check_watchface.py               # refs, fonts, data sources, canvas
+python3 tools/check_watchface.py --schema path/to/watchface.xsd   # plus the official WFF XSD
 ```
 
 ## Credits
 
-- **Font:** [Silkscreen](https://github.com/googlefonts/silkscreen) by Jason Kottke, SIL Open Font
-  License 1.1 — see [`docs/OFL-Silkscreen.txt`](docs/OFL-Silkscreen.txt).
+- **Fonts:** [M PLUS Rounded 1c Bold](https://github.com/coz-m/MPLUS_FONTS) and
+  [Patrick Hand](https://fonts.google.com/specimen/Patrick+Hand), both SIL Open Font License 1.1 —
+  see [`docs/OFL-MPLUSRounded1c.txt`](docs/OFL-MPLUSRounded1c.txt) and
+  [`docs/OFL-PatrickHand.txt`](docs/OFL-PatrickHand.txt). Both ship subset to Latin to keep the APK
+  small; a locale that asks for a non-Latin weekday falls back to the watch's own font.
 - **Octocat** is a GitHub trademark, and this is a fan-made, non-commercial watch face
   that is not affiliated with, endorsed by or supported by GitHub. Please don't sell it.
 - **Code and XML:** GPL-3.0, like the rest of this repository.

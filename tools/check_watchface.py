@@ -8,6 +8,8 @@ Checks:
   * every @drawable / @font / @string reference resolves to a file in res/
   * every Font family name resolves to a ttf in res/font/
   * every [DATA_SOURCE] used is one the Watch Face Format provides
+  * the chalkboard background and the preview are 450 x 450, and the background is still
+    mostly pure #000000 (the watch draws it on an OLED, so off-black dust shows up as haze)
   * optional: validate against the official Watch Face Format XSD when one is supplied
     (that schema is XSD 1.1, so the check uses the 'xmlschema' package when it is installed
     and falls back to lxml, which can only read XSD 1.0)
@@ -97,6 +99,37 @@ def validate_schema(schema_path: Path, document: Path) -> list[str]:
     return [f"watchface.xml line {error.line}: {error.message}" for error in schema.error_log]
 
 
+def check_canvas_assets(problems: list[str]) -> None:
+    """The artwork and the preview must be the 450 x 450 canvas, and the field must stay black."""
+    try:
+        from PIL import Image
+        import numpy as np
+    except ImportError:  # Pillow is only needed for this check
+        return
+
+    for relative in ("app/src/main/res/drawable-nodpi/bg_chalk_octocat.png",
+                     "app/src/main/res/drawable-nodpi/preview.png",
+                     "docs/preview.png"):
+        path = ROOT / relative
+        if not path.exists():
+            problems.append(f"{relative}: missing")
+            continue
+        with Image.open(path) as image:
+            if image.size != (450, 450):
+                problems.append(f"{relative}: {image.size[0]} x {image.size[1]}, not 450 x 450")
+
+    background = ROOT / "app/src/main/res/drawable-nodpi/bg_chalk_octocat.png"
+    if background.exists():
+        with Image.open(background) as image:
+            pixels = np.array(image.convert("RGB"))
+        black = float(((pixels == 0).all(axis=2)).mean())
+        if black < 0.75:
+            problems.append(
+                f"bg_chalk_octocat.png: only {black:.0%} of the canvas is pure #000000; "
+                "the chalk field should stay black on an OLED"
+            )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--schema", type=Path, help="Watch Face Format watchface.xsd to validate against")
@@ -136,6 +169,8 @@ def main() -> int:
 
     if args.schema:
         problems.extend(validate_schema(args.schema, watchface))
+
+    check_canvas_assets(problems)
 
     if problems:
         print("FAIL")
