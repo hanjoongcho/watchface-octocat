@@ -21,6 +21,8 @@ Checks:
     GitHub Dev artwork to 75, and the dim twins of the date and the clock come in
   * the boxes in watchface.xml still agree with the layout tools/gen_assets.py renders each style's
     preview from, so the picture in the READMEs keeps telling the truth
+  * nothing but the artwork starts above the GitHub Dev top row, so the removed header row stays
+    free for the battery and the weather
   * every text box is tall enough for one line of its own font (ascent + descent)
   * optional: validate against the official Watch Face Format v2 XSD. The schema is XSD 1.1, so
     the check uses the 'xmlschema' package when it is installed and falls back to lxml, which can
@@ -175,7 +177,7 @@ def check_templates(problems: list[str], path: Path, tree: ET.ElementTree) -> No
 # The icons, and the sizes tools/gen_assets.py draws them at: native resolution, so the renderer
 # never has to scale them.
 ICON_SIZES = {"icon_heart": 28, "icon_steps": 32,
-              "icon_github_mark": 24, "icon_weather": 32, "icon_bell": 16}
+              "icon_weather": 42, "icon_bell": 16}
 
 # The style switch both sides of the document have to agree on.
 STYLE_CONFIGURATION = "style"
@@ -186,10 +188,10 @@ METRIC_PARTS = ("battery_gauge", "battery", "heart_icon", "heart_rate", "steps_i
 
 # Parts of GitHub Dev that belong to the bright face only.
 DEV_BRIGHT_PARTS = (
-    "dev_header_icon", "dev_header", "dev_battery_gauge", "dev_battery", "dev_battery_label",
+    "dev_battery_gauge", "dev_battery", "dev_battery_label",
     "dev_weather_icon", "dev_weather_temp", "dev_weather_condition", "dev_weather_range",
     "dev_weather_icon_off", "dev_weather_none", "dev_weather_note",
-    "dev_date", "dev_rule", "dev_steps", "dev_steps_label", "dev_heart", "dev_heart_label",
+    "dev_date", "dev_rule", "dev_steps_icon", "dev_steps", "dev_heart_icon", "dev_heart",
     "dev_code_1", "dev_code_2", "dev_code_3", "dev_code_4", "dev_code_5",
     "dev_notify_pill", "dev_bell", "dev_alerts_count", "dev_alerts_label",
     "dev_terminal", "dev_terminal_text",
@@ -539,10 +541,23 @@ def check_dev_layout(problems: list[str], watchface: Path) -> None:
         return
 
     parts = _named_parts(dev)
+    # There is no header row any more. Only the artwork may start above the battery and the
+    # weather; a text or icon part up there means something crept back into the freed space.
+    for name, element in parts.items():
+        # PartDraw parts span the canvas and carry absolute shape coordinates, so their own box
+        # says nothing about where the ink is; the artwork is the canvas itself.
+        if name == "dev_bg" or element.tag == "PartDraw":
+            continue
+        top = _box(element)[1]
+        if top < gen_assets.DEV_TOP_ROW_Y:
+            problems.append(
+                f"watchface.xml: GitHub Dev {name} starts at y = {top}, above the top row "
+                f"(y = {gen_assets.DEV_TOP_ROW_Y}); the header was removed, so nothing but the "
+                "artwork belongs there"
+            )
+
     _compare_boxes(problems, parts, {
         "dev_bg": (0, 0, 450, 450),
-        "dev_header_icon": gen_assets.DEV_HEADER_ICON_BOX,
-        "dev_header": gen_assets.DEV_HEADER_BOX,
         "dev_battery_gauge": gen_assets.DEV_GAUGE_BOX,
         "dev_battery": gen_assets.DEV_BATTERY_BOX,
         "dev_battery_label": gen_assets.DEV_BATTERY_LABEL_BOX,
@@ -558,10 +573,10 @@ def check_dev_layout(problems: list[str], watchface: Path) -> None:
         "dev_rule": gen_assets.DEV_GAUGE_BOX,
         "dev_clock_colon": gen_assets.DEV_CLOCK_COLON_BOX,
         "dev_clock_colon_ambient": gen_assets.DEV_CLOCK_COLON_BOX,
+        "dev_steps_icon": gen_assets.DEV_STEPS_ICON_BOX,
         "dev_steps": gen_assets.DEV_STEPS_BOX,
-        "dev_steps_label": gen_assets.DEV_STEPS_LABEL_BOX,
+        "dev_heart_icon": gen_assets.DEV_HEART_ICON_BOX,
         "dev_heart": gen_assets.DEV_HEART_BOX,
-        "dev_heart_label": gen_assets.DEV_HEART_LABEL_BOX,
         "dev_notify_pill": gen_assets.DEV_GAUGE_BOX,
         "dev_bell": gen_assets.DEV_BELL_BOX,
         "dev_alerts_count": gen_assets.DEV_NOTIFY_COUNT_BOX,

@@ -212,14 +212,19 @@
         the year's contribution graph behind him, on a 450 x 450 canvas of #060B14. The read-out
         is laid over it in GitHub's green:
 
-            header      (150, 30)  Octocat head on a white disc + "GitHub | Wear OS", 15 px
-            battery     cell (170, 78) 34x24, live bar, "82%" 24 px + "BATTERY" 11 px
-            weather     (286, 64) icon, "21C" 28 px, condition 14 px, "24 / 16" 13 px
+            battery     cell (110, 56) 44x30, live bar, "82%" 28 px + "BATTERY" 12 px
+            weather     (258, 54) 42 px icon, "21C" 30 px, condition 15 px, "24 / 16" 13 px
             date        (62, 118)  "12.17 (THU)" 22 px in #5EEAD4, green rule under it
             clock       (62, 158)  "10" 58 px, green ":" , "09": 176 px wide in total
-            steps/heart (62, 252)  "4,662" and "72", 22 px, labels 12 px
+            steps/heart (26, 255) footprints + "4,662", coral heart + "72", 22 px, no labels
             code        (246, 158) five 11 px lines of Kotlin
             bottom      notification pill, "~ $ git commit" terminal, green bar at (176, 394)
+
+        There is no header row any more: the Octocat head on its white disc and the "GitHub |
+        Wear OS" line are gone, and the space they used (y 27-55) went to the two readings that were
+        cramped, so the battery gauge and the weather block now open the face at y = 52 and y = 54,
+        larger than they were and still inside the round bezel (anything outside r = 222 from the
+        centre at (225, 225) is cropped).
 
         The date and the clock are split three ways so the colon can be green on its own: the hour
         is right-aligned in its box, the colon centered in the next, the minute left-aligned in the
@@ -236,44 +241,32 @@
             <Image resource="bg_octocat_dev" />
           </PartImage>
 
-          <PartImage x="150" y="30" width="24" height="24" name="dev_header_icon">
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Image resource="icon_github_mark" />
-          </PartImage>
-
-          <PartText x="180" y="27" width="140" height="28" name="dev_header">
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Text align="START">
-              <Font family="mplus_rounded_bold" size="15" color="#ffffffff">GitHub | Wear OS</Font>
-            </Text>
-          </PartText>
-
           <!--
-            Battery: the same live gauge as the dark style, moved up beside the header. The bar
-            width is the charge, clamped twice, so the cell never draws outside itself.
+            Battery: the same live gauge as the dark style, now the size of the freed header row.
+            The bar width is the charge, clamped twice, so the cell never draws outside itself.
           -->
           <PartDraw x="0" y="0" width="450" height="450" name="dev_battery_gauge">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <RoundRectangle x="170" y="78" width="34" height="24" cornerRadiusX="5"
-                            cornerRadiusY="5">
-              <Stroke color="#ffd2dce6" thickness="2" />
+            <RoundRectangle x="110" y="56" width="44" height="30" cornerRadiusX="6"
+                            cornerRadiusY="6">
+              <Stroke color="#ffd2dce6" thickness="3" />
             </RoundRectangle>
-            <RoundRectangle x="206" y="85" width="4" height="10" cornerRadiusX="1"
-                            cornerRadiusY="1">
+            <RoundRectangle x="155" y="66" width="5" height="12" cornerRadiusX="1.5"
+                            cornerRadiusY="1.5">
               <Fill color="#ffd2dce6" />
             </RoundRectangle>
-            <RoundRectangle x="174" y="82" width="26" height="16" cornerRadiusX="2"
-                            cornerRadiusY="2">
+            <RoundRectangle x="116" y="62" width="32" height="18" cornerRadiusX="3"
+                            cornerRadiusY="3">
               <Transform target="width"
-                         value="clamp(26 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 26)" />
+                         value="clamp(32 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 32)" />
               <Fill color="#ffffffff" />
             </RoundRectangle>
           </PartDraw>
 
-          <PartText x="216" y="70" width="60" height="34" name="dev_battery">
+          <PartText x="168" y="52" width="80" height="40" name="dev_battery">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
-              <Font family="mplus_rounded_bold" size="24" color="#ffffffff">
+              <Font family="mplus_rounded_bold" size="28" color="#ffffffff">
                 <Template><![CDATA[%d%%]]>
                   <Parameter expression="[BATTERY_PERCENT]" />
                 </Template>
@@ -281,10 +274,10 @@
             </Text>
           </PartText>
 
-          <PartText x="216" y="104" width="70" height="18" name="dev_battery_label">
+          <PartText x="110" y="92" width="100" height="18" name="dev_battery_label">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
-              <Font family="mplus_rounded_bold" size="11" color="#ff7e8b99">BATTERY</Font>
+              <Font family="mplus_rounded_bold" size="12" color="#ff7e8b99">BATTERY</Font>
             </Text>
           </PartText>
 
@@ -301,15 +294,15 @@
             </Expressions>
 
             <Compare expression="dev_weather_ready">
-              <PartImage x="286" y="64" width="32" height="32" name="dev_weather_icon">
+              <PartImage x="258" y="54" width="42" height="42" name="dev_weather_icon">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Image resource="icon_weather" />
               </PartImage>
 
-              <PartText x="322" y="56" width="80" height="40" name="dev_weather_temp">
+              <PartText x="306" y="56" width="80" height="44" name="dev_weather_temp">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
-                  <Font family="mplus_rounded_bold" size="28" color="#ffffffff">
+                  <Font family="mplus_rounded_bold" size="30" color="#ffffffff">
                     <Template><![CDATA[%d%s]]>
                       <Parameter expression="[WEATHER.TEMPERATURE]" />
                       <Parameter expression='[WEATHER.TEMPERATURE_UNIT] == 1 ? "C" : "F"' />
@@ -318,10 +311,10 @@
                 </Text>
               </PartText>
 
-              <PartText x="322" y="96" width="100" height="22" name="dev_weather_condition">
+              <PartText x="306" y="100" width="100" height="22" name="dev_weather_condition">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
-                  <Font family="mplus_rounded_bold" size="14" color="#ff9eaab9">
+                  <Font family="mplus_rounded_bold" size="15" color="#ff9eaab9">
                     <Template><![CDATA[%s]]>
                       <Parameter expression="[WEATHER.CONDITION_NAME]" />
                     </Template>
@@ -329,7 +322,7 @@
                 </Text>
               </PartText>
 
-              <PartText x="322" y="118" width="100" height="20" name="dev_weather_range">
+              <PartText x="306" y="122" width="100" height="19" name="dev_weather_range">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
                   <Font family="mplus_rounded_bold" size="13" color="#ff7e8b99">
@@ -343,22 +336,22 @@
             </Compare>
 
             <Default>
-              <PartImage x="286" y="64" width="32" height="32" name="dev_weather_icon_off">
+              <PartImage x="258" y="54" width="42" height="42" name="dev_weather_icon_off">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Image resource="icon_weather" />
               </PartImage>
 
-              <PartText x="322" y="56" width="80" height="40" name="dev_weather_none">
+              <PartText x="306" y="56" width="80" height="44" name="dev_weather_none">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
-                  <Font family="mplus_rounded_bold" size="28" color="#ff55606c">--</Font>
+                  <Font family="mplus_rounded_bold" size="30" color="#ff55606c">--</Font>
                 </Text>
               </PartText>
 
-              <PartText x="322" y="96" width="100" height="22" name="dev_weather_note">
+              <PartText x="306" y="100" width="100" height="22" name="dev_weather_note">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
-                  <Font family="mplus_rounded_bold" size="14" color="#ff55606c">No weather</Font>
+                  <Font family="mplus_rounded_bold" size="15" color="#ff55606c">No weather</Font>
                 </Text>
               </PartText>
             </Default>
@@ -448,7 +441,20 @@
             </Text>
           </PartText>
 
-          <!-- Today's steps and the last heart rate, with the labels the design sets under them -->
+          <!--
+            Today's steps and the last heart rate, each with the same icon the dark style uses on its
+            bezel: footprints at 28 x 28 and the coral heart at 22 x 22, upright and level with the
+            figures (centre y = 269), one step to the left of them. The icons sit at y = 255 and 258,
+            above the artwork's own "1,248 contributions" caption (y about 288-302), so nothing new
+            is laid over it. The icons are also what the STEPS and BPM labels used to say, and those
+            labels sat exactly on that caption, so they are gone: an icon and a figure, the way the
+            dark style reads.
+          -->
+          <PartImage x="26" y="255" width="28" height="28" name="dev_steps_icon">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="icon_steps" />
+          </PartImage>
+
           <PartText x="62" y="252" width="100" height="34" name="dev_steps">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
@@ -460,14 +466,12 @@
             </Text>
           </PartText>
 
-          <PartText x="62" y="286" width="80" height="18" name="dev_steps_label">
+          <PartImage x="130" y="258" width="22" height="22" name="dev_heart_icon">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Text align="START">
-              <Font family="mplus_rounded_bold" size="12" color="#ff7e8b99">STEPS</Font>
-            </Text>
-          </PartText>
+            <Image resource="icon_heart" />
+          </PartImage>
 
-          <PartText x="152" y="252" width="60" height="34" name="dev_heart">
+          <PartText x="158" y="252" width="60" height="34" name="dev_heart">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
               <Font family="mplus_rounded_bold" size="22" color="#ffffffff">
@@ -475,13 +479,6 @@
                   <Parameter expression="[HEART_RATE]" />
                 </Template>
               </Font>
-            </Text>
-          </PartText>
-
-          <PartText x="152" y="286" width="60" height="18" name="dev_heart_label">
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Text align="START">
-              <Font family="mplus_rounded_bold" size="12" color="#ff7e8b99">BPM</Font>
             </Text>
           </PartText>
 

@@ -3,9 +3,9 @@ plugins {
 }
 
 // Release version. Matches the current watch face and can be overridden from the command line
-// or CI, e.g. ./gradlew assembleRelease -PversionCode=5 -PversionName=0.2.1
-val appVersionCode = findProperty("versionCode")?.toString()?.toIntOrNull() ?: 4
-val appVersionName = findProperty("versionName")?.toString()?.takeIf { it.isNotBlank() } ?: "0.2.0"
+// or CI, e.g. ./gradlew assembleRelease -PversionCode=6 -PversionName=0.2.2
+val appVersionCode = findProperty("versionCode")?.toString()?.toIntOrNull() ?: 5
+val appVersionName = findProperty("versionName")?.toString()?.takeIf { it.isNotBlank() } ?: "0.2.1"
 
 // Release signing is enabled only when every keystore environment variable is present, so a
 // local build without a keystore keeps working (it just produces an unsigned release APK).

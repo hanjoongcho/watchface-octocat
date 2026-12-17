@@ -17,8 +17,8 @@ pick between them:
   unread notification count and `~ $ git commit`.
 
 Both are built with the **Watch Face Format (WFF) v2**, so the watch itself draws them: the APK holds
-XML, two mark images, five icons and one font — no executable code at all. Version **0.2.0**
-(`versionCode 4`).
+XML, two mark images, four icons and one font — no executable code at all. Version **0.2.1**
+(`versionCode 5`).
 
 ## What's on your wrist
 
@@ -37,12 +37,11 @@ XML, two mark images, five icons and one font — no executable code at all. Ver
 
 | | |
 |---|---|
-| 🐙 **Header** | the Octocat head on a white disc, `GitHub \| Wear OS`, 15 px |
 | 📅 **Date** | `12.17 (THU)` in `#5EEAD4` with a green rule under it, 22 px |
 | 🕛 **Clock** | `10:09`, 58 px white with a green `:` — the hour, the colon and the minute are three parts, so the colon can carry its own colour |
-| 🔋 **Battery** | live gauge + `82%` and `BATTERY` under it |
-| 🌤 **Weather** | live icon, `21C`, the condition name and today's `24 / 16`, straight from `[WEATHER.*]` (WFF v2); a quiet `--` / `No weather` when the phone has no data to give |
-| 👣 **Steps / ❤️ Heart** | `4,662` and `72` with `STEPS` / `BPM` labels, 22 px |
+| 🔋 **Battery** | a live gauge 44 × 30 with `82%` beside it, 28 px, and `BATTERY` under the cell — it opens the face where the header used to be |
+| 🌤 **Weather** | a 42 px live icon, `21C` at 30 px, the condition name at 15 px and today's `24 / 16`, straight from `[WEATHER.*]` (WFF v2); a quiet `--` / `No weather` when the phone has no data to give |
+| 👣 **Steps / ❤️ Heart** | footprints (28 px) and a coral heart (22 px) beside `4,662` and `72`, 22 px — the icons say what the numbers are, the way they do on Octocat Dark |
 | 💻 **Code** | five 11 px lines of Kotlin over the laptop screen |
 | 🔔 **Notifications** | bell, unread count from `[UNREAD_NOTIFICATION_COUNT]`, `Alerts` |
 | ⌨️ **Terminal** | `~ $ git commit` with a green block cursor and the green bar under it |
@@ -76,7 +75,7 @@ nothing would offer them.
    ```bash
    adb pair 192.168.0.42:37251      # type the 6-digit code when asked
    adb connect 192.168.0.42:40001   # the port from the wireless debugging screen
-   adb install -r watchface-octocat-0.2.0.apk
+   adb install -r watchface-octocat-0.2.1.apk
    ```
 
 5. **On the watch**, long-press the current watch face → swipe to the end → **Add watch face**
@@ -100,7 +99,7 @@ preview are packaged, and publishes the APK as both a workflow artifact and a re
 ```
 app/src/main/res/raw/watchface.xml        the whole watch face: the style switch + both styles
 app/src/main/res/xml/watch_face_info.xml  picker metadata (preview, editable, multiple instances)
-app/src/main/res/drawable-nodpi/          both 450 x 450 marks, five icons, the picker preview
+app/src/main/res/drawable-nodpi/          both 450 x 450 marks, four icons, the picker preview
 app/src/main/res/font/                    M PLUS Rounded 1c Bold, Latin subset
 tools/gen_assets.py                       redraws the marks, the icons and both previews
 tools/check_watchface.py                  XML, resource refs, data sources, layout, XSD
@@ -167,18 +166,18 @@ renderer never scales them.
 | Element | Box `x / y / w / h` | What goes in |
 |---|---|---|
 | Artwork | `0 / 0 / 450 / 450` | `bg_octocat_dev`, alpha 75 (~29%) in ambient |
-| Header mark | `150 / 30 / 24 / 24` | `icon_github_mark` — a round head with two ears, `#0D1117` on white |
-| Header | `180 / 27 / 140 / 28` | `GitHub \| Wear OS`, 15 px, `#FFFFFF` |
-| Battery gauge | `0 / 0 / 450 / 450` `PartDraw` | cell `170 / 78 / 34 / 24`, terminal `206 / 85 / 4 / 10`, live bar `174 / 82 / 26 / 16` |
-| Battery | `216 / 70 / 60 / 34` | `[BATTERY_PERCENT]%`, 24 px, with `BATTERY` at `216 / 104 / 70 / 18`, 11 px `#7E8B99` |
-| Weather icon | `286 / 64 / 32 / 32` | `icon_weather`, sun behind a cloud |
-| Temperature | `322 / 56 / 80 / 40` | `[WEATHER.TEMPERATURE]` + `C`/`F` from `[WEATHER.TEMPERATURE_UNIT]`, 28 px |
-| Condition | `322 / 96 / 100 / 22` | `[WEATHER.CONDITION_NAME]`, 14 px `#9EAAB9` |
-| High / low | `322 / 118 / 100 / 20` | `[WEATHER.DAYS.0.TEMPERATURE_HIGH] / …_LOW`, 13 px `#7E8B99` |
+| Battery gauge | `0 / 0 / 450 / 450` `PartDraw` | cell `110 / 56 / 44 / 30`, terminal `155 / 66 / 5 / 12`, live bar `116 / 62 / 32 / 18` |
+| Battery | `168 / 52 / 80 / 40` | `[BATTERY_PERCENT]%`, 28 px, with `BATTERY` at `110 / 92 / 100 / 18`, 12 px `#7E8B99` |
+| Weather icon | `258 / 54 / 42 / 42` | `icon_weather`, sun behind a cloud |
+| Temperature | `306 / 56 / 80 / 44` | `[WEATHER.TEMPERATURE]` + `C`/`F` from `[WEATHER.TEMPERATURE_UNIT]`, 30 px |
+| Condition | `306 / 100 / 100 / 22` | `[WEATHER.CONDITION_NAME]`, 15 px `#9EAAB9` |
+| High / low | `306 / 122 / 100 / 19` | `[WEATHER.DAYS.0.TEMPERATURE_HIGH] / …_LOW`, 13 px `#7E8B99` |
 | Date | `62 / 118 / 190 / 34` | `12.17 (THU)`, 22 px `#5EEAD4`, rule `62,152 → 193,152` in `#22C55E` |
 | Clock | hour `62 / 158 / 78 / 84` `align="END"`, colon `140 / 158 / 24 / 84`, minute `164 / 158 / 78 / 84` `align="START"` | 58 px white, green `:` |
-| Steps | `62 / 252 / 100 / 34` | `numberFormat("#,###", [STEP_COUNT])`, 22 px, `STEPS` under it |
-| Heart | `152 / 252 / 60 / 34` | `[HEART_RATE]`, 22 px, `BPM` under it |
+| Steps icon | `26 / 255 / 28 / 28` | `icon_steps`, upright, level with the figure |
+| Steps | `62 / 252 / 100 / 34` | `numberFormat("#,###", [STEP_COUNT])`, 22 px |
+| Heart icon | `130 / 258 / 22 / 22` | `icon_heart`, upright, level with the figure |
+| Heart | `158 / 252 / 60 / 34` | `[HEART_RATE]`, 22 px |
 | Code | `246 / 158+i·15 / 150 / 18`, i = 0…4 | five 11 px lines |
 | Notifications | pill `62 / 344 / 120 / 34` | `icon_bell` at `72 / 353`, `[UNREAD_NOTIFICATION_COUNT]`, `Alerts` |
 | Terminal | pill `192 / 344 / 152 / 34` | `~ $ git commit`, 14 px `#22C55E`, cursor `306 / 351 / 8 / 18`, green bar `176 / 394 / 98 / 4` |
@@ -194,9 +193,10 @@ renderer never scales them.
 - **The battery is drawn, and it moves.** There is no icon to scale, so each gauge is a `PartDraw`
   — a stroked `RoundRectangle` for the cell, a filled one for the terminal and one for the bar —
   and the bar's `width` is a `Transform`:
-  `clamp(26 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 26)`. Two `clamp`s: the inner one keeps
-  a bad reading in range, the outer leaves a 2 px sliver so an empty battery still reads as a
-  gauge rather than as nothing. The shapes carry absolute canvas coordinates and the `PartDraw`
+  `clamp(26 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 26)` (`32` and `2, 32` on GitHub Dev,
+  whose cell is 44 × 30). Two `clamp`s: the inner one keeps a bad reading in range, the outer
+  leaves a 2 px sliver so an empty battery still reads as a gauge rather than as nothing. The
+  shapes carry absolute canvas coordinates and the `PartDraw`
   spans the canvas, so nothing depends on how a renderer offsets a part's own origin.
 - **The dark face bends two figures round the rim.** `TextCircular` is the only way to bend text, and
   an angle of 0° is 12 o'clock. The heart rate rides 289–310° `CLOCKWISE` (glyph tops facing out,
