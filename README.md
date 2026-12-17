@@ -1,8 +1,19 @@
-<p align="center">
-  <img src="docs/preview.png" width="240" alt="Octocat Dark">
-  <img src="docs/preview-dev.png" width="240" alt="GitHub Dev">
-  <img src="docs/preview-dev-mono.png" width="240" alt="GitHub Dev Mono">
-</p>
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/preview.png" width="240" alt="Octocat Dark"><br>
+      <sub><b>Octocat Dark</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/preview-dev.png" width="240" alt="GitHub Dev"><br>
+      <sub><b>GitHub Dev</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/preview-dev-mono.png" width="240" alt="GitHub Dev Mono"><br>
+      <sub><b>GitHub Dev Mono</b></sub>
+    </td>
+  </tr>
+</table>
 
 # 🖤 Octocat — one watch face, three styles
 
@@ -16,7 +27,7 @@ to pick between them:
 - **GitHub Dev** — a developer dashboard. The coding Octocat on his laptop with the year's
   contribution graph behind him, and over it a terminal-flavoured read-out: date, a clock with a
   sage colon, a small battery token, a large weather block, steps and heart rate, a snippet of
-  Kotlin in four soft syntax inks, the unread notification count and `~ $ git commit`. 0.2.2 pulls
+  Kotlin in four soft syntax inks, the unread notification count and `~ $ git commit`. 0.2.2 pulled
   the whole thing down one notch — GitHub sage instead of neon, `#DCE3EC` instead of pure white,
   and an artwork muted to match — so a dashboard on an AMOLED reads instead of glaring.
 - **GitHub Dev Mono** — the same dashboard with every trace of hue taken out. Not a filter over the
@@ -26,18 +37,18 @@ to pick between them:
   own, so the two dashboards sit in exactly the same places.
 
 All three are built with the **Watch Face Format (WFF) v2**, so the watch itself draws them: the APK
-holds XML, three mark images, eight icons and one font — no executable code at all. Version **0.2.3**
-(`versionCode 7`).
+holds XML, three mark images, eight icons, a picker preview and one font — no executable code at
+all. Version **0.2.3** (`versionCode 7`).
 
 ## What's on your wrist
 
 **Octocat Dark**
 
-| | | |
-|---|---|---|
+| | |
+|---|---|
 | 📅 **Date** | `12.17 (THU)` under the ears, 25 px in `#9EAAB9` |
 | 🕛 **Clock** | `12:34` across the middle of the head, 94 px white, zero-padded 24-hour |
-| 🌤 **Weather** | a 52 px live icon on the neck with `21C` 48 px under it, straight from `[WEATHER.*]`; the icon and a quiet `--` when the phone has no data to give |
+| 🌤 **Weather** | a 52 px live icon on the neck with `21C` 26 px under it, straight from `[WEATHER.*]`; the same icon and a quiet `--` when the phone has no data to give |
 | 🔋 **Battery** | a battery icon on the top-right bezel with `64%` curving down the rim after it, 24 px in `#9EAAB9` |
 | ❤️ **Heart rate** | coral heart + beats per minute curving up the top-left bezel, 24 px in `#9EAAB9` |
 | 👣 **Steps** | footsteps + today's count curving along the bottom-right bezel, 24 px in `#9EAAB9` |
@@ -45,8 +56,8 @@ holds XML, three mark images, eight icons and one font — no executable code at
 
 **GitHub Dev**
 
-| | | |
-|---|---|---|
+| | |
+|---|---|
 | 📅 **Date** | `12.17 (THU)` in `#8A96A6` with a sage rule under it, 24 px |
 | 🕛 **Clock** | `10:09`, 54 px in `#DCE3EC` with a `#4EA86E` `:` — the hour, the colon and the minute are three parts, so the colon can carry its own colour |
 | 🔋 **Battery** | a small live token in the upper-left arc — cell 30 × 18, the bar inside it following the charge — with `82%` beside it at 20 px and `BATTERY` at 10 px under the cell |
@@ -59,8 +70,8 @@ holds XML, three mark images, eight icons and one font — no executable code at
 
 **GitHub Dev Mono**
 
-| | | |
-|---|---|---|
+| | |
+|---|---|
 | 🎨 **Read-out** | GitHub Dev's, box for box, in silver instead of sage: `#DCE3EC` for the figures and words, `#C8D3E0` for the accent (colon, rule, bottom bar, battery cell), `#8A96A6` for the labels and the date, `#6E7B8B` for the quietest lines |
 | 🌤 **Weather** | the same 48 px sun behind a cloud, drawn in `#6E7B8B` and `#C8D3E0` |
 | 👣 **Steps / ❤️ Heart** | the same icons; the heart is `#C8D3E0` rather than coral |
@@ -110,20 +121,21 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Signed releases are built by GitHub Actions when a `v*` tag is pushed, or on demand from the
 **Actions → Release APK → Run workflow** button. The workflow expects four repository secrets —
-`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` — prints the package name and
-version it built, verifies the signature, checks that the marks, the font and the preview are
-packaged, and publishes the APK as both a workflow artifact and a release asset.
+`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` — renames the APK to
+`watchface-octocat-<version>.apk`, verifies the signature, checks that the watch face XML, the font,
+the Octocat mark and the preview are packaged, and publishes the APK as both a workflow artifact and
+a release asset.
 
 ## How it's put together
 
 ```
 app/src/main/res/raw/watchface.xml        the whole watch face: the style switch + all three styles
 app/src/main/res/xml/watch_face_info.xml  picker metadata (preview, editable, multiple instances)
-app/src/main/res/drawable-nodpi/          three 450 x 450 marks, eight icons, the picker preview
+app/src/main/res/drawable-nodpi/          three 450 × 450 marks, eight icons, the picker preview
 app/src/main/res/font/                    M PLUS Rounded 1c Bold, Latin subset
 docs/preview*.png                         the three styles framed in a Galaxy Watch 7 body, for the READMEs
 tools/gen_assets.py                       redraws the marks, the icons, the picker preview and the mockups
-tools/check_watchface.py                  XML, resource refs, data sources, layout, XSD
+tools/check_watchface.py                  XML, resource refs, data sources, styles, layout, XSD
 tools/fetch_wff_schema.sh                 pulls the official WFF v2 XSD into .wff-schema/
 art/octocat-mark-source.jpg               the shared Octocat artwork the dark outline is traced from
 art/octocat-dev-source.png                the GitHub Dev artwork (and the source of the mono copy)
@@ -159,7 +171,7 @@ style lives inside its option, which is also what keeps the three AOD rules apar
 ### The canvas
 
 450 × 450 coordinate space, scaled by the system to the watch. Every text box below is exactly one
-line tall (the font's ascent plus descent) and aligned the way its `Text` says.
+line tall (the font's ascent plus descent) and carries the alignment its own `Text` gives it.
 
 **Octocat Dark**
 
@@ -203,7 +215,7 @@ syntax inks. The artwork and the weather icon go through the same `tone_down`: e
 85% toward its own luminance and then scaled to 92%, which mutes the neon greens and the sun's
 yellow without touching the black field — `#060B14` stays `#060B14`, so an OLED still switches it
 off. Every box below also stays inside the r = 222 circle the device crops to around (225, 225);
-the mockup in `docs/` frames the whole 450 x 450 canvas in a round body, so it would happily show
+the mockup in `docs/` frames the whole 450 × 450 canvas in a round body, so it would happily show
 what the wrist loses.
 
 | Element | Box `x / y / w / h` | What goes in |
@@ -226,11 +238,11 @@ what the wrist loses.
 | Terminal | pill `208 / 346 / 136 / 34` | `~ $ git commit`, 14 px `#5EC27E`, cursor `321 / 351 / 8 / 18`, sage bar `176 / 392 / 98 / 4` |
 
 The battery and the weather share the top row: the cell is a token in the upper-left arc, because a
-charge is glanced at, while the block a wrist is asked for — a 48 px icon over a 38 px temperature —
-sits in the open space beside it (x = 212 to x = 342) rather than out at the rim. 0.2.3 slides the
-token 14 px right: it was crowding the left bezel while the right of the top row stood empty. The
-bottom two pills are sized to their content and centred on the canvas, so the row runs from x = 100
-to x = 344 and at y = 380 sits 24 px inside the bezel.
+charge is glanced at, while the reading a wrist is actually after — a 48 px icon and a 38 px
+temperature — sits in the open space beside it (x = 212 to x = 342) rather than out at the rim. 0.2.3
+slides the token 14 px right: it was crowding the left bezel while the right of the top row stood
+empty. The bottom two pills are sized to their content and centred on the canvas, so the row runs
+from x = 100 to x = 344 and at y = 380 sits about 24 px inside the bezel.
 
 **GitHub Dev Mono**
 
@@ -296,21 +308,20 @@ python3 tools/check_watchface.py               # refs, fonts, data sources, styl
 a drawable is carried but never drawn, when the style configuration and the Scene disagree about
 their option ids, when a gauge loses its `[BATTERY_PERCENT]` `Transform`, when a bright part has no
 `AMBIENT` twin, when a dashboard colour is outside its own palette (or brings back 0.2.1's white and
-neon), when `bg_octocat_dev.png` or `bg_octocat_dev_mono.png` drifts from the artwork it is derived
-from, when a dashboard box or shape reaches past the r = 222 bezel, and when the boxes, ring angles,
-gauge shapes, pill shapes, alignments or font sizes in `watchface.xml` drift away from the ones each
-preview is rendered from, and when a mockup in `docs/` stops being the Galaxy Watch 7 frame that
-`gen_assets.py` draws around the real 450 x 450 canvas. It runs the layout, bezel, palette and
-artwork checks once per dashboard,
-which is what keeps GitHub Dev and GitHub Dev Mono at the same coordinates. Requires Pillow and
-numpy.
+neon), when `bg_octocat_dev.png` or `bg_octocat_dev_mono.png` stops matching the artwork it was
+derived from, when a dashboard box or shape reaches past the r = 222 bezel, when the boxes, ring
+angles, gauge shapes, pill shapes, alignments or font sizes in `watchface.xml` drift away from the
+ones each preview is rendered from, or when a mockup in `docs/` stops being the Galaxy Watch 7 frame
+that `gen_assets.py` draws around the real 450 × 450 canvas. Its layout, bezel, palette and artwork
+checks each run once per dashboard, which is what keeps GitHub Dev and GitHub Dev Mono at the same
+coordinates. Requires Pillow and numpy.
 
 ## Credits
 
 - **Font:** [M PLUS Rounded 1c Bold](https://github.com/coz-m/MPLUS_FONTS), SIL Open Font
-  License 1.1 — see [`docs/OFL-MPLUSRounded1c.txt`](docs/OFL-MPLUSRounded1c.txt). It ships subset
-  to Latin to keep the APK small; a locale that asks for a non-Latin weekday falls back to the
-  watch's own font, so the date always reads in the language the watch is set to.
+  License 1.1 — see [`docs/OFL-MPLUSRounded1c.txt`](docs/OFL-MPLUSRounded1c.txt). The copy in the APK is subsetted to
+  Latin to keep it small; a locale that asks for a non-Latin weekday falls back to the watch's own
+  font, so the date always reads in the language the watch is set to.
 - **Octocat** is a GitHub trademark, and this is a fan-made, non-commercial watch face
   that is not affiliated with, endorsed by or supported by GitHub. Please don't sell it.
 - **Code and XML:** GPL-3.0, like the rest of this repository.
