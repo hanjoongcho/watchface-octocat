@@ -16,11 +16,15 @@ Checks:
   * the three README mockups in docs/ are the Galaxy Watch 7 frame tools/gen_assets.py draws —
     MOCKUP x MOCKUP, transparent outside the case, and, for the dark style, the very same 450 x 450
     canvas the picker gets inside the glass, so the picture in the READMEs is the face on the wrist
-  * the icons are the PNGs tools/gen_assets.py draws, at the sizes they are drawn at
+  * the icons are the PNGs tools/gen_assets.py draws, at the sizes they are drawn at — plus the
+    user's own icon_copilot.png, which the script reads but never writes
   * every drawable is used by something, so leftovers from an older design do not ride along in
     the APK
-  * both dashboard battery gauges are vector RoundRectangles whose width follows
-    [BATTERY_PERCENT], and the dark style carries no gauge on its body any more
+  * every dashboard battery gauge is vector RoundRectangles whose width follows [BATTERY_PERCENT],
+    and so is the dark style's head gauge at 12 o'clock
+  * a charge reads in three steps on Octocat Dark and GitHub Dev — red at 20 % or below, amber to
+    50 %, green above — one Compare per step in one Condition, darkest first; GitHub Dev Mono still
+    has its single silver gauge
   * each dashboard draws only from its own palette: GitHub Dev from the softened set of 0.2.2 (no
     pure #FFFFFF, none of the neon greens of 0.2.1), GitHub Dev Mono from the silver ramp
   * the artwork behind each dashboard is the toned-down art/octocat-dev-source.png — and, for mono,
@@ -198,10 +202,11 @@ def check_templates(problems: list[str], path: Path, tree: ET.ElementTree) -> No
 # never has to scale them up. The four bezel and heart icons are 56 px drawings — twice the 28 px box
 # the face gives them — so the renderer halves a crisp image and a turned edge has no staircase;
 # icon_weather_large is the 52 px copy the dark style's body uses, icon_weather_mono and
-# icon_heart_mono are the monochrome twins style 3 draws with.
+# icon_heart_mono are the monochrome twins style 3 draws with, and icon_copilot is the user's own
+# mark, cropped to 56 px and halved into the 34 px box at 9 o'clock. Twelve drawables in all.
 ICON_SIZES = {"icon_heart": 56, "icon_steps": 56, "icon_heart_mono": 56,
               "icon_weather": 48, "icon_weather_large": 52,
-              "icon_weather_mono": 48, "icon_bell": 16}
+              "icon_weather_mono": 48, "icon_bell": 16, "icon_copilot": 56}
 
 # The round glass: the device crops everything outside this circle around the canvas centre, while
 # the preview in docs/ is a full square and would happily show it. CANVAS is the square the face is
@@ -220,19 +225,30 @@ STYLE_OPTIONS = ("dark", "dev", "mono")
 STYLE2_PREFIXES = {"dev": "GitHub Dev", "mono": "GitHub Dev Mono"}
 
 # Parts of the dark style that belong to the bright face only: each must be invisible in AMBIENT.
-METRIC_PARTS = ("battery_gauge", "battery_gauge_low", "battery", "battery_low",
+METRIC_PARTS = ("battery_gauge", "battery_gauge_mid", "battery_gauge_low",
+                "battery", "battery_mid", "battery_low",
+                "copilot_icon", "notifications",
                 "heart_icon", "heart_rate", "steps_icon", "steps",
                 "weather_icon", "weather_temp", "weather_icon_off", "weather_none")
 
 # Every live charge on the face. Each one has to carry a [BATTERY_PERCENT] Transform on its bar;
-# mono has a single gauge — its silver ramp leaves no room for a warning ink — so the low-battery
-# copy exists only for GitHub Dev.
-BATTERY_GAUGES = ("battery_gauge", "battery_gauge_low",
-                  "dev_battery_gauge", "dev_battery_gauge_low", "mono_battery_gauge")
+# mono has a single gauge — its silver ramp leaves no room for a warning ink — so the amber and low
+# copies exist only for Octocat Dark and GitHub Dev.
+BATTERY_GAUGES = ("battery_gauge", "battery_gauge_mid", "battery_gauge_low",
+                  "dev_battery_gauge", "dev_battery_gauge_mid", "dev_battery_gauge_low",
+                  "mono_battery_gauge")
+
+# The three steps a charge is read in, and the ink each one draws with: the darkest first, because a
+# Condition picks the first Compare that holds. GitHub Dev Mono is not in this table: one hue would
+# break the only thing that style is.
+BATTERY_STEPS = (("#e57373", "[BATTERY_PERCENT] <= 20"),
+                 ("#e5b85c", "[BATTERY_PERCENT] <= 50"),
+                 ("#5ec27e", None))            # None: the Default branch, everything above 50 %
 
 # Parts of a dashboard (by role, without its prefix) that belong to the bright face only.
 STYLE2_BRIGHT_ROLES = (
-    "battery_gauge", "battery_gauge_low", "battery", "battery_low", "battery_label",
+    "battery_gauge", "battery_gauge_mid", "battery_gauge_low",
+    "battery", "battery_mid", "battery_low", "battery_label",
     "weather_icon", "weather_temp", "weather_condition", "weather_range",
     "weather_icon_off", "weather_none", "weather_note",
     "date", "rule", "steps_icon", "steps", "heart_icon", "heart",
@@ -250,7 +266,7 @@ STYLE2_AMBIENT_TWINS = (("date", "date_ambient"), ("clock_colon", "clock_colon_a
 STYLE2_PALETTES = {
     "dev": ("DEV_TEXT", "DEV_TEXT_SECOND", "DEV_TEXT_TERTIARY", "DEV_SAGE", "DEV_SAGE_LIGHT",
             "DEV_SAGE_DEEP", "DEV_BLUE", "DEV_PURPLE", "DEV_CODE_INK", "DEV_SILVER", "DEV_PANEL",
-            "DEV_PANEL_EDGE", "DEV_ALERT"),
+            "DEV_PANEL_EDGE", "DEV_ALERT", "DEV_AMBER"),
     "mono": ("MONO_TEXT", "MONO_TEXT_SECOND", "MONO_TEXT_TERTIARY", "MONO_SILVER", "MONO_DIM",
              "DEV_PANEL", "DEV_PANEL_EDGE"),
 }
@@ -632,12 +648,12 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
 
     parts = _named_parts(dark)
 
-    # The charge is a live gauge on the right edge, not a picture: the static icon the style carried
-    # up to 0.2.3 would draw a second, dead battery beside the live one.
+    # The charge left the rim in 0.2.5: the static battery icon the style carried up to 0.2.3 would
+    # draw a second, dead battery beside the live gauge between the ears.
     for image in dark.iter("Image"):
         if image.get("resource") == "icon_battery":
-            problems.append("watchface.xml: the dark style still draws icon_battery; 0.2.4 makes the "
-                            "charge a live PartDraw gauge")
+            problems.append("watchface.xml: the dark style still draws icon_battery; 0.2.5 makes the "
+                            "charge a live PartDraw gauge between the ears")
 
     _compare_boxes(problems, parts, {
         "octocat": (0, 0, 450, 450),
@@ -646,12 +662,18 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
         "weather_icon_off": gen_assets.WEATHER_ICON_BOX,
         "weather_temp": gen_assets.WEATHER_TEMP_BOX,
         "weather_none": gen_assets.WEATHER_TEMP_BOX,
+        "battery_gauge": gen_assets.CIRCULAR_PART_BOX,
+        "battery_gauge_mid": gen_assets.CIRCULAR_PART_BOX,
+        "battery_gauge_low": gen_assets.CIRCULAR_PART_BOX,
+        "battery": gen_assets.HEAD_BATTERY_TEXT_BOX,
+        "battery_mid": gen_assets.HEAD_BATTERY_TEXT_BOX,
+        "battery_low": gen_assets.HEAD_BATTERY_TEXT_BOX,
+        "copilot_icon": gen_assets.COPILOT_ICON_BOX,
+        "notifications": gen_assets.NOTIFICATIONS_BOX,
         "heart_icon": gen_assets.HEART_ICON_BOX,
         "steps_icon": gen_assets.STEPS_ICON_BOX,
         "heart_rate": gen_assets.CIRCULAR_PART_BOX,
         "steps": gen_assets.CIRCULAR_PART_BOX,
-        "battery": gen_assets.CIRCULAR_PART_BOX,
-        "battery_low": gen_assets.CIRCULAR_PART_BOX,
     }, "Octocat Dark")
 
     # The clock line is a TimeText child, which carries no name: compare it by its box.
@@ -665,13 +687,18 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
         )
 
     # The curved values: the preview bends them on the ring tools/gen_assets.py draws them on, so
-    # the centre, the size of the circle and each arc have to be the same numbers.
+    # the centre, the size of the circle and each arc have to be the same numbers. Since 0.2.5 only
+    # the heart rate and the steps curve — the charge and the Copilot count sit upright.
     arcs = {
         "heart_rate": (gen_assets.HEART_ARC, "CLOCKWISE"),
-        "battery": (gen_assets.BATTERY_ARC, "CLOCKWISE"),
-        "battery_low": (gen_assets.BATTERY_ARC, "CLOCKWISE"),
         "steps": (gen_assets.STEPS_ARC, "COUNTER_CLOCKWISE"),
     }
+    curved = {name for name, element in parts.items() if list(element.iter("TextCircular"))}
+    if curved != set(arcs):
+        problems.append(
+            f"watchface.xml: the dark style curves {sorted(curved)}, but only {sorted(arcs)} "
+            "belong on the ring — the charge and the notification count stand upright"
+        )
     for name, (arc, direction) in arcs.items():
         element = parts.get(name)
         if element is None:
@@ -716,9 +743,10 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
                 f"turns the preview icon {angle % 360:g} degrees"
             )
 
-    # The charge is a gauge: a cell, a terminal and a bar that follows [BATTERY_PERCENT], turned on
-    # the rim about the centre of the block, drawn twice — silver above 20 %, red at or below it.
-    for name in ("battery_gauge", "battery_gauge_low"):
+    # The charge is a gauge between the ears: a cell, a terminal and a bar that follows
+    # [BATTERY_PERCENT], drawn three times — green above 50 %, amber through the middle, red at
+    # 20 % or below. At 12 o'clock there is no curve to follow, so none of the three is turned.
+    for name in ("battery_gauge", "battery_gauge_mid", "battery_gauge_low"):
         gauge = [element for element in dark.iter("PartDraw")
                  if element.get("name") == name]
         if not gauge:
@@ -726,23 +754,15 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
                             "would not be a live gauge")
             continue
         element = gauge[0]
-        actual = float(element.get("angle", 0)) % 360
-        if abs(actual - gen_assets.BATTERY_ICON_TURN % 360) > 0.01:
+        turn = float(element.get("angle", 0)) % 360
+        if turn != 0.0:
             problems.append(
-                f"watchface.xml: {name} is turned {actual:g} degrees, but the block it fills sits "
-                f"at {gen_assets.BATTERY_ICON_TURN % 360:g} degrees on the rim"
-            )
-        pivot = (round(float(element.get("pivotX", -1)), 6),
-                 round(float(element.get("pivotY", -1)), 6))
-        if pivot != gen_assets.BATTERY_GAUGE_PIVOT:
-            problems.append(
-                f"watchface.xml: {name} turns about pivotX/pivotY {pivot}, but "
-                f"tools/gen_assets.py turns it about {gen_assets.BATTERY_GAUGE_PIVOT} — the centre "
-                "of its 28 px block"
+                f"watchface.xml: {name} is turned {turn:g} degrees, but the charge sits at "
+                "12 o'clock between the ears, where there is no curve to follow"
             )
         shapes = [_box(shape) for shape in element.iter("RoundRectangle")]
-        wanted_shapes = [gen_assets.BATTERY_GAUGE_CELL, gen_assets.BATTERY_GAUGE_NUB,
-                         gen_assets.BATTERY_GAUGE_FILL]
+        wanted_shapes = [gen_assets.HEAD_BATTERY_CELL, gen_assets.HEAD_BATTERY_NUB,
+                         gen_assets.HEAD_BATTERY_FILL]
         if [tuple(round(float(value), 2) for value in shape) for shape in shapes] != \
                 [tuple(round(float(value), 2) for value in shape) for shape in wanted_shapes]:
             problems.append(
@@ -990,12 +1010,12 @@ def _mark_profile(name: str = MARK) -> dict[int, float]:
 
 
 def check_dark_bezel(problems: list[str], watchface: Path) -> None:
-    """The dark style's three figures have to sit on the glass and off the mark.
+    """The dark style's figures have to sit on the glass and off the mark.
 
-    They all crowd the same rim now — heart rate, charge and steps down the right edge — and the
-    right ear and right arm are close to them at the top and the bottom of that column. So each
-    icon box and each arc's ink band is checked twice: inside the r = 222 circle the device crops
-    to, and outside the mark's own hairline at the angles it covers.
+    The rim is split in two now — the heart rate coming down from 1 o'clock, the steps coming up
+    from 6 — and 9 o'clock carries the Copilot mark, whose 34 px box gets close to the left ear and
+    the tail. So each icon box, each gauge shape and each arc's ink band is checked twice: inside the
+    r = 222 circle the device crops to, and outside the mark's own hairline at the angles it covers.
     """
     sys.path.insert(0, str(ROOT / "tools"))
     try:
@@ -1034,7 +1054,8 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
             )
 
     icons = {"heart_icon": gen_assets.HEART_ICON_BOX,
-             "steps_icon": gen_assets.STEPS_ICON_BOX}
+             "steps_icon": gen_assets.STEPS_ICON_BOX,
+             "copilot_icon": gen_assets.COPILOT_ICON_BOX}
     for name, box in icons.items():
         if name not in parts:
             continue  # reported by the layout check
@@ -1042,8 +1063,8 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
         for point in ((x, y), (x + width, y), (x, y + height), (x + width, y + height)):
             clearance(name, (float(point[0]), float(point[1])))
 
-    # The charge's shapes are canvas coordinates turned on the rim, so each corner is turned the way
-    # the PartDraw turns it before it is checked.
+    # The charge's shapes are canvas coordinates, and at 12 o'clock nothing turns them; they are
+    # still put through the same turn so a future `angle` cannot slip past unchecked.
     for gauge in option.iter("PartDraw"):
         name = gauge.get("name") or ""
         if not name.startswith("battery_gauge"):
@@ -1060,7 +1081,6 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
     # the tangential half-advance reaches a little further again. Sampling the band at 0.5 degree
     # steps is enough to catch a digit running into an ear.
     for name, arc in (("heart_rate", gen_assets.HEART_ARC),
-                      ("battery", gen_assets.BATTERY_ARC),
                       ("steps", gen_assets.STEPS_ARC)):
         if name not in parts:
             continue
@@ -1118,10 +1138,11 @@ def check_style2_bezel(problems: list[str], watchface: Path, style: str) -> None
 
 
 def check_battery_gauge(problems: list[str], watchface: Path) -> None:
-    """Every dashboard gauge has to be live: a bar driven by [BATTERY_PERCENT].
+    """Every charge on the face has to be live: a bar driven by [BATTERY_PERCENT].
 
-    The dark style's charge is a figure on the bezel rather than a gauge, so only the two
-    dashboards carry one — a gauge that appears in the dark style is caught by its layout check.
+    The dark style's gauge sits between the ears, GitHub Dev draws one in the upper-left arc and
+    GitHub Dev Mono one in the same place; each of them, and each colour copy of them, has to carry
+    a Transform on the bar's width that really reads the charge.
     """
     tree = ET.parse(watchface)
     gauges = [element for element in tree.getroot().iter("PartDraw")
@@ -1178,6 +1199,105 @@ def _first_clamp_argument(expression: str) -> str | None:
         elif character == "," and depth == 1:
             return expression[start + len("clamp("):index]
     return None
+
+
+def check_battery_steps(problems: list[str], watchface: Path) -> None:
+    """A charge has to read in three steps, and each step in its own ink.
+
+    0.2.5 gave the charge a scale: red at 20 % or below, amber from 21 to 50 %, green above that, on
+    the gauge's bar and on the figure beside it. WFF v2 has no colour Transform, so each step is a
+    copy of the gauge inside one Condition, one Compare per step, and the Condition draws the first
+    Compare that holds — which is why the darkest has to come first. This checks the branches, their
+    order, the ink each one draws with, and that every branch carries both the live bar and the
+    figure. GitHub Dev Mono is checked the other way round: it must have no such Condition at all.
+    """
+    options = _style_options(ET.parse(watchface).getroot())
+
+    for style, label in (("dark", "Octocat Dark"), ("dev", "GitHub Dev")):
+        option = options.get(style)
+        if option is None:
+            continue  # reported by the layout check
+
+        found = []
+        for condition in option.iter("Condition"):
+            expressions = {element.get("name"): (element.text or "")
+                           for element in condition.findall("Expressions/Expression")}
+            compares = [compare for compare in condition.findall("Compare")]
+            if any("[BATTERY_PERCENT]" in expressions.get(compare.get("expression", ""), "")
+                   for compare in compares):
+                found.append((condition, expressions, compares))
+
+        if not found:
+            problems.append(f"watchface.xml: {label} has no battery Condition, so its charge would "
+                            "be a single ink and no warning at all")
+            continue
+        if len(found) > 1:
+            problems.append(f"watchface.xml: {label} has {len(found)} battery Conditions; the three "
+                            "steps belong in one, with one Compare each")
+        condition, expressions, compares = found[0]
+
+        wanted = [step for step in BATTERY_STEPS if step[1] is not None]
+        if len(compares) != len(wanted):
+            problems.append(
+                f"watchface.xml: {label} compares the charge {len(compares)} time(s) "
+                f"{[compare.get('expression') for compare in compares]}, but {len(wanted)} steps "
+                "come before the Default (20 % and 50 %)"
+            )
+        for index, (compare, (ink, expression)) in enumerate(zip(compares, wanted)):
+            name = compare.get("expression", "")
+            if expressions.get(name, "").replace(" ", "") != expression.replace(" ", ""):
+                problems.append(
+                    f"watchface.xml: {label} battery Compare {index + 1} tests "
+                    f"{expressions.get(name, '(nothing)')!r}, expected {expression!r} — the steps "
+                    "are tried in order, darkest first"
+                )
+
+        branches = list(zip(compares, [step[0] for step in wanted]))
+        default = condition.find("Default")
+        if default is None:
+            problems.append(f"watchface.xml: {label} has no Default branch, so a charge above "
+                            "50 % would draw nothing at all")
+        else:
+            branches.append((default, BATTERY_STEPS[-1][0]))
+
+        for branch, ink in branches:
+            # The bar and the figure carry the step's ink. On Octocat Dark so does the rest of the
+            # gauge — cell, terminal and all — while a dashboard keeps its silver cell, so there only
+            # the bar and the figure are read.
+            bar_inks = set()
+            live_bars = []
+            for element in branch.iter("RoundRectangle"):
+                if any(transform.get("target") == "width" for transform in element.iter("Transform")):
+                    live_bars.append(element)
+                    bar_inks.update(_hex_ink(fill.get("color", ""))
+                                    for fill in element.iter("Fill") if fill.get("color"))
+            figure_inks = {_hex_ink(font.get("color", ""))
+                           for font in branch.iter("Font") if font.get("color")}
+            if not live_bars:
+                problems.append(f"watchface.xml: a {label} charge step has no live bar")
+            if style == "dark":
+                bar_inks.update(_hex_ink(stroke.get("color", ""))
+                                for element in branch.iter("RoundRectangle")
+                                for stroke in element.iter("Stroke") if stroke.get("color"))
+                bar_inks.update(_hex_ink(fill.get("color", ""))
+                                for element in branch.iter("RoundRectangle")
+                                for fill in element.iter("Fill") if fill.get("color"))
+            if bar_inks | figure_inks != {ink}:
+                problems.append(
+                    f"watchface.xml: {label} draws the bar and figure of a charge step in "
+                    f"{sorted(bar_inks | figure_inks) or ['(nothing)']}, expected {ink} only"
+                )
+            figures = [parameter for parameter in branch.iter("Parameter")
+                       if parameter.get("expression") == "[BATTERY_PERCENT]"]
+            if not figures:
+                problems.append(f"watchface.xml: a {label} charge step has no percentage figure")
+
+    mono = options.get("mono")
+    if mono is not None:
+        for condition in mono.iter("Condition"):
+            if "BATTERY_PERCENT" in ET.tostring(condition, encoding="unicode"):
+                problems.append("watchface.xml: GitHub Dev Mono branches its charge; that style has "
+                                "one silver gauge and no hue to warn with")
 
 
 def check_ambient(problems: list[str], watchface: Path) -> None:
@@ -1310,6 +1430,7 @@ def main() -> int:
     check_no_orphans(problems, texts)
     check_user_configurations(problems, watchface)
     check_battery_gauge(problems, watchface)
+    check_battery_steps(problems, watchface)
     check_ambient(problems, watchface)
     check_dark_layout(problems, watchface)
     check_dark_bezel(problems, watchface)

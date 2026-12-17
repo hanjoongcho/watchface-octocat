@@ -54,39 +54,51 @@
         #D2DCE6 line. The silhouette is enlarged 1.10x and lifted 36 px, centered on the vertical
         axis x = 225 so the ears and tail stay inside the round bezel. On an OLED the black field
         switches off completely, so only the hairline and the figures are lit. The body is drawn
-        at full size, dead centre, and carries three readings down the middle of the head and the
-        neck; all three metrics run down the right outer edge, below the right ear, in one column:
+        at full size, dead centre, and carries the charge between the ears, the date, the clock and
+        the weather down its middle, the Copilot mark with the notification count at 9 o'clock, and
+        the two remaining readings symmetric about 3 o'clock:
 
+            battery     a live gauge 28 x 17 at (186, 30) with the figure beside it, 22 px —
+                        centred on x = 225, its middle on y = 39, in the gap between the ears
             date        12.17 (THU)  centre (225, 140)   25 px, #9EAAB9
             clock       12:34        centre (225, 215)   94 px, #FFFFFF
             weather     52 px icon   centre (225, 328)   icon_weather_large, live
                         21C          centre (225, 376)   26 px, #FFFFFF
-            heart rate  icon at 58 deg on r = 198, the figure on the r = 202 arc, 63-76 deg
+            copilot     34 px icon   centre (38, 234)    icon_copilot, upright
+            count       3            centre (38, 200)    [UNREAD_NOTIFICATION_COUNT], 23 px,
+                                                        upright, #9EAAB9
+            heart rate  icon at 62 deg on r = 196, the figure on the r = 200 arc, 67-81 deg
                         clockwise: icon_heart + 72, 24 px, #9EAAB9
-            battery     a live gauge in a 28 px box at 89 deg on r = 198 — cell 19 x 12 with the
-                        bar inside it following [BATTERY_PERCENT] — and the figure on the r = 202
-                        arc, 94-115 deg clockwise: "64%", 24 px, #9EAAB9
-            steps       icon at 146 deg on r = 198, the count on the r = 202 arc, 141-119 deg
+            steps       icon at 138 deg on r = 196, the count on the r = 200 arc, 133-110 deg
                         counter-clockwise: icon_steps + 4662, 24 px, #9EAAB9
 
-        A charge at or below 20 % turns that gauge and its figure #E57373 — the one warning the
-        face gives.
+        The charge speaks in three inks, on the gauge and on its figure together: green #5EC27E from
+        51 %, amber #E5B85C from 21 to 50 %, and the soft red #E57373 at 20 % or below — the one
+        warning the face gives.
 
-        0.2.4 moved the whole read-out to one side. The right edge is the only side of the mark
-        with nothing on it — the tail runs down the left — so the three figures line up there,
-        heart rate, then charge, then steps, starting just under the right ear at 58 degrees and
-        ending before the right arm. That freed the top-left bezel, and the mark no longer has to
-        make room for a block on each shoulder: it stays at full size, 1.10x, centred on x = 225
-        with zero shrink. Each arc is long enough for the widest reading it can carry — three
-        digits of heart rate, "100%", five digits of steps — so a figure never has to be squeezed
-        into a shorter arc than it needs. The heart and the footsteps ride at r = 198 rather than
-        202, because at 202 the far corner of a 28 px box would land on the r = 222 edge the round
-        glass crops to, and each one is a 56 px drawing halved into that box, so a turned edge has
-        no staircase. The charge is not a drawing at all any more: it is the same kind of vector
-        gauge the two dashboards draw, in the same 28 px box, with its bar following the charge.
+        0.2.5 is the layout the wrist asked for. The charge came off the rim and went up into the
+        gap between the ears, where the mark has nothing at all: a horizontal 28 x 17 cell at
+        (186, 30) with its terminal on the right and "82%" beside it at x = 222, so the block sits
+        on the middle of the head and clears the ears' hairline (r = 161 at 12 o'clock) by 30 px.
+        That freed the right edge, which now carries only two figures, split symmetric about
+        3 o'clock: the heart rate comes down from 1 o'clock (icon at 62 deg, 24 px figure on the
+        67-81 deg arc) and the steps come up from 6 o'clock (icon at 138 deg, 133-110 deg
+        counter-clockwise, so the number reads upright instead of hanging off the curve). Every
+        block on that side keeps its icon -> figure order going clockwise, which is what the wrist
+        reads without turning. Each arc is long enough for the widest reading it carries — three
+        digits of heart rate (45 px, 13 deg at r = 200) and five digits of steps (75 px, 22 deg) —
+        so a figure is never squeezed. The icons ride at r = 196 rather than 200, because at 200
+        the far corner of a 28 px box would land on the r = 222 edge the round glass crops to, and
+        each one is a 56 px drawing halved into that box, so a turned edge has no staircase.
 
-        For always-on display the mark dims to alpha 90 (about 35%); the weather, the icons and
-        the values leave, and the clock and the date swap to AMBIENT twins in a dim grey.
+        The left edge is the tail's side, and the room there is at 9 o'clock rather than beside the
+        cheek: a 34 px Copilot mark, upright, centred on (38, 234), with the watch's unread
+        notification count over its head at (38, 200). icon_copilot.png is the 56 px drawing the
+        mark was cropped to, so the renderer halves it and the line stays clean.
+
+        For always-on display the mark dims to alpha 90 (about 35%); the charge, the Copilot mark,
+        the count, the weather, the icons and the values leave, and the clock and the date swap to
+        AMBIENT twins in a dim grey.
       -->
       <ListOption id="dark">
         <Group name="octocat_dark" x="0" y="0" width="450" height="450">
@@ -147,6 +159,150 @@
           </DigitalClock>
 
           <!--
+            The charge, up between the ears. It is the same live gauge the two dashboards draw, laid
+            on its side and left upright: a 28 x 17 cell at (186, 30) with its terminal on the right,
+            and a bar whose width is
+                clamp(18 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 18)
+            — the inner clamp keeps a bad reading in range, the outer leaves a 2 px sliver so an empty
+            battery still reads as a gauge rather than as nothing. The shapes carry canvas
+            coordinates because the PartDraw spans the canvas, and no `angle` turns them: 12 o'clock
+            has no curve to follow. The block is centred on x = 225 — the middle of the gap between
+            the two ears — and its middle sits on y = 39, 30 px clear of the ears' own hairline, which
+            reaches r = 161 at 12 o'clock.
+
+            0.2.5 gives the charge three inks, on the gauge and on the figure beside it together:
+                [BATTERY_PERCENT] <= 20    #E57373 soft red
+                [BATTERY_PERCENT] <= 50    #E5B85C warm amber
+                anything above             #5EC27E green
+            WFF v2 has no colour Transform, so each step is a copy of the gauge and its figure and the
+            Condition picks one: its Compares are tried in order and the first that holds is the one
+            drawn, which is why the darkest step is declared first and green is the Default.
+          -->
+          <Condition>
+            <Expressions>
+              <Expression name="dark_battery_low"><![CDATA[[BATTERY_PERCENT] <= 20]]></Expression>
+              <Expression name="dark_battery_mid"><![CDATA[[BATTERY_PERCENT] <= 50]]></Expression>
+            </Expressions>
+
+            <Compare expression="dark_battery_low">
+              <PartDraw x="0" y="0" width="450" height="450" name="battery_gauge_low">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <RoundRectangle x="186" y="30" width="28" height="17" cornerRadiusX="3"
+                                cornerRadiusY="3">
+                  <Stroke color="#ffe57373" thickness="2" />
+                </RoundRectangle>
+                <RoundRectangle x="214" y="35" width="3" height="7" cornerRadiusX="1"
+                                cornerRadiusY="1">
+                  <Fill color="#ffe57373" />
+                </RoundRectangle>
+                <RoundRectangle x="190" y="34" width="18" height="9" cornerRadiusX="1.5"
+                                cornerRadiusY="1.5">
+                  <Transform target="width"
+                             value="clamp(18 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 18)" />
+                  <Fill color="#ffe57373" />
+                </RoundRectangle>
+              </PartDraw>
+
+              <PartText x="222" y="23" width="60" height="32" name="battery_low">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="START">
+                  <Font family="mplus_rounded_bold" size="22" color="#ffe57373">
+                    <Template><![CDATA[%d%%]]>
+                      <Parameter expression="[BATTERY_PERCENT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Compare>
+
+            <Compare expression="dark_battery_mid">
+              <PartDraw x="0" y="0" width="450" height="450" name="battery_gauge_mid">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <RoundRectangle x="186" y="30" width="28" height="17" cornerRadiusX="3"
+                                cornerRadiusY="3">
+                  <Stroke color="#ffe5b85c" thickness="2" />
+                </RoundRectangle>
+                <RoundRectangle x="214" y="35" width="3" height="7" cornerRadiusX="1"
+                                cornerRadiusY="1">
+                  <Fill color="#ffe5b85c" />
+                </RoundRectangle>
+                <RoundRectangle x="190" y="34" width="18" height="9" cornerRadiusX="1.5"
+                                cornerRadiusY="1.5">
+                  <Transform target="width"
+                             value="clamp(18 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 18)" />
+                  <Fill color="#ffe5b85c" />
+                </RoundRectangle>
+              </PartDraw>
+
+              <PartText x="222" y="23" width="60" height="32" name="battery_mid">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="START">
+                  <Font family="mplus_rounded_bold" size="22" color="#ffe5b85c">
+                    <Template><![CDATA[%d%%]]>
+                      <Parameter expression="[BATTERY_PERCENT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Compare>
+
+            <Default>
+              <PartDraw x="0" y="0" width="450" height="450" name="battery_gauge">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <RoundRectangle x="186" y="30" width="28" height="17" cornerRadiusX="3"
+                                cornerRadiusY="3">
+                  <Stroke color="#ff5ec27e" thickness="2" />
+                </RoundRectangle>
+                <RoundRectangle x="214" y="35" width="3" height="7" cornerRadiusX="1"
+                                cornerRadiusY="1">
+                  <Fill color="#ff5ec27e" />
+                </RoundRectangle>
+                <RoundRectangle x="190" y="34" width="18" height="9" cornerRadiusX="1.5"
+                                cornerRadiusY="1.5">
+                  <Transform target="width"
+                             value="clamp(18 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 18)" />
+                  <Fill color="#ff5ec27e" />
+                </RoundRectangle>
+              </PartDraw>
+
+              <PartText x="222" y="23" width="60" height="32" name="battery">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="START">
+                  <Font family="mplus_rounded_bold" size="22" color="#ff5ec27e">
+                    <Template><![CDATA[%d%%]]>
+                      <Parameter expression="[BATTERY_PERCENT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Default>
+          </Condition>
+
+          <!--
+            The Copilot mark at 9 o'clock, upright, and the watch's own unread notification count over
+            its head. The left edge is the tail's side, so the room is out at 9 o'clock rather than
+            beside the cheek: the mark is centred on (38, 234) in a 34 px box, 17 px of black on
+            either side of it, and the count sits on (38, 200) in 23 px. icon_copilot.png is the 56 px
+            drawing the mark was cropped to, so the renderer halves a crisp line into the 34 px box.
+            Both leave the face in always-on display; neither is worth burning into an OLED.
+          -->
+          <PartImage x="21" y="217" width="34" height="34" name="copilot_icon">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="icon_copilot" />
+          </PartImage>
+
+          <PartText x="15" y="183" width="46" height="34" name="notifications">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="mplus_rounded_bold" size="23" color="#ff9eaab9">
+                <Template><![CDATA[%d]]>
+                  <Parameter expression="[UNREAD_NOTIFICATION_COUNT]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+
+          <!--
             Weather in the body (WFF v2). [WEATHER.IS_AVAILABLE] decides which copy is drawn: the
             live icon and temperature when the phone has handed weather to the watch, and the
             same icon with a quiet placeholder when it has not, so the neck never shows a hole or a
@@ -195,21 +351,22 @@
           </Condition>
 
           <!--
-            Heart rate, the first of the three blocks down the right edge. It starts at 58 degrees —
-            just under the right ear, where the mark's hairline is already 20 px in at r = 176, so
-            an icon at r = 198 clears the ear without touching it. The icon takes the top of the
-            block and the figure reads down the rim after it: the arc starts at 63 degrees, the
-            first angle the icon's box leaves free, and runs to 76, long enough for three digits.
+            Heart rate, the first of the two figures on the right edge: it comes down from 1 o'clock
+            and hands over to the steps at 3, so the two are symmetric about the hour hand. The icon
+            takes the top of the block at 62 degrees — below the right ear, where the mark's hairline
+            is already 20 px in at r = 176, so an icon at r = 196 clears it by 20 px — and the figure
+            reads down the rim after it: the arc starts at 67 degrees, the first angle the icon's box
+            leaves free, and runs to 81, long enough for three digits (45 px at 24 px, 13 degrees).
           -->
-          <PartImage x="379" y="106" width="28" height="28" name="heart_icon" angle="58">
+          <PartImage x="384" y="119" width="28" height="28" name="heart_icon" angle="62">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Image resource="icon_heart" />
           </PartImage>
 
           <PartText x="0" y="0" width="450" height="450" name="heart_rate" alpha="255">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <TextCircular centerX="225" centerY="225" width="404" height="404"
-                          startAngle="63" endAngle="76" direction="CLOCKWISE" align="START">
+            <TextCircular centerX="225" centerY="225" width="400" height="400"
+                          startAngle="67" endAngle="81" direction="CLOCKWISE" align="START">
               <Font family="mplus_rounded_bold" size="24" color="#ff9eaab9">
                 <Template><![CDATA[%d]]>
                   <Parameter expression="[HEART_RATE]" />
@@ -219,114 +376,22 @@
           </PartText>
 
           <!--
-            Battery, the middle block: the charge as a live gauge at 89 degrees — the 3 o'clock
-            point of the rim — with [BATTERY_PERCENT]% reading down the rim after it from 94 to
-            115 degrees. That arc takes "100%" at 24 px with room to spare, and still leaves 4
-            degrees between the last glyph and the first of the steps below.
-
-            The gauge is vectors, not a picture, so the bar inside the cell moves with the charge
-            the way the two dashboards' batteries do: cell 19 x 12 with its terminal on the right,
-            and a bar whose width is
-                clamp(14 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 14)
-            — the inner clamp keeps a bad reading in range, the outer leaves a 2 px sliver so an
-            empty battery still reads as a gauge. The shapes carry canvas coordinates because the
-            PartDraw spans the canvas, and `angle="89"` turns them about pivotX/pivotY — the
-            centre of the block, (423, 222) on the canvas — so the cell sits where the icon did,
-            terminal pointing down the rim toward the percentage.
-
-            A charge at or below 20 % is the one warning the face gives: the Condition swaps the
-            silver gauge and figure for an #E57373 pair, so a wrist that is about to go dark says
-            so. Above 20 % the Default branch draws exactly what 0.2.3 did, in the cell's dim grey
-            and the mark's silver, the way the dashboards pair a dim cell with a brighter bar.
+            Steps, the other half of the pair, coming up from 6 o'clock to meet the heart rate at 3.
+            Same order as above — icon first, then the figure — only read the other way: the icon sits
+            at 138 degrees and COUNTER_CLOCKWISE puts the glyphs' tops toward the center, so the count
+            sits upright on the curve instead of hanging upside down off it, the way the heart rate,
+            on a CLOCKWISE arc, has its tops facing out. Its 23 degrees take five digits (75 px at
+            24 px), which is what a step count reaches by the evening.
           -->
-          <Condition>
-            <Expressions>
-              <Expression name="dark_battery_low"><![CDATA[[BATTERY_PERCENT] <= 20]]></Expression>
-            </Expressions>
-
-            <Compare expression="dark_battery_low">
-              <PartDraw x="0" y="0" width="450" height="450" name="battery_gauge_low"
-                        angle="89" pivotX="0.94" pivotY="0.493333">
-                <Variant mode="AMBIENT" target="alpha" value="0" />
-                <RoundRectangle x="412" y="216" width="19" height="12" cornerRadiusX="2.5"
-                                cornerRadiusY="2.5">
-                  <Stroke color="#ffe57373" thickness="2" />
-                </RoundRectangle>
-                <RoundRectangle x="431" y="219" width="3" height="6" cornerRadiusX="1"
-                                cornerRadiusY="1">
-                  <Fill color="#ffe57373" />
-                </RoundRectangle>
-                <RoundRectangle x="414" y="218" width="14" height="8" cornerRadiusX="1.5"
-                                cornerRadiusY="1.5">
-                  <Transform target="width"
-                             value="clamp(14 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 14)" />
-                  <Fill color="#ffe57373" />
-                </RoundRectangle>
-              </PartDraw>
-
-              <PartText x="0" y="0" width="450" height="450" name="battery_low" alpha="255">
-                <Variant mode="AMBIENT" target="alpha" value="0" />
-                <TextCircular centerX="225" centerY="225" width="404" height="404"
-                              startAngle="94" endAngle="115" direction="CLOCKWISE" align="START">
-                  <Font family="mplus_rounded_bold" size="24" color="#ffe57373">
-                    <Template><![CDATA[%d%%]]>
-                      <Parameter expression="[BATTERY_PERCENT]" />
-                    </Template>
-                  </Font>
-                </TextCircular>
-              </PartText>
-            </Compare>
-
-            <Default>
-              <PartDraw x="0" y="0" width="450" height="450" name="battery_gauge"
-                        angle="89" pivotX="0.94" pivotY="0.493333">
-                <Variant mode="AMBIENT" target="alpha" value="0" />
-                <RoundRectangle x="412" y="216" width="19" height="12" cornerRadiusX="2.5"
-                                cornerRadiusY="2.5">
-                  <Stroke color="#ff9eaab9" thickness="2" />
-                </RoundRectangle>
-                <RoundRectangle x="431" y="219" width="3" height="6" cornerRadiusX="1"
-                                cornerRadiusY="1">
-                  <Fill color="#ff9eaab9" />
-                </RoundRectangle>
-                <RoundRectangle x="414" y="218" width="14" height="8" cornerRadiusX="1.5"
-                                cornerRadiusY="1.5">
-                  <Transform target="width"
-                             value="clamp(14 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 14)" />
-                  <Fill color="#ffd2dce6" />
-                </RoundRectangle>
-              </PartDraw>
-
-              <PartText x="0" y="0" width="450" height="450" name="battery" alpha="255">
-                <Variant mode="AMBIENT" target="alpha" value="0" />
-                <TextCircular centerX="225" centerY="225" width="404" height="404"
-                              startAngle="94" endAngle="115" direction="CLOCKWISE" align="START">
-                  <Font family="mplus_rounded_bold" size="24" color="#ff9eaab9">
-                    <Template><![CDATA[%d%%]]>
-                      <Parameter expression="[BATTERY_PERCENT]" />
-                    </Template>
-                  </Font>
-                </TextCircular>
-              </PartText>
-            </Default>
-          </Condition>
-
-          <!--
-            Steps, the last block, below the charge and above the right arm: the icon at 146
-            degrees, with today's count reading up the rim from 141 to 119. COUNTER_CLOCKWISE puts
-            the glyphs' tops toward the center, so the number sits upright on the curve instead of
-            hanging upside down off it — the way the heart rate and the charge, on a CLOCKWISE arc,
-            have their tops facing out. Its 22 degrees take five digits, not four.
-          -->
-          <PartImage x="322" y="375" width="28" height="28" name="steps_icon" angle="326">
+          <PartImage x="342" y="357" width="28" height="28" name="steps_icon" angle="318">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Image resource="icon_steps" />
           </PartImage>
 
           <PartText x="0" y="0" width="450" height="450" name="steps" alpha="255">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <TextCircular centerX="225" centerY="225" width="404" height="404"
-                          startAngle="141" endAngle="119" direction="COUNTER_CLOCKWISE"
+            <TextCircular centerX="225" centerY="225" width="400" height="400"
+                          startAngle="133" endAngle="110" direction="COUNTER_CLOCKWISE"
                           align="START">
               <Font family="mplus_rounded_bold" size="24" color="#ff9eaab9">
                 <Template><![CDATA[%d]]>
@@ -335,7 +400,6 @@
               </Font>
             </TextCircular>
           </PartText>
-
         </Group>
       </ListOption>
 
@@ -358,11 +422,11 @@
             bottom      notification pill, "~ $ git commit" terminal, sage bar at (176, 392)
 
         The palette is GitHub sage rather than neon: #DCE3EC for every figure and word (an
-        off-white that does not glare on an AMOLED), #DCE3EC for the battery bar over a #C8D3E0
-        cell, #8A96A6 for the labels and the date, #6E7B8B for the quietest lines, #4EA86E for the
-        colon, the rule under the date and the bottom bar, #5EC27E for the terminal, #3F8E5D for
-        its hairline border, and #E57373 for a charge at or below 20 % — that bar and its figure
-        are the one warm ink the dashboard allows.
+        off-white that does not glare on an AMOLED), #C8D3E0 for the battery cell, #8A96A6 for the
+        labels and the date, #6E7B8B for the quietest lines, #4EA86E for the colon, the rule under
+        the date and the bottom bar, #5EC27E for the terminal, #3F8E5D for its hairline border, and
+        the charge's three steps from 0.2.5 — #5EC27E green above 50 %, #E5B85C amber through the
+        middle, #E57373 red at 20 % or below — on the bar and on the figure beside it.
 
         There is no header row any more: the Octocat head on its white disc and the "GitHub |
         Wear OS" line are gone. The battery took the upper-left arc as a small token so it no
@@ -390,13 +454,19 @@
           <!--
             Battery: the same live gauge as the dark style, small in the upper-left arc so the
             clock stays the hero. The bar width is the charge, clamped twice, so the cell never
-            draws outside itself. A charge at or below 20 % swaps the silver bar and its figure
-            for #E57373 — the only warm ink this dashboard allows, and the reason the branch is a
-            second copy of the gauge rather than a tinted one (WFF has no colour Transform here).
+            draws outside itself. The cell keeps its silver; the bar and the figure beside it speak
+            in the three steps 0.2.5 gave the charge, because WFF v2 has no colour Transform and
+            each step therefore has to be a copy of the gauge:
+                [BATTERY_PERCENT] <= 20    #E57373 soft red
+                [BATTERY_PERCENT] <= 50    #E5B85C warm amber
+                anything above             #5EC27E green
+            The Compares are tried in order and the first that holds is drawn, so the darkest step
+            is declared first and green is the Default.
           -->
           <Condition>
             <Expressions>
               <Expression name="dev_battery_low"><![CDATA[[BATTERY_PERCENT] <= 20]]></Expression>
+              <Expression name="dev_battery_mid"><![CDATA[[BATTERY_PERCENT] <= 50]]></Expression>
             </Expressions>
 
             <Compare expression="dev_battery_low">
@@ -430,6 +500,37 @@
               </PartText>
             </Compare>
 
+            <Compare expression="dev_battery_mid">
+              <PartDraw x="0" y="0" width="450" height="450" name="dev_battery_gauge_mid">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <RoundRectangle x="96" y="60" width="30" height="18" cornerRadiusX="4"
+                                cornerRadiusY="4">
+                  <Stroke color="#ffc8d3e0" thickness="2" />
+                </RoundRectangle>
+                <RoundRectangle x="126" y="65" width="4" height="8" cornerRadiusX="1"
+                                cornerRadiusY="1">
+                  <Fill color="#ffc8d3e0" />
+                </RoundRectangle>
+                <RoundRectangle x="100" y="64" width="22" height="10" cornerRadiusX="2"
+                                cornerRadiusY="2">
+                  <Transform target="width"
+                             value="clamp(22 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 22)" />
+                  <Fill color="#ffe5b85c" />
+                </RoundRectangle>
+              </PartDraw>
+
+              <PartText x="136" y="54" width="60" height="30" name="dev_battery_mid">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="START">
+                  <Font family="mplus_rounded_bold" size="20" color="#ffe5b85c">
+                    <Template><![CDATA[%d%%]]>
+                      <Parameter expression="[BATTERY_PERCENT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Compare>
+
             <Default>
               <PartDraw x="0" y="0" width="450" height="450" name="dev_battery_gauge">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
@@ -445,14 +546,14 @@
                                 cornerRadiusY="2">
                   <Transform target="width"
                              value="clamp(22 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 22)" />
-                  <Fill color="#ffdce3ec" />
+                  <Fill color="#ff5ec27e" />
                 </RoundRectangle>
               </PartDraw>
 
               <PartText x="136" y="54" width="60" height="30" name="dev_battery">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
-                  <Font family="mplus_rounded_bold" size="20" color="#ffdce3ec">
+                  <Font family="mplus_rounded_bold" size="20" color="#ff5ec27e">
                     <Template><![CDATA[%d%%]]>
                       <Parameter expression="[BATTERY_PERCENT]" />
                     </Template>

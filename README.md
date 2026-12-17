@@ -22,8 +22,9 @@ to pick between them:
 
 - **Octocat Dark** — the GitHub mark turned inside out. A 450 × 450 canvas of pure `#000000`, the
   Octocat silhouette filled with `#0D1117` and traced with a 2.5 px silver hairline, the time sitting
-  in the cat's head, the weather standing on its neck and the heart rate, the charge and the steps
-  running down the right edge. Black is the point: on an OLED the field
+  in the cat's head, the charge between its ears, the weather standing on its neck, the Copilot mark
+  with the unread notification count at 9 o'clock, and the heart rate and the steps symmetric about
+  3 o'clock. Black is the point: on an OLED the field
   around the mark switches off completely.
 - **GitHub Dev** — a developer dashboard. The coding Octocat on his laptop with the year's
   contribution graph behind him, and over it a terminal-flavoured read-out: date, a clock with a
@@ -38,8 +39,8 @@ to pick between them:
   own, so the two dashboards sit in exactly the same places.
 
 All three are built with the **Watch Face Format (WFF) v2**, so the watch itself draws them: the APK
-holds XML, three mark images, seven icons, a picker preview and one font — no executable code at
-all. Version **0.2.4** (`versionCode 8`).
+holds XML, three mark images, eight icons, a picker preview and one font — no executable code at
+all. Version **0.2.5** (`versionCode 9`).
 
 ## What's on your wrist
 
@@ -50,9 +51,10 @@ all. Version **0.2.4** (`versionCode 8`).
 | 📅 **Date** | `12.17 (THU)` under the ears, 25 px in `#9EAAB9` |
 | 🕛 **Clock** | `12:34` across the middle of the head, 94 px white, zero-padded 24-hour |
 | 🌤 **Weather** | a 52 px live icon on the neck with `21C` 26 px under it, straight from `[WEATHER.*]`; the same icon and a quiet `--` when the phone has no data to give |
-| 🔋 **Battery** | a live gauge on the right edge — cell, terminal and a bar that follows `[BATTERY_PERCENT]` — with `64%` curving down the rim after it, 24 px in `#9EAAB9`; at 20% or less the gauge and the figure turn `#E57373` |
-| ❤️ **Heart rate** | coral heart + beats per minute, the first block down the right edge, 24 px in `#9EAAB9` |
-| 👣 **Steps** | footsteps + today's count, the last block down the right edge, 24 px in `#9EAAB9` |
+| 🔋 **Battery** | a live gauge between the ears, above the head — cell 28 × 17 with its terminal on the right and a bar that follows `[BATTERY_PERCENT]` — and `64%` beside it at 22 px, in the same ink: green `#5EC27E` above 50%, amber `#E5B85C` from 21 to 50%, `#E57373` at 20% or less |
+| 🤖 **Copilot** | the Copilot mark at 9 o'clock, upright at 34 px, with the watch's unread notification count over its head, 23 px in `#9EAAB9` |
+| ❤️ **Heart rate** | coral heart + beats per minute, coming down from 1 o'clock, 24 px in `#9EAAB9` |
+| 👣 **Steps** | footsteps + today's count, coming up from 6 o'clock, 24 px in `#9EAAB9` |
 | 🌙 **AOD** | the outline stays as a dimmed hairline (35%); the weather, the icons and the values leave, with a dim grey clock and date on black |
 
 **GitHub Dev**
@@ -61,7 +63,7 @@ all. Version **0.2.4** (`versionCode 8`).
 |---|---|
 | 📅 **Date** | `12.17 (THU)` in `#8A96A6` with a sage rule under it, 24 px |
 | 🕛 **Clock** | `10:09`, 54 px in `#DCE3EC` with a `#4EA86E` `:` — the hour, the colon and the minute are three parts, so the colon can carry its own colour |
-| 🔋 **Battery** | a small live token in the upper-left arc — cell 30 × 18, the bar inside it following the charge — with `82%` beside it at 20 px and `BATTERY` at 10 px under the cell; at 20% or less the bar and the figure turn `#E57373` |
+| 🔋 **Battery** | a small live token in the upper-left arc — cell 30 × 18, the bar inside it following the charge — with `82%` beside it at 20 px and `BATTERY` at 10 px under the cell; the bar and the figure read the same three steps as the dark style's gauge — green above 50%, `#E5B85C` from 21 to 50%, `#E57373` at 20% or less — over a silver cell |
 | 🌤 **Weather** | a 48 px live icon, `21C` at 38 px, the condition name at 17 px and today's `24 / 16` at 14 px, straight from `[WEATHER.*]` (WFF v2); a quiet `--` / `No weather` when the phone has no data to give |
 | 👣 **Steps / ❤️ Heart** | footprints (24 px) and a coral heart (20 px) beside `4,662` and `72`, 21 px — the icons say what the numbers are, the way they do on Octocat Dark |
 | 💻 **Code** | five 11 px lines of Kotlin over the laptop screen, in four soft syntax inks |
@@ -107,7 +109,7 @@ nothing would offer them.
    ```bash
    adb pair 192.168.0.42:37251      # type the 6-digit code when asked
    adb connect 192.168.0.42:40001   # the port from the wireless debugging screen
-   adb install -r watchface-octocat-0.2.4.apk
+   adb install -r watchface-octocat-0.2.5.apk
    ```
 
 5. **On the watch**, long-press the current watch face → swipe to the end → **Add watch face**
@@ -132,7 +134,7 @@ a release asset.
 ```
 app/src/main/res/raw/watchface.xml        the whole watch face: the style switch + all three styles
 app/src/main/res/xml/watch_face_info.xml  picker metadata (preview, editable, multiple instances)
-app/src/main/res/drawable-nodpi/          three 450 × 450 marks, seven icons, the picker preview
+app/src/main/res/drawable-nodpi/          three 450 × 450 marks, eight icons, the picker preview
 app/src/main/res/font/                    M PLUS Rounded 1c Bold, Latin subset
 docs/preview*.png                         the three styles framed in a Galaxy Watch 7 body, for the READMEs
 tools/gen_assets.py                       redraws the marks, the icons, the picker preview and the mockups
@@ -183,12 +185,14 @@ line tall (the font's ascent plus descent) and carries the alignment its own `Te
 | Clock | `75 / 148 / 300 / 134` | `hh:mm`, 94 px, `#FFFFFF`, `hourFormat="24"` |
 | Weather icon | `199 / 302 / 52 / 52` | `icon_weather_large`, centred on (225, 328) |
 | Temperature | `125 / 356 / 200 / 40` | `[WEATHER.TEMPERATURE]` + `C`/`F` from `[WEATHER.TEMPERATURE_UNIT]`, 26 px, `#FFFFFF`, centred on (225, 376) |
-| Heart icon | `379 / 106 / 28 / 28`, `angle="58"` | `icon_heart`, `#F87171`, a 56 px drawing in a 28 px box on the r = 198 ring |
-| Heart rate | `0 / 0 / 450 / 450` `PartText` | `[HEART_RATE]`, `TextCircular` r = 202, 63–76°, `CLOCKWISE`, 24 px, `#9EAAB9` |
-| Battery gauge | `0 / 0 / 450 / 450` `PartDraw`, `angle="89"`, `pivotX="0.94"` `pivotY="0.493333"` | cell `412 / 216 / 19 / 12` `#9EAAB9`, terminal `431 / 219 / 3 / 6`, live bar `414 / 218 / 14 / 8` in `#D2DCE6` — `#E57373` both above with the figure at 20% or less |
-| Battery | `0 / 0 / 450 / 450` `PartText` | `[BATTERY_PERCENT]%`, `TextCircular` r = 202, 94–115°, `CLOCKWISE`, 24 px, `#9EAAB9` (`#E57373` at 20% or less) |
-| Steps icon | `322 / 375 / 28 / 28`, `angle="326"` | `icon_steps`, `#FFFFFF` / `#D2DCE6`, a 56 px drawing in a 28 px box on the r = 198 ring |
-| Steps | `0 / 0 / 450 / 450` `PartText` | `[STEP_COUNT]`, `TextCircular` r = 202, 141–119°, `COUNTER_CLOCKWISE`, 24 px, `#9EAAB9` |
+| Battery gauge | `0 / 0 / 450 / 450` `PartDraw`, upright | cell `186 / 30 / 28 / 17`, terminal `214 / 35 / 3 / 7`, live bar `190 / 34 / 18 / 9` — one copy per step, `#5EC27E` / `#E5B85C` / `#E57373` |
+| Battery | `222 / 23 / 60 / 32` | `[BATTERY_PERCENT]%`, 22 px, in the ink of its step |
+| Copilot | `21 / 217 / 34 / 34` | `icon_copilot`, upright, centred on (38, 234) |
+| Notifications | `15 / 183 / 46 / 34` | `[UNREAD_NOTIFICATION_COUNT]`, 23 px `#9EAAB9`, centred on (38, 200) |
+| Heart icon | `384 / 119 / 28 / 28`, `angle="62"` | `icon_heart`, `#F87171`, a 56 px drawing in a 28 px box on the r = 196 ring |
+| Heart rate | `0 / 0 / 450 / 450` `PartText` | `[HEART_RATE]`, `TextCircular` r = 200, 67–81°, `CLOCKWISE`, 24 px, `#9EAAB9` |
+| Steps icon | `342 / 357 / 28 / 28`, `angle="318"` | `icon_steps`, `#FFFFFF` / `#D2DCE6`, a 56 px drawing in a 28 px box on the r = 196 ring |
+| Steps | `0 / 0 / 450 / 450` `PartText` | `[STEP_COUNT]`, `TextCircular` r = 200, 133–110°, `COUNTER_CLOCKWISE`, 24 px, `#9EAAB9` |
 
 The mark is traced, not drawn: `tools/gen_assets.py` thresholds the white cat out of the artwork,
 clips the body to the ring's circle, enlarges it 1.10× around the vertical axis (x = 225, zero
@@ -200,26 +204,30 @@ footsteps are drawn the same way at 4× and averaged down to 56 × 56 — twice 
 gives them — so the renderer halves a crisp drawing instead of enlarging a small one, and a turned
 icon shows no staircase on the curved edge.
 
-0.2.4 moved the whole read-out to one side. The right edge is the only side of the mark with nothing
-on it — the tail runs down the left — so the heart rate, the charge and the steps line up there,
-starting just under the right ear at 58° and ending before the right arm. That left the top-left
-bezel free, and the mark no longer has to make room for a block on each shoulder: it stays at full
-size, 1.10×, centred on x = 225 with zero shrink. Each arc is long enough for the widest reading it
-can carry — three digits of heart rate, `100%`, five digits of steps — so nothing is squeezed. The
-charge stopped being a picture at all: it is the same kind of vector gauge the two dashboards draw,
-in a 28 px box turned 89° on the rim, its bar following `[BATTERY_PERCENT]` from a 2 px sliver to the
-cell's full inner width. At 20% or less a `Condition` swaps that gauge and its figure for an
-`#E57373` pair, which is the one warning the face gives.
+0.2.5 is the layout the wrist asked for. The charge came off the rim and went up between the ears —
+the one part of the mark with nothing on it at all — as a horizontal 28 × 17 cell with its terminal
+on the right and the percentage beside it, centred on x = 225 with its middle on y = 39, 30 px above
+the ears' own hairline. That freed the right edge for two figures, split symmetric about 3 o'clock:
+the heart rate comes down from 1 o'clock (icon at 62°, figure on the 67–81° arc) and the steps come
+up from 6 o'clock (icon at 138°, 133–110° `COUNTER_CLOCKWISE`, so the number reads upright instead of
+hanging off the curve). Every block on that side keeps its icon → figure order going clockwise, which
+is what a wrist reads without turning. Each arc is long enough for the widest reading it carries —
+three digits of heart rate (45 px, 13° at r = 200) and five digits of steps (75 px, 22°) — so nothing
+is squeezed. The icons ride at r = 196 rather than 200, because at 200 the far corner of a 28 px box
+would land on the r = 222 edge the round glass crops to. 9 o'clock took the third reading: the Copilot
+mark, upright at 34 px on (38, 234), with the watch's unread notification count over its head. The
+charge is still a live vector gauge rather than a picture — three copies of it, one per ink — and the
+mark itself is untouched: full size, 1.10×, centred on x = 225 with zero shrink.
 
 **GitHub Dev**
 
 The palette is one table in `tools/gen_assets.py`, and the read-out draws from nothing else:
-`#DCE3EC` for every figure and word (and for the battery bar), `#C8D3E0` for the cell and the
+`#DCE3EC` for every figure and word, `#C8D3E0` for the cell and the
 snippet's plain lines, `#8A96A6` for the labels and the date, `#6E7B8B` for the quietest lines and
 the dim twins, `#4EA86E` for the colon, the rule and the bottom bar, `#5EC27E` for the terminal and
 its cursor, `#3F8E5D` for the terminal's hairline border, `#7AA2F7` / `#B084EB` for the two
-syntax inks, and `#E57373` for a charge at or below 20% — that bar and its figure are the one warm
-ink a dashboard is allowed. The artwork and the weather icon go through the same `tone_down`: each pixel is mixed
+syntax inks, and the charge's three steps — `#5EC27E` above 50%, `#E5B85C` from 21 to 50%, and
+`#E57373` at 20% or less, on the bar and on the figure beside it. The artwork and the weather icon go through the same `tone_down`: each pixel is mixed
 85% toward its own luminance and then scaled to 92%, which mutes the neon greens and the sun's
 yellow without touching the black field — `#060B14` stays `#060B14`, so an OLED still switches it
 off. Every box below also stays inside the r = 222 circle the device crops to around (225, 225);
@@ -279,25 +287,29 @@ face.
 - **A gauge is drawn, and it moves.** There is no icon to scale, so every style's battery is a
   `PartDraw` — a stroked `RoundRectangle` for the cell, filled ones for the terminal and the bar —
   and the bar's `width` is a `Transform`:
-  `clamp(22 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 22)` (the cell is 30 × 18; the dark
-  style's is `clamp(14 * …, 2, 14)` on a 19 × 12 cell). Two `clamp`s: the inner one keeps a bad
-  reading in range, the outer leaves a 2 px sliver so an empty battery still reads as a gauge rather
-  than as nothing. The shapes carry absolute canvas coordinates and the `PartDraw` spans the canvas,
-  so nothing depends on how a renderer offsets a part's own origin. On the dark rim the same part
-  also carries `angle="89"` and a normalized pivot at the centre of its block, which is what turns
-  the cell and its bar on the curve; the two dashboards leave theirs upright.
-- **A low charge is a Condition, not an ink.** WFF v2 has no colour `Transform` for a shape's fill,
-  so the warning is the same trick the weather uses: `[BATTERY_PERCENT] <= 20` is declared in a
-  `<Condition>`, the `Compare` branch draws the gauge and the figure in `#E57373`, and the `Default`
-  branch keeps the silver. GitHub Dev Mono deliberately has no second branch: a red ink would break
-  the one thing that style is — a silver ramp with no hue in it at all.
-- **The dark face bends three figures down one edge.** `TextCircular` is the only way to bend text,
-  and an angle of 0° is 12 o'clock. All three run down the right rim now: the heart rate 63–76°
-  `CLOCKWISE` (glyph tops facing out, the number reading downward), the charge 94–115° the same way,
-  and the steps 141–119° `COUNTER_CLOCKWISE` (tops facing in, so the number reads upright instead of
-  hanging upside down off the curve). Starting at 58° keeps the first block clear of the right ear —
-  the mark's hairline is already 20 px further in there — and stopping at 150° keeps the last one
-  clear of the right arm; `check_watchface.py` measures both against the mark's own ink.
+  `clamp(22 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 22)` (the cell is 30 × 18 on the
+  dashboards; the dark style's head gauge is `clamp(18 * …, 2, 18)` on a 28 × 17 cell). Two
+  `clamp`s: the inner one keeps a bad reading in range, the outer leaves a 2 px sliver so an empty
+  battery still reads as a gauge rather than as nothing. The shapes carry absolute canvas
+  coordinates and the `PartDraw` spans the canvas, so nothing depends on how a renderer offsets a
+  part's own origin. The dark style's gauge sits upright between the ears, where 12 o'clock has no
+  curve to follow; the two dashboards leave theirs upright in the upper-left arc as well. (0.2.4
+  turned the dark one 89° on the rim with a normalized pivot; 0.2.5 lifted it off the rim.)
+- **A charge reads in three steps, and each step is a Condition branch.** WFF v2 has no colour
+  `Transform` for a shape's fill, so the scale is the same trick the weather uses: `<= 20` and
+  `<= 50` are declared in one `<Condition>`'s `<Expressions>`, one `Compare` branch draws the gauge
+  and the figure in `#E57373`, a second draws the amber `#E5B85C`, and the `Default` branch keeps the
+  green `#5EC27E`. A Condition draws the first `Compare` that holds, which is why the darkest step
+  is declared first. GitHub Dev Mono deliberately has no second or third branch: a hue would break
+  the one thing that style is — a silver ramp with nothing warm in it at all.
+- **The dark face reads the rim symmetric about 3 o'clock.** `TextCircular` is the only way to bend
+  text, and an angle of 0° is 12 o'clock. The heart rate comes down from 1 o'clock on 67–81°
+  `CLOCKWISE` (glyph tops facing out), the steps come up from 6 o'clock on 133–110°
+  `COUNTER_CLOCKWISE` (tops facing in, so the count reads upright instead of hanging upside down off
+  the curve), and both start with their icon the way the eye expects. 9 o'clock carries the Copilot
+  mark and the notification count upright instead — there is nothing to follow there, and a count
+  that small is easier to read straight. `check_watchface.py` measures every one of them against the
+  mark's own ink and the r = 222 bezel.
 - **Weather arrives as a condition, not a promise.** `[WEATHER.IS_AVAILABLE]` is checked in a
   `<Condition>`: the live figures are the `Compare` branch, and a `<Default>` branch draws a quiet
   placeholder for the phone that has not handed weather to the watch. Reading
@@ -320,7 +332,8 @@ python3 tools/check_watchface.py               # refs, fonts, data sources, styl
 
 `check_watchface.py` also fails when a `Template` uses `%s` on a number (or `%d` on a string), when
 a drawable is carried but never drawn, when the style configuration and the Scene disagree about
-their option ids, when a gauge loses its `[BATTERY_PERCENT]` `Transform` or its angle on the rim, when
+their option ids, when a gauge loses its `[BATTERY_PERCENT]` `Transform`, when a charge step loses
+its ink or its place in the scale (or GitHub Dev Mono grows one), when
 a bright part has no `AMBIENT` twin, when a dashboard colour is outside its own palette (or brings
 back 0.2.1's white and neon), when `bg_octocat_dev.png` or `bg_octocat_dev_mono.png` stops matching
 the artwork it was derived from, when a dashboard box or shape reaches past the r = 222 bezel or an

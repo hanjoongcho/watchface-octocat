@@ -20,6 +20,10 @@ Outputs
     app/src/main/res/drawable-nodpi/icon_weather_mono.png    48 x 48 the same sun, in monochrome
     app/src/main/res/drawable-nodpi/icon_bell.png            16 x 16 notification bell (#DCE3EC)
     app/src/main/res/drawable-nodpi/preview.png               picker preview of style 1, 450 x 450
+
+icon_copilot.png is the one drawable this script does not draw: it is the user's own Copilot mark,
+cropped to 56 x 56 into drawable-nodpi. The script only reads it, so re-running it never touches
+that file; the preview pastes it into its 34 px box the way the face does.
     docs/preview.png                                          style 1, in a Galaxy Watch 7 mockup
     docs/preview-dev.png                                      style 2, in a Galaxy Watch 7 mockup
     docs/preview-dev-mono.png                                 style 3, in a Galaxy Watch 7 mockup
@@ -41,10 +45,15 @@ smoothed (bicubic upscale, light Gaussian blur, threshold), and the whole drawin
 4x and averaged down, which is what gives the hairline its clean anti-aliasing.
 
 The composition is centered on the vertical axis (x = 225). On the body it carries the date, the
-clock and the weather — a 52 px icon with the temperature under it — at full size, and on the round
-bezel outside the cat it curves all three figures down the right edge, below the right ear: the
-heart rate, then the charge, then today's steps. Those figures follow the rim at RADIUS = 202, with
+clock and the weather — a 52 px icon with the temperature under it — at full size; between the ears,
+above the head, it carries the charge as a small horizontal gauge with its percentage beside it; and
+on the round bezel it holds three more readings: the Copilot mark with the unread notification count
+above it at 9 o'clock, the heart rate coming down from 1 o'clock and today's steps coming up from 6
+o'clock, symmetric about 3 o'clock. The two bezel figures follow the rim at RING_RADIUS = 200, with
 their icons 4 px inside it and turned to sit on the curve the way the digits beside them do.
+
+The charge is the one reading with three inks: green (#5EC27E) at 51 % and above, amber (#E5B85C)
+at 21 to 50 %, and the soft red (#E57373) at 20 % or below, on the gauge and on its figure together.
 
 The bezel icons are drawn at 56 x 56 — twice the 28 px box they occupy — so the renderer halves a
 crisp, anti-aliased drawing instead of enlarging a 28 px one, and a rotated icon shows no staircase
@@ -90,6 +99,23 @@ STEPS_DARK = (210, 220, 230)   # #D2DCE6
 HEART_ICON_INK = (248, 113, 113)  # #F87171 soft coral
 ALERT_INK = (229, 115, 115)        # #E57373, the low-battery warning red
 
+# The charge speaks in three inks, from 0.2.5 on: a soft red at 20 % or below, a warm amber through
+# the middle, and green once there is more than half a battery left. Both Octocat Dark and GitHub Dev
+# read the charge this way; GitHub Dev Mono keeps its silver, because a single hue would break the one
+# thing that style is.
+BATTERY_GREEN = (94, 194, 126)     # #5EC27E, 51 % and above
+BATTERY_AMBER = (229, 184, 92)     # #E5B85C, 21 - 50 %
+BATTERY_RED = ALERT_INK            # #E57373, 20 % and below
+BATTERY_STEPS = ((20, BATTERY_RED), (50, BATTERY_AMBER), (100, BATTERY_GREEN))
+
+
+def battery_ink(percent: int) -> tuple[int, int, int]:
+    """The ink a charge is drawn in: the first step it fits under, red first, green last."""
+    for limit, ink in BATTERY_STEPS:
+        if percent <= limit:
+            return ink
+    return BATTERY_GREEN
+
 # --- silhouette rendering --------------------------------------------------
 SUPERSAMPLE = 4                # draw at 1800 x 1800, average down to 450 x 450
 MARK_SCALE = 1.10              # 1.10x around the center, ears and tail inside the bezel
@@ -114,71 +140,76 @@ WEATHER_TEMP_Y = 376
 WEATHER_TEMP_BOX = (125, WEATHER_TEMP_Y - 20, 200, 40)   # "21C", 26 px, centred on (225, 376)
 
 
-# Bezel ring. 0.2.4 puts the whole read-out down one side: the right edge has no tail on it, so the
-# three figures sit there, top to bottom, starting just under the right ear. Angles are degrees
-# clockwise from 12 o'clock, the way TextCircular reads them.
+# Bezel ring. 0.2.5 splits the rim in two, symmetric about 3 o'clock: the heart rate comes down from
+# 1 o'clock, the steps come up from 6 o'clock, and 9 o'clock carries the Copilot mark with the unread
+# notification count above it. The charge left the rim altogether and sits between the ears at 12.
+# Angles are degrees clockwise from 12 o'clock, the way TextCircular reads them.
 #
-#   heart    icon at 58 deg,   [HEART_RATE]      63 -> 76  CLOCKWISE (reads downward)
-#   battery  icon at 89 deg,   [BATTERY_PERCENT]% 94 -> 115 CLOCKWISE (reads downward)
-#   steps    icon at 146 deg,  [STEP_COUNT]     141 -> 119 COUNTER_CLOCKWISE (reads upward,
+#   heart    icon at 62 deg,   [HEART_RATE]      67 -> 81  CLOCKWISE (reads downward)
+#   steps    icon at 138 deg,  [STEP_COUNT]     133 -> 110 COUNTER_CLOCKWISE (reads upward,
 #                                                                            upright)
 #
-# Each arc is long enough for the widest reading it can carry: three digits of heart rate (13 deg at
-# 24 px), "100%" (21 deg) and five digits of steps (22 deg). The heart stops at 76 deg because the
-# right ear's hairline reaches r = 176 at 58 deg: below it the head is 20 px further in, which is
-# what leaves the room for an icon at r = 198 without touching the mark.
-RING_RADIUS = 202
+# Each arc is long enough for the widest reading it can carry: three digits of heart rate (45 px at
+# 24 px, 13 deg at r = 200) and five digits of steps (75 px, 22 deg). The heart stops at 62 deg because
+# the right ear's hairline reaches r = 176 at 58 deg: below it the head is 20 px further in, which is
+# what leaves the room for an icon at r = 196 without touching the mark.
+RING_RADIUS = 200
 RING_BOX = (CENTER_X - RING_RADIUS, CENTER_Y - RING_RADIUS, 2 * RING_RADIUS, 2 * RING_RADIUS)
 CIRCULAR_PART_BOX = (0, 0, 450, 450)   # the PartText wrapper; TextCircular places the glyphs
 
 # Every bezel icon occupies a 28 px box on the face and is drawn at 56 px (ICON_PIXEL_SIZE): the
 # renderer halves a crisp drawing instead of enlarging a small one, so the turned icon on the rim
-# has no jagged edge. The box rides 4 px inside the figures' ring — at r = 202 the far corner of a
+# has no jagged edge. The box rides 4 px inside the figures' ring — at r = 200 the far corner of a
 # 28 px box would land on the r = 222 edge the round glass crops to.
 METRIC_ICON_SIZE = 28
 METRIC_ICON_RADIUS = RING_RADIUS - 4
 ICON_PIXEL_SIZE = METRIC_ICON_SIZE * 2
 
-HEART_ARC = (63, 76)                   # startAngle, endAngle, CLOCKWISE (reads downward)
-BATTERY_ARC = (94, 115)                # startAngle, endAngle, CLOCKWISE (reads downward)
-STEPS_ARC = (141, 119)                 # startAngle, endAngle, COUNTER_CLOCKWISE (reads upward)
+HEART_ARC = (67, 81)                   # startAngle, endAngle, CLOCKWISE (reads downward)
+STEPS_ARC = (133, 110)                 # startAngle, endAngle, COUNTER_CLOCKWISE (reads upward)
 
-HEART_ICON_ANGLE = 58.0                # the heart sits at the top of its block, on the ring
-BATTERY_ICON_ANGLE = 89.0
-STEPS_ICON_ANGLE = 146.0
+HEART_ICON_ANGLE = 62.0                # the heart sits at the top of its block, on the ring
+STEPS_ICON_ANGLE = 138.0
 # How far each icon is turned on the ring, in degrees clockwise (the PartImage angle). A CLOCKWISE
 # block has its icon's top facing out; a COUNTER_CLOCKWISE one faces in, the way its digits do.
-HEART_ICON_TURN = HEART_ICON_ANGLE % 360                  # 58
-BATTERY_ICON_TURN = BATTERY_ICON_ANGLE % 360              # 89
-STEPS_ICON_TURN = (STEPS_ICON_ANGLE + 180) % 360          # 325
+HEART_ICON_TURN = HEART_ICON_ANGLE % 360                  # 62
+STEPS_ICON_TURN = (STEPS_ICON_ANGLE + 180) % 360          # 318
 
 HEART_ICON_SIZE = METRIC_ICON_SIZE
 STEPS_ICON_SIZE = METRIC_ICON_SIZE
 
-# The charge is not an icon any more: it is a live gauge, drawn as vectors like the two dashboards'
-# batteries, and turned 89 degrees on the rim the same way the heart and the footsteps are. The
-# shapes live on the 28-unit grid the old icon was drawn on — cell 19 x 12 with its terminal on the
-# right, and a bar inside that follows the charge from a 2 px sliver to the cell's full inner width.
-# They are carried in canvas coordinates because the PartDraw spans the canvas, exactly as the two
-# dashboards' gauges do; `angle` and `pivotX/pivotY` turn them about the centre of the block.
-BATTERY_ICON_TURN = BATTERY_ICON_ANGLE % 360              # 89
-BATTERY_CELL = (3.0, 8.0, 19.0, 12.0)      # x, y, width, height, in the 28-unit grid
-BATTERY_CELL_RADIUS = 2.5
-BATTERY_NUB = (22.0, 11.0, 3.0, 6.0)
-BATTERY_NUB_RADIUS = 1.0
-BATTERY_FILL = (5.0, 10.0, 14.0, 8.0)      # the bar at its full width
-BATTERY_FILL_RADIUS = 1.5
-BATTERY_STROKE = 2
-# The cell is the dim figure grey and the bar the mark's silver, the way the dashboards pair a dim
-# cell with a brighter bar: at 28 px a silver outline around a dim bar merges into one pale blob,
-# while this keeps the level readable. A charge at or below 20 % turns the whole glyph #E57373.
-BATTERY_CELL_INK = (158, 170, 185)     # #9EAAB9, the cell and its terminal
-BATTERY_BAR_INK = (210, 220, 230)      # #D2DCE6, the bar at a healthy charge
+# --- style 1: the charge between the ears -----------------------------------
+# 0.2.5 lifts the charge off the rim and puts it where the mark has nothing: the gap between the two
+# ears, above the head, at 12 o'clock. It is the same live gauge the dashboards draw, laid on its
+# side and left upright — a 28 x 17 cell with its terminal on the right and a bar that follows the
+# charge — with the percentage beside it in the same ink. The block is centred on x = 225 and its
+# middle sits on y = 39, nine pixels above the top of the ears' hairline (r = 161 at 12 o'clock).
+HEAD_BATTERY_CELL = (186, 30, 28, 17)      # x, y, width, height, on the 450 x 450 canvas
+HEAD_BATTERY_CELL_RADIUS = 3
+HEAD_BATTERY_NUB = (214, 35, 3, 7)
+HEAD_BATTERY_NUB_RADIUS = 1
+HEAD_BATTERY_FILL = (190, 34, 18, 9)       # the bar at its full width
+HEAD_BATTERY_FILL_RADIUS = 1.5
+HEAD_BATTERY_STROKE = 2
+HEAD_BATTERY_TEXT_BOX = (222, 23, 60, 32)  # "82%", 22 px, ink from x = 222, centre y 39
+HEAD_BATTERY_BAR = "clamp(18 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 18)"
+
+# --- style 1: the Copilot mark at 9 o'clock ---------------------------------
+# The left of the mark is the tail, so the room there is at 9 o'clock rather than beside the cheek:
+# a 34 px Copilot mark, upright, centred on (38, 234), with the unread notification count above its
+# head at (38, 200). icon_copilot.png is the user's own drawing, cropped to 56 x 56 and pasted into
+# the 34 px box, so the renderer halves it and the line stays clean.
+COPILOT_ICON_SIZE = 34
+COPILOT_ICON_BOX = (38 - COPILOT_ICON_SIZE // 2, 234 - COPILOT_ICON_SIZE // 2,
+                    COPILOT_ICON_SIZE, COPILOT_ICON_SIZE)
+NOTIFICATIONS_BOX = (15, 183, 46, 34)      # "3", 23 px, centred on (38, 200)
 
 SIZES = {
     "date": 25,
     "time": 94,
     "weather": 26,
+    "battery_head": 22,
+    "notifications": 23,
     "bezel": 24,
 }
 
@@ -188,6 +219,7 @@ PREVIEW_TEXT = {
     "time": "12:34",
     "weather": "21C",
     "battery": "64%",
+    "notifications": "3",
     "steps": "4662",
     "heart": "72",
 }
@@ -228,6 +260,10 @@ DEV_PANEL_EDGE = (31, 41, 55)        # #1F2937
 # beside it turn #E57373, so a low battery reads before the number is read. GitHub Dev Mono has no
 # such ink — its silver ramp is the point of that style.
 DEV_ALERT = ALERT_INK                # #E57373
+# From 0.2.5 the charge speaks in three inks here too: the bar and its figure are green above 50 %,
+# #E5B85C through the middle and DEV_ALERT at 20 % or below. The cell keeps its silver in all three —
+# the last two colors are also what the dark style's head gauge uses.
+DEV_AMBER = BATTERY_AMBER            # #E5B85C
 
 DEV_GAUGE_BOX = (0, 0, 450, 450)             # the PartDraw spans the canvas
 # 0.2.1 spent the freed header row on a 44 x 30 gauge and a 30 px temperature. 0.2.2 hands the row
@@ -365,6 +401,7 @@ DEV_INKS = {
     "sage_light": DEV_SAGE_LIGHT,
     "sage_deep": DEV_SAGE_DEEP,
     "silver": DEV_SILVER,
+    "battery": battery_ink(DEV_PREVIEW_PERCENT),
     "panel": DEV_PANEL,
     "panel_edge": DEV_PANEL_EDGE,
     "code_inks": DEV_CODE_INKS,
@@ -395,23 +432,6 @@ def icon_box(angle: float, size: int,
 
 HEART_ICON_BOX = icon_box(HEART_ICON_ANGLE, HEART_ICON_SIZE, METRIC_ICON_RADIUS)
 STEPS_ICON_BOX = icon_box(STEPS_ICON_ANGLE, STEPS_ICON_SIZE, METRIC_ICON_RADIUS)
-BATTERY_GAUGE_BOX = icon_box(BATTERY_ICON_ANGLE, METRIC_ICON_SIZE, METRIC_ICON_RADIUS)
-
-# The gauge's three shapes in canvas coordinates: the 28-unit grid, offset by the block's corner.
-BATTERY_GAUGE_CELL = (BATTERY_GAUGE_BOX[0] + BATTERY_CELL[0], BATTERY_GAUGE_BOX[1] + BATTERY_CELL[1],
-                     BATTERY_CELL[2], BATTERY_CELL[3])
-BATTERY_GAUGE_NUB = (BATTERY_GAUGE_BOX[0] + BATTERY_NUB[0], BATTERY_GAUGE_BOX[1] + BATTERY_NUB[1],
-                    BATTERY_NUB[2], BATTERY_NUB[3])
-BATTERY_GAUGE_FILL = (BATTERY_GAUGE_BOX[0] + BATTERY_FILL[0], BATTERY_GAUGE_BOX[1] + BATTERY_FILL[1],
-                     BATTERY_FILL[2], BATTERY_FILL[3])
-# The point the PartDraw turns about: the centre of the block, normalized over the 450 x 450 canvas
-# the part spans. Written out to six places so the XML and this file carry the same number.
-BATTERY_GAUGE_PIVOT = (round((BATTERY_GAUGE_BOX[0] + METRIC_ICON_SIZE / 2) / CANVAS, 6),
-                       round((BATTERY_GAUGE_BOX[1] + METRIC_ICON_SIZE / 2) / CANVAS, 6))
-
-# A charge at or below 20 % is drawn in a soft red rather than the silver, on the bar and on the
-# figure beside it. GitHub Dev Mono keeps its silver: that style has no hue at all.
-BATTERY_LOW_PERCENT = 20
 
 
 # --- silhouette ------------------------------------------------------------
@@ -523,37 +543,25 @@ def _draw_steps(size: int = ICON_PIXEL_SIZE, grid: int = 32) -> Image.Image:
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def _draw_battery_gauge(size: int = METRIC_ICON_SIZE, percent: int = 64) -> Image.Image:
-    """Style 1's charge, drawn as the live gauge the face draws: cell, terminal, and the bar.
+def draw_head_battery(canvas: Image.Image, percent: int = PREVIEW_PERCENT) -> None:
+    """Style 1's charge between the ears, drawn as the live gauge the face draws.
 
-    The vectors are on the 28-unit grid, rendered at 4x and averaged down into a `size` tile so the
-    preview shows the same shape the renderer draws from the XML — the cell stroke, its terminal on
-    the right and the bar inside at `percent` of the cell's inner width. Turned by the block's angle
-    when it is pasted, the terminal points down the rim toward the percentage.
+    Same vectors as the XML: a 28 x 17 cell with its terminal on the right and a bar inside it at
+    `percent` of 18 px. It stands upright at 12 o'clock now, so nothing is turned and the shapes are
+    plain canvas coordinates — the ink is the step the charge falls in, red, amber or green, and the
+    percentage beside it is drawn in the same one.
     """
-    side = size * SUPERSAMPLE
-    image = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    unit = side / 28.0
-    ink = (*BATTERY_CELL_INK, 255)
-    bar = (*BATTERY_BAR_INK, 255)
+    ink = battery_ink(percent)
+    draw_gauge(canvas, percent, body=HEAD_BATTERY_CELL, nub=HEAD_BATTERY_NUB,
+               fill=HEAD_BATTERY_FILL, ink=ink, body_radius=HEAD_BATTERY_CELL_RADIUS,
+               nub_radius=HEAD_BATTERY_NUB_RADIUS, fill_radius=HEAD_BATTERY_FILL_RADIUS,
+               stroke=HEAD_BATTERY_STROKE, fill_ink=ink)
 
-    def box(*values: float) -> list[float]:
-        return [value * unit for value in values]
 
-    draw.rounded_rectangle(box(BATTERY_CELL[0], BATTERY_CELL[1],
-                               BATTERY_CELL[0] + BATTERY_CELL[2], BATTERY_CELL[1] + BATTERY_CELL[3]),
-                           radius=BATTERY_CELL_RADIUS * unit, outline=ink,
-                           width=int(round(BATTERY_STROKE * unit)))
-    draw.rounded_rectangle(box(BATTERY_NUB[0], BATTERY_NUB[1],
-                               BATTERY_NUB[0] + BATTERY_NUB[2], BATTERY_NUB[1] + BATTERY_NUB[3]),
-                           radius=BATTERY_NUB_RADIUS * unit, fill=ink)
-    # The bar never disappears: a 2 px sliver keeps an empty battery reading as a gauge.
-    width = max(2.0, BATTERY_FILL[2] * max(0, min(100, percent)) / 100)
-    draw.rounded_rectangle(box(BATTERY_FILL[0], BATTERY_FILL[1],
-                               BATTERY_FILL[0] + width, BATTERY_FILL[1] + BATTERY_FILL[3]),
-                           radius=BATTERY_FILL_RADIUS * unit, fill=bar)
-    return image.resize((size, size), Image.Resampling.LANCZOS)
+def load_copilot_icon() -> Image.Image:
+    """The user's Copilot mark, straight out of drawable-nodpi — this script never writes it."""
+    with Image.open(DRAWABLE / "icon_copilot.png") as image:
+        return image.convert("RGBA")
 
 
 def build_icons() -> dict[str, Image.Image]:
@@ -620,13 +628,15 @@ def draw_gauge(canvas: Image.Image, percent: int,
                            radius=fill_radius, fill=(*fill_ink, 255))
 
 
-def build_preview(background: Image.Image, icons: dict[str, Image.Image]) -> Image.Image:
+def build_preview(background: Image.Image, icons: dict[str, Image.Image],
+                  copilot: Image.Image) -> Image.Image:
     canvas = background.copy().convert("RGBA")
 
-    def line(box, key, ink):
+    def line(box, key, ink, anchor: str = "mm", size: int | None = None):
         x, y, width, height = box
-        ImageDraw.Draw(canvas).text((x + width / 2, y + height / 2), PREVIEW_TEXT[key],
-                                    font=load_font(SIZES[key]), fill=ink, anchor="mm")
+        point = {"mm": (x + width / 2, y + height / 2), "lm": (x, y + height / 2)}[anchor]
+        ImageDraw.Draw(canvas).text(point, PREVIEW_TEXT[key], font=load_font(size or SIZES[key]),
+                                    fill=ink, anchor=anchor)
 
     line(DATE_BOX, "date", DATE_INK)
     line(TIME_BOX, "time", TIME_INK)
@@ -635,17 +645,23 @@ def build_preview(background: Image.Image, icons: dict[str, Image.Image]) -> Ima
     _paste_icon(canvas, icons["icon_weather_large"], WEATHER_ICON_BOX)
     line(WEATHER_TEMP_BOX, "weather", TIME_INK)
 
+    # The charge between the ears: the live gauge with its percentage beside it, both in the step
+    # the charge falls in — green from 51 %, amber through the middle, red at 20 % or below.
+    draw_head_battery(canvas, PREVIEW_PERCENT)
+    line(HEAD_BATTERY_TEXT_BOX, "battery", battery_ink(PREVIEW_PERCENT), "lm",
+         SIZES["battery_head"])
+
+    # The Copilot mark at 9 o'clock, upright, with the unread notification count over its head.
+    _paste_icon(canvas, copilot, COPILOT_ICON_BOX)
+    line(NOTIFICATIONS_BOX, "notifications", DATE_INK)
+
     # Bezel icons, placed and turned the way the XML turns their PartImage: the 56 px drawing is
-    # turned first, then halved into the 28 px box the face gives it. The charge is not an icon but
-    # a gauge, so it is drawn as the vectors the XML carries and turned by the block's angle.
+    # turned first, then halved into the 28 px box the face gives it.
     _bezel_icon(canvas, icons["icon_heart"], HEART_ICON_BOX, HEART_ICON_TURN)
-    _bezel_icon(canvas, _draw_battery_gauge(percent=PREVIEW_PERCENT), BATTERY_GAUGE_BOX,
-                BATTERY_ICON_TURN)
     _bezel_icon(canvas, icons["icon_steps"], STEPS_ICON_BOX, STEPS_ICON_TURN)
 
     bezel_font = load_font(SIZES["bezel"])
     draw_arc_text(canvas, PREVIEW_TEXT["heart"], bezel_font, BEZEL_INK, HEART_ARC, "CLOCKWISE")
-    draw_arc_text(canvas, PREVIEW_TEXT["battery"], bezel_font, BEZEL_INK, BATTERY_ARC, "CLOCKWISE")
     draw_arc_text(canvas, PREVIEW_TEXT["steps"], bezel_font, BEZEL_INK, STEPS_ARC,
                   "COUNTER_CLOCKWISE")
 
@@ -801,9 +817,9 @@ def build_style2_preview(background: Image.Image, icons: dict[str, Image.Image],
 
     draw_gauge(canvas, DEV_PREVIEW_PERCENT, body=DEV_BATTERY_BODY, nub=DEV_BATTERY_NUB,
                fill=DEV_BATTERY_FILL, ink=inks["silver"], body_radius=DEV_BATTERY_RADIUS,
-               nub_radius=1, fill_radius=2, stroke=2, fill_ink=inks["text"])
+               nub_radius=1, fill_radius=2, stroke=2, fill_ink=inks["battery"])
     _dev_part(canvas, "battery", DEV_BATTERY_BOX, DEV_PREVIEW["battery"],
-              DEV_SIZES["battery"], inks["text"])
+              DEV_SIZES["battery"], inks["battery"])
     _dev_part(canvas, "battery_label", DEV_BATTERY_LABEL_BOX, "BATTERY", DEV_SIZES["label"],
               inks["tertiary"])
 
@@ -881,6 +897,7 @@ MONO_INKS = {
     "sage_light": MONO_TEXT,
     "sage_deep": MONO_DIM,
     "silver": MONO_SILVER,
+    "battery": MONO_TEXT,           # no hue at all: the charge stays in the silver ramp
     "panel": DEV_PANEL,              # the near-black pill fills are the same two dark surfaces
     "panel_edge": DEV_PANEL_EDGE,
     "code_inks": MONO_CODE_INKS,
@@ -1150,7 +1167,11 @@ def main() -> None:
     for name, icon in icons.items():
         icon.save(DRAWABLE / f"{name}.png")
 
-    preview = build_preview(background, icons)
+    # icon_copilot.png is read, never written: it is the user's own drawing, sitting in drawable-nodpi
+    # at the 56 px it was cropped to. The preview pastes it into its 34 px box like the face does.
+    copilot = load_copilot_icon()
+
+    preview = build_preview(background, icons, copilot)
     preview.save(DRAWABLE / "preview.png")
     dark_mockup = build_watch_mockup(preview)
     dark_mockup.save(DOCS / "preview.png")
@@ -1187,6 +1208,7 @@ def main() -> None:
     print(f"bg_octocat_dark {background.size}")
     for name, icon in icons.items():
         print(f"{name:20s} {icon.size}")
+    print(f"{'icon_copilot':20s} {copilot.size} (read from drawable-nodpi, not written)")
     print(f"preview             {preview.size} (picker), {dark_mockup.size} (README) {dark_mockup.mode}")
     print(f"{DEV_BG} {dev_background.size}")
     for name, icon in dev_icons.items():
