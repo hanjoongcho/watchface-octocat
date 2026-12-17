@@ -146,6 +146,8 @@ def validate_schema(schema_path: Path, document: Path) -> list[str]:
             return []
         except xmlschema.XMLSchemaValidationError as exc:
             return [f"watchface.xml: {exc.reason} ({exc.path})"]
+        except Exception as exc:  # not well-formed XML at all: the parse check says so already
+            return [f"watchface.xml: could not be validated against the WFF schema ({exc})"]
 
     try:
         from lxml import etree
@@ -193,14 +195,19 @@ def check_templates(problems: list[str], path: Path, tree: ET.ElementTree) -> No
 
 
 # The icons, and the sizes tools/gen_assets.py draws them at: native resolution, so the renderer
-# never has to scale them. icon_weather_large is the 52 px copy the dark style's body uses,
-# icon_weather_mono and icon_heart_mono are the monochrome twins style 3 draws with.
-ICON_SIZES = {"icon_heart": 28, "icon_steps": 32, "icon_battery": 28,
+# never has to scale them up. The four bezel and heart icons are 56 px drawings — twice the 28 px box
+# the face gives them — so the renderer halves a crisp image and a turned edge has no staircase;
+# icon_weather_large is the 52 px copy the dark style's body uses, icon_weather_mono and
+# icon_heart_mono are the monochrome twins style 3 draws with.
+ICON_SIZES = {"icon_heart": 56, "icon_steps": 56, "icon_heart_mono": 56,
               "icon_weather": 48, "icon_weather_large": 52,
-              "icon_weather_mono": 48, "icon_heart_mono": 20, "icon_bell": 16}
+              "icon_weather_mono": 48, "icon_bell": 16}
 
 # The round glass: the device crops everything outside this circle around the canvas centre, while
-# the preview in docs/ is a full square and would happily show it.
+# the preview in docs/ is a full square and would happily show it. CANVAS is the square the face is
+# laid out on, which is also the box a full-canvas PartDraw spans — and so the size its normalized
+# pivot is scaled by.
+CANVAS = 450
 BEZEL_CENTER = (225, 225)
 BEZEL_RADIUS = 222
 
@@ -213,12 +220,19 @@ STYLE_OPTIONS = ("dark", "dev", "mono")
 STYLE2_PREFIXES = {"dev": "GitHub Dev", "mono": "GitHub Dev Mono"}
 
 # Parts of the dark style that belong to the bright face only: each must be invisible in AMBIENT.
-METRIC_PARTS = ("battery_icon", "battery", "heart_icon", "heart_rate", "steps_icon", "steps",
+METRIC_PARTS = ("battery_gauge", "battery_gauge_low", "battery", "battery_low",
+                "heart_icon", "heart_rate", "steps_icon", "steps",
                 "weather_icon", "weather_temp", "weather_icon_off", "weather_none")
+
+# Every live charge on the face. Each one has to carry a [BATTERY_PERCENT] Transform on its bar;
+# mono has a single gauge — its silver ramp leaves no room for a warning ink — so the low-battery
+# copy exists only for GitHub Dev.
+BATTERY_GAUGES = ("battery_gauge", "battery_gauge_low",
+                  "dev_battery_gauge", "dev_battery_gauge_low", "mono_battery_gauge")
 
 # Parts of a dashboard (by role, without its prefix) that belong to the bright face only.
 STYLE2_BRIGHT_ROLES = (
-    "battery_gauge", "battery", "battery_label",
+    "battery_gauge", "battery_gauge_low", "battery", "battery_low", "battery_label",
     "weather_icon", "weather_temp", "weather_condition", "weather_range",
     "weather_icon_off", "weather_none", "weather_note",
     "date", "rule", "steps_icon", "steps", "heart_icon", "heart",
@@ -236,7 +250,7 @@ STYLE2_AMBIENT_TWINS = (("date", "date_ambient"), ("clock_colon", "clock_colon_a
 STYLE2_PALETTES = {
     "dev": ("DEV_TEXT", "DEV_TEXT_SECOND", "DEV_TEXT_TERTIARY", "DEV_SAGE", "DEV_SAGE_LIGHT",
             "DEV_SAGE_DEEP", "DEV_BLUE", "DEV_PURPLE", "DEV_CODE_INK", "DEV_SILVER", "DEV_PANEL",
-            "DEV_PANEL_EDGE"),
+            "DEV_PANEL_EDGE", "DEV_ALERT"),
     "mono": ("MONO_TEXT", "MONO_TEXT_SECOND", "MONO_TEXT_TERTIARY", "MONO_SILVER", "MONO_DIM",
              "DEV_PANEL", "DEV_PANEL_EDGE"),
 }
@@ -618,12 +632,12 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
 
     parts = _named_parts(dark)
 
-    # The charge left the body at 0.2.3: the weather took its rows and the battery moved to the
-    # top-right bezel. A gauge left behind in the body would draw a second, static battery.
-    if "battery_gauge" in parts or any(element.get("name") == "battery_gauge"
-                                       for element in dark.iter("PartDraw")):
-        problems.append("watchface.xml: the dark style still draws a battery_gauge on the body; "
-                        "0.2.3 moved the charge to the top-right bezel")
+    # The charge is a live gauge on the right edge, not a picture: the static icon the style carried
+    # up to 0.2.3 would draw a second, dead battery beside the live one.
+    for image in dark.iter("Image"):
+        if image.get("resource") == "icon_battery":
+            problems.append("watchface.xml: the dark style still draws icon_battery; 0.2.4 makes the "
+                            "charge a live PartDraw gauge")
 
     _compare_boxes(problems, parts, {
         "octocat": (0, 0, 450, 450),
@@ -634,10 +648,10 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
         "weather_none": gen_assets.WEATHER_TEMP_BOX,
         "heart_icon": gen_assets.HEART_ICON_BOX,
         "steps_icon": gen_assets.STEPS_ICON_BOX,
-        "battery_icon": gen_assets.BATTERY_ICON_BOX,
         "heart_rate": gen_assets.CIRCULAR_PART_BOX,
         "steps": gen_assets.CIRCULAR_PART_BOX,
         "battery": gen_assets.CIRCULAR_PART_BOX,
+        "battery_low": gen_assets.CIRCULAR_PART_BOX,
     }, "Octocat Dark")
 
     # The clock line is a TimeText child, which carries no name: compare it by its box.
@@ -655,6 +669,7 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
     arcs = {
         "heart_rate": (gen_assets.HEART_ARC, "CLOCKWISE"),
         "battery": (gen_assets.BATTERY_ARC, "CLOCKWISE"),
+        "battery_low": (gen_assets.BATTERY_ARC, "CLOCKWISE"),
         "steps": (gen_assets.STEPS_ARC, "COUNTER_CLOCKWISE"),
     }
     for name, (arc, direction) in arcs.items():
@@ -686,11 +701,10 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
                 f"uses is {wanted_size} (r = {gen_assets.RING_RADIUS})"
             )
 
-    # The icons have to be turned by the angle their ring position puts them at, or the picture on
-    # the wrist and the picture in the READMEs face different ways.
+    # The heart and the footsteps have to be turned by the angle their ring position puts them at,
+    # or the picture on the wrist and the picture in the READMEs face different ways.
     icon_angles = {"heart_icon": gen_assets.HEART_ICON_TURN,
-                   "steps_icon": gen_assets.STEPS_ICON_TURN,
-                   "battery_icon": gen_assets.BATTERY_ICON_TURN}
+                   "steps_icon": gen_assets.STEPS_ICON_TURN}
     for name, angle in icon_angles.items():
         element = parts.get(name)
         if element is None:
@@ -700,6 +714,40 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
             problems.append(
                 f"watchface.xml: {name} is turned {actual:g} degrees, but tools/gen_assets.py "
                 f"turns the preview icon {angle % 360:g} degrees"
+            )
+
+    # The charge is a gauge: a cell, a terminal and a bar that follows [BATTERY_PERCENT], turned on
+    # the rim about the centre of the block, drawn twice — silver above 20 %, red at or below it.
+    for name in ("battery_gauge", "battery_gauge_low"):
+        gauge = [element for element in dark.iter("PartDraw")
+                 if element.get("name") == name]
+        if not gauge:
+            problems.append(f"watchface.xml: the dark style has no {name} PartDraw, so its charge "
+                            "would not be a live gauge")
+            continue
+        element = gauge[0]
+        actual = float(element.get("angle", 0)) % 360
+        if abs(actual - gen_assets.BATTERY_ICON_TURN % 360) > 0.01:
+            problems.append(
+                f"watchface.xml: {name} is turned {actual:g} degrees, but the block it fills sits "
+                f"at {gen_assets.BATTERY_ICON_TURN % 360:g} degrees on the rim"
+            )
+        pivot = (round(float(element.get("pivotX", -1)), 6),
+                 round(float(element.get("pivotY", -1)), 6))
+        if pivot != gen_assets.BATTERY_GAUGE_PIVOT:
+            problems.append(
+                f"watchface.xml: {name} turns about pivotX/pivotY {pivot}, but "
+                f"tools/gen_assets.py turns it about {gen_assets.BATTERY_GAUGE_PIVOT} — the centre "
+                "of its 28 px block"
+            )
+        shapes = [_box(shape) for shape in element.iter("RoundRectangle")]
+        wanted_shapes = [gen_assets.BATTERY_GAUGE_CELL, gen_assets.BATTERY_GAUGE_NUB,
+                         gen_assets.BATTERY_GAUGE_FILL]
+        if [tuple(round(float(value), 2) for value in shape) for shape in shapes] != \
+                [tuple(round(float(value), 2) for value in shape) for shape in wanted_shapes]:
+            problems.append(
+                f"watchface.xml: {name} draws {shapes}, but tools/gen_assets.py draws the preview "
+                f"gauge from {wanted_shapes}"
             )
 
     check_line_heights(problems, dark, "Octocat Dark", gen_assets.SIZES)
@@ -814,6 +862,11 @@ def check_style2_layout(problems: list[str], watchface: Path, style: str) -> Non
     }
     for index, box in enumerate(gen_assets.DEV_CODE_LINE_BOXES, start=1):
         boxes[f"code_{index}"] = box
+    if style == "dev":
+        # A charge at or below 20 % swaps the gauge and its figure for an #E57373 pair. GitHub Dev
+        # Mono keeps its one silver gauge: that style has no hue to warn with.
+        boxes["battery_gauge_low"] = canvas_part
+        boxes["battery_low"] = gen_assets.DEV_BATTERY_BOX
     _compare_boxes(problems, parts, {f"{prefix}{role}": box for role, box in boxes.items()}, label)
 
     # The clock: the hour and the minute, each with its AMBIENT twin, in the boxes the preview
@@ -836,14 +889,16 @@ def check_style2_layout(problems: list[str], watchface: Path, style: str) -> Non
             problems.append(f"watchface.xml: a {label} TimeText does not say hourFormat=\"24\"")
 
     # The dashboards: the gauge, the rule under the date, the two pills and the bar.
-    gauge = parts.get(f"{prefix}battery_gauge")
-    if gauge is not None:
+    for role in ("battery_gauge", "battery_gauge_low"):
+        gauge = parts.get(f"{prefix}{role}")
+        if gauge is None:
+            continue
         shapes = [_box(shape) for shape in gauge.iter("RoundRectangle")]
         wanted_shapes = [gen_assets.DEV_BATTERY_BODY, gen_assets.DEV_BATTERY_NUB,
                          gen_assets.DEV_BATTERY_FILL]
         if [tuple(shape) for shape in shapes] != [tuple(shape) for shape in wanted_shapes]:
             problems.append(
-                f"watchface.xml: the {label} gauge draws {shapes}, but tools/gen_assets.py "
+                f"watchface.xml: the {label} {role} draws {shapes}, but tools/gen_assets.py "
                 f"draws the preview from {wanted_shapes}"
             )
 
@@ -892,11 +947,131 @@ def check_style2_layout(problems: list[str], watchface: Path, style: str) -> Non
     check_line_heights(problems, option, label, gen_assets.DEV_SIZES)
 
 
+def _rotate(point: tuple[float, float], degrees: float,
+            pivot: tuple[float, float]) -> tuple[float, float]:
+    """A point turned clockwise by `degrees` about `pivot`, the way PartDraw's `angle` turns one."""
+    radians = math.radians(degrees)
+    dx, dy = point[0] - pivot[0], point[1] - pivot[1]
+    return (pivot[0] + dx * math.cos(radians) - dy * math.sin(radians),
+            pivot[1] + dx * math.sin(radians) + dy * math.cos(radians))
+
+
 def _bezel_excess(point: tuple[float, float]) -> float:
     """How far past the round bezel a point sits (negative when it is still on the glass)."""
     dx = point[0] - BEZEL_CENTER[0]
     dy = point[1] - BEZEL_CENTER[1]
     return (dx * dx + dy * dy) ** 0.5 - BEZEL_RADIUS
+
+
+def _mark_profile(name: str = MARK) -> dict[int, float]:
+    """How far the mark's own ink reaches from the centre, per degree clockwise from 12.
+
+    The dark style's read-out shares the rim with the mark, so a figure is only really clear of the
+    ear or the arm when its inner edge sits outside the hairline at that angle. The profile is read
+    from the PNG the watch draws rather than from a number in the layout, so a regenerated mark
+    cannot quietly grow into the figures.
+    """
+    import numpy as np
+    from PIL import Image
+
+    with Image.open(DRAWABLE / f"{name}.png") as image:
+        pixels = np.asarray(image.convert("RGB")).astype(int)
+    ink = np.abs(pixels).sum(axis=2) > 6
+    yy, xx = np.mgrid[0:pixels.shape[0], 0:pixels.shape[1]]
+    radius = np.hypot(xx - BEZEL_CENTER[0], yy - BEZEL_CENTER[1])
+    angle = np.degrees(np.arctan2(xx - BEZEL_CENTER[0], -(yy - BEZEL_CENTER[1]))) % 360
+
+    profile: dict[int, float] = {}
+    bins = np.floor(angle).astype(int) % 360
+    for degree in range(360):
+        selected = (bins == degree) & ink
+        profile[degree] = float(radius[selected].max()) if selected.any() else 0.0
+    return profile
+
+
+def check_dark_bezel(problems: list[str], watchface: Path) -> None:
+    """The dark style's three figures have to sit on the glass and off the mark.
+
+    They all crowd the same rim now — heart rate, charge and steps down the right edge — and the
+    right ear and right arm are close to them at the top and the bottom of that column. So each
+    icon box and each arc's ink band is checked twice: inside the r = 222 circle the device crops
+    to, and outside the mark's own hairline at the angles it covers.
+    """
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        import gen_assets
+    except Exception as exc:
+        print(f"note: skipped the Octocat Dark bezel check ({exc})")
+        return
+
+    option = _style_options(ET.parse(watchface).getroot()).get("dark")
+    if option is None:
+        return  # reported by the layout check
+    parts = _named_parts(option)
+
+    try:
+        profile = _mark_profile()
+    except Exception as exc:
+        print(f"note: skipped the Octocat Dark bezel check ({exc})")
+        return
+
+    def clearance(name: str, point: tuple[float, float]) -> None:
+        excess = _bezel_excess(point)
+        if excess > 0:
+            problems.append(
+                f"watchface.xml: Octocat Dark {name} reaches {point}, {excess:.1f} px outside the "
+                f"r = {BEZEL_RADIUS} bezel around {BEZEL_CENTER}, so the device would crop it"
+            )
+            return
+        dx = point[0] - BEZEL_CENTER[0]
+        dy = point[1] - BEZEL_CENTER[1]
+        angle = int(math.degrees(math.atan2(dx, -dy)) % 360)
+        ink = profile.get(angle, 0.0)
+        if (dx * dx + dy * dy) ** 0.5 - ink < 2.0 and ink > 0:
+            problems.append(
+                f"watchface.xml: Octocat Dark {name} reaches {point}, which sits on the mark's "
+                f"hairline — the ink reaches r = {ink:.0f} at {angle} degrees"
+            )
+
+    icons = {"heart_icon": gen_assets.HEART_ICON_BOX,
+             "steps_icon": gen_assets.STEPS_ICON_BOX}
+    for name, box in icons.items():
+        if name not in parts:
+            continue  # reported by the layout check
+        x, y, width, height = _box(parts[name])
+        for point in ((x, y), (x + width, y), (x, y + height), (x + width, y + height)):
+            clearance(name, (float(point[0]), float(point[1])))
+
+    # The charge's shapes are canvas coordinates turned on the rim, so each corner is turned the way
+    # the PartDraw turns it before it is checked.
+    for gauge in option.iter("PartDraw"):
+        name = gauge.get("name") or ""
+        if not name.startswith("battery_gauge"):
+            continue
+        angle = float(gauge.get("angle", 0))
+        pivot = (float(gauge.get("pivotX", 0.5)) * CANVAS,
+                 float(gauge.get("pivotY", 0.5)) * CANVAS)
+        for shape in gauge.iter("RoundRectangle"):
+            x, y, width, height = _box(shape)
+            for point in ((x, y), (x + width, y), (x, y + height), (x + width, y + height)):
+                clearance(name, _rotate(point, angle, pivot))
+
+    # The figures themselves: an arc's glyphs fill a band about 12 px either side of the ring, and
+    # the tangential half-advance reaches a little further again. Sampling the band at 0.5 degree
+    # steps is enough to catch a digit running into an ear.
+    for name, arc in (("heart_rate", gen_assets.HEART_ARC),
+                      ("battery", gen_assets.BATTERY_ARC),
+                      ("steps", gen_assets.STEPS_ARC)):
+        if name not in parts:
+            continue
+        low, high = min(arc), max(arc)
+        angle = low
+        while angle <= high + 1e-9:
+            for radius in (gen_assets.RING_RADIUS - 12, gen_assets.RING_RADIUS + 12):
+                radians = math.radians(angle)
+                clearance(name, (BEZEL_CENTER[0] + radius * math.sin(radians),
+                                 BEZEL_CENTER[1] - radius * math.cos(radians)))
+            angle += 0.5
 
 
 def check_style2_bezel(problems: list[str], watchface: Path, style: str) -> None:
@@ -950,7 +1125,7 @@ def check_battery_gauge(problems: list[str], watchface: Path) -> None:
     """
     tree = ET.parse(watchface)
     gauges = [element for element in tree.getroot().iter("PartDraw")
-              if element.get("name") in {f"{style}_battery_gauge" for style in STYLE2_PREFIXES}]
+              if element.get("name") in BATTERY_GAUGES]
     if not gauges:
         return  # reported by the layout check
 
@@ -1137,6 +1312,7 @@ def main() -> int:
     check_battery_gauge(problems, watchface)
     check_ambient(problems, watchface)
     check_dark_layout(problems, watchface)
+    check_dark_bezel(problems, watchface)
     for style in STYLE2_PREFIXES:
         check_style2_layout(problems, watchface, style)
         check_style2_bezel(problems, watchface, style)

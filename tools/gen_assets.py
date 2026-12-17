@@ -12,10 +12,9 @@ Outputs
     app/src/main/res/drawable-nodpi/bg_octocat_dark.png       style 1, full-screen 450 x 450 background
     app/src/main/res/drawable-nodpi/bg_octocat_dev.png        style 2, full-screen 450 x 450 background
     app/src/main/res/drawable-nodpi/bg_octocat_dev_mono.png   style 3, the same artwork in monochrome
-    app/src/main/res/drawable-nodpi/icon_heart.png           28 x 28 heart icon (#F87171)
-    app/src/main/res/drawable-nodpi/icon_heart_mono.png      20 x 20 heart icon (#C8D3E0), style 3
-    app/src/main/res/drawable-nodpi/icon_steps.png           32 x 32 footsteps icon (#D2DCE6 / #FFFFFF)
-    app/src/main/res/drawable-nodpi/icon_battery.png         28 x 28 battery icon (#D2DCE6 / #9EAAB9)
+    app/src/main/res/drawable-nodpi/icon_heart.png           56 x 56 heart icon (#F87171), shared by all styles
+    app/src/main/res/drawable-nodpi/icon_heart_mono.png      56 x 56 heart icon (#C8D3E0), style 3
+    app/src/main/res/drawable-nodpi/icon_steps.png           56 x 56 footsteps icon (#D2DCE6 / #FFFFFF)
     app/src/main/res/drawable-nodpi/icon_weather.png         48 x 48 sun behind a cloud, toned down
     app/src/main/res/drawable-nodpi/icon_weather_large.png   52 x 52 the same sun, for style 1's body
     app/src/main/res/drawable-nodpi/icon_weather_mono.png    48 x 48 the same sun, in monochrome
@@ -42,11 +41,14 @@ smoothed (bicubic upscale, light Gaussian blur, threshold), and the whole drawin
 4x and averaged down, which is what gives the hairline its clean anti-aliasing.
 
 The composition is centered on the vertical axis (x = 225). On the body it carries the date, the
-clock and the weather — a 52 px icon with the temperature under it, standing where the battery
-gauge used to be; on the round bezel, outside the cat, it curves the heart rate up the top-left
-edge, the charge down the top-right one and today's steps along the bottom-right. Those figures
-follow the rim at RADIUS = 202, with their icons on the same ring, rotated to sit on the curve the
-way the digits beside them do.
+clock and the weather — a 52 px icon with the temperature under it — at full size, and on the round
+bezel outside the cat it curves all three figures down the right edge, below the right ear: the
+heart rate, then the charge, then today's steps. Those figures follow the rim at RADIUS = 202, with
+their icons 4 px inside it and turned to sit on the curve the way the digits beside them do.
+
+The bezel icons are drawn at 56 x 56 — twice the 28 px box they occupy — so the renderer halves a
+crisp, anti-aliased drawing instead of enlarging a 28 px one, and a rotated icon shows no staircase
+on the curved edge.
 
 The preview is drawn from the layout constants below, which hold the same numbers as
 app/src/main/res/raw/watchface.xml, so the picture in the READMEs is what the watch shows.
@@ -86,6 +88,7 @@ BEZEL_INK = (158, 170, 185)    # #9EAAB9, the curved heart rate and steps
 STEPS_LIGHT = (255, 255, 255)
 STEPS_DARK = (210, 220, 230)   # #D2DCE6
 HEART_ICON_INK = (248, 113, 113)  # #F87171 soft coral
+ALERT_INK = (229, 115, 115)        # #E57373, the low-battery warning red
 
 # --- silhouette rendering --------------------------------------------------
 SUPERSAMPLE = 4                # draw at 1800 x 1800, average down to 450 x 450
@@ -111,36 +114,66 @@ WEATHER_TEMP_Y = 376
 WEATHER_TEMP_BOX = (125, WEATHER_TEMP_Y - 20, 200, 40)   # "21C", 26 px, centred on (225, 376)
 
 
-# Bezel ring: the heart rate up the top-left edge, the steps down the bottom-right one. Angles
-# are degrees clockwise from 12 o'clock, the way TextCircular reads them. The arcs stop short of
-# 310 and 160 degrees because the ears are there: the mark is 1.10x and its outline reaches
-# r = 200 around 315 degrees, which would sit on top of the digits.
+# Bezel ring. 0.2.4 puts the whole read-out down one side: the right edge has no tail on it, so the
+# three figures sit there, top to bottom, starting just under the right ear. Angles are degrees
+# clockwise from 12 o'clock, the way TextCircular reads them.
+#
+#   heart    icon at 58 deg,   [HEART_RATE]      63 -> 76  CLOCKWISE (reads downward)
+#   battery  icon at 89 deg,   [BATTERY_PERCENT]% 94 -> 115 CLOCKWISE (reads downward)
+#   steps    icon at 146 deg,  [STEP_COUNT]     141 -> 119 COUNTER_CLOCKWISE (reads upward,
+#                                                                            upright)
+#
+# Each arc is long enough for the widest reading it can carry: three digits of heart rate (13 deg at
+# 24 px), "100%" (21 deg) and five digits of steps (22 deg). The heart stops at 76 deg because the
+# right ear's hairline reaches r = 176 at 58 deg: below it the head is 20 px further in, which is
+# what leaves the room for an icon at r = 198 without touching the mark.
 RING_RADIUS = 202
 RING_BOX = (CENTER_X - RING_RADIUS, CENTER_Y - RING_RADIUS, 2 * RING_RADIUS, 2 * RING_RADIUS)
 CIRCULAR_PART_BOX = (0, 0, 450, 450)   # the PartText wrapper; TextCircular places the glyphs
-HEART_ARC = (289, 310)                 # startAngle, endAngle, CLOCKWISE (reads upward)
-STEPS_ARC = (145, 110)                 # startAngle, endAngle, COUNTER_CLOCKWISE (reads upward)
-HEART_ICON_ANGLE = 284.0               # the heart sits at the start of its arc, on the same ring
-STEPS_ICON_ANGLE = 152.0
-# How far each icon is turned on the ring, in degrees clockwise (the PartImage angle). A CLOCKWISE
-# value has its top facing out; a COUNTER_CLOCKWISE one faces in, the way its digits do.
-HEART_ICON_TURN = HEART_ICON_ANGLE % 360                  # 280
-STEPS_ICON_TURN = (STEPS_ICON_ANGLE + 180) % 360          # 332
-HEART_ICON_SIZE = 28
-STEPS_ICON_SIZE = 32
 
-# Battery on the top-right bezel: the mirror of the heart on the top-left, one block of icon plus
-# figures per side. The icon takes the top of the block, turned down the rim, and
-# [BATTERY_PERCENT]% curves after it, reading downward the way the heart rate reads upward on the
-# other side. The icon rides 6 px inside the ring the figures ride: at r = 202 the far corner of
-# its 28 px box lands exactly on the r = 222 edge the round glass crops to.
-BATTERY_ICON_ANGLE = 54.0
-BATTERY_ICON_SIZE = 28
-BATTERY_ICON_RADIUS = RING_RADIUS - 6
-BATTERY_ARC = (62, 84)                 # startAngle, endAngle, CLOCKWISE (reads downward)
-BATTERY_ICON_TURN = BATTERY_ICON_ANGLE % 360
-BATTERY_ICON_INK = (210, 220, 230)     # #D2DCE6, the hairline silver of the mark
-BATTERY_BAR_INK = (158, 170, 185)      # #9EAAB9, the dim bar inside the cell
+# Every bezel icon occupies a 28 px box on the face and is drawn at 56 px (ICON_PIXEL_SIZE): the
+# renderer halves a crisp drawing instead of enlarging a small one, so the turned icon on the rim
+# has no jagged edge. The box rides 4 px inside the figures' ring — at r = 202 the far corner of a
+# 28 px box would land on the r = 222 edge the round glass crops to.
+METRIC_ICON_SIZE = 28
+METRIC_ICON_RADIUS = RING_RADIUS - 4
+ICON_PIXEL_SIZE = METRIC_ICON_SIZE * 2
+
+HEART_ARC = (63, 76)                   # startAngle, endAngle, CLOCKWISE (reads downward)
+BATTERY_ARC = (94, 115)                # startAngle, endAngle, CLOCKWISE (reads downward)
+STEPS_ARC = (141, 119)                 # startAngle, endAngle, COUNTER_CLOCKWISE (reads upward)
+
+HEART_ICON_ANGLE = 58.0                # the heart sits at the top of its block, on the ring
+BATTERY_ICON_ANGLE = 89.0
+STEPS_ICON_ANGLE = 146.0
+# How far each icon is turned on the ring, in degrees clockwise (the PartImage angle). A CLOCKWISE
+# block has its icon's top facing out; a COUNTER_CLOCKWISE one faces in, the way its digits do.
+HEART_ICON_TURN = HEART_ICON_ANGLE % 360                  # 58
+BATTERY_ICON_TURN = BATTERY_ICON_ANGLE % 360              # 89
+STEPS_ICON_TURN = (STEPS_ICON_ANGLE + 180) % 360          # 325
+
+HEART_ICON_SIZE = METRIC_ICON_SIZE
+STEPS_ICON_SIZE = METRIC_ICON_SIZE
+
+# The charge is not an icon any more: it is a live gauge, drawn as vectors like the two dashboards'
+# batteries, and turned 89 degrees on the rim the same way the heart and the footsteps are. The
+# shapes live on the 28-unit grid the old icon was drawn on — cell 19 x 12 with its terminal on the
+# right, and a bar inside that follows the charge from a 2 px sliver to the cell's full inner width.
+# They are carried in canvas coordinates because the PartDraw spans the canvas, exactly as the two
+# dashboards' gauges do; `angle` and `pivotX/pivotY` turn them about the centre of the block.
+BATTERY_ICON_TURN = BATTERY_ICON_ANGLE % 360              # 89
+BATTERY_CELL = (3.0, 8.0, 19.0, 12.0)      # x, y, width, height, in the 28-unit grid
+BATTERY_CELL_RADIUS = 2.5
+BATTERY_NUB = (22.0, 11.0, 3.0, 6.0)
+BATTERY_NUB_RADIUS = 1.0
+BATTERY_FILL = (5.0, 10.0, 14.0, 8.0)      # the bar at its full width
+BATTERY_FILL_RADIUS = 1.5
+BATTERY_STROKE = 2
+# The cell is the dim figure grey and the bar the mark's silver, the way the dashboards pair a dim
+# cell with a brighter bar: at 28 px a silver outline around a dim bar merges into one pale blob,
+# while this keeps the level readable. A charge at or below 20 % turns the whole glyph #E57373.
+BATTERY_CELL_INK = (158, 170, 185)     # #9EAAB9, the cell and its terminal
+BATTERY_BAR_INK = (210, 220, 230)      # #D2DCE6, the bar at a healthy charge
 
 SIZES = {
     "date": 25,
@@ -191,6 +224,10 @@ DEV_CODE_INK = (200, 211, 224)       # #C8D3E0, the snippet's plain lines
 DEV_SILVER = (200, 211, 224)         # #C8D3E0, the battery cell (was #D2DCE6)
 DEV_PANEL = (10, 16, 24)             # the pill fill, dark enough to sit on the artwork
 DEV_PANEL_EDGE = (31, 41, 55)        # #1F2937
+# A charge at or below 20 % is the one warm ink either dashboard is allowed: the bar and the figure
+# beside it turn #E57373, so a low battery reads before the number is read. GitHub Dev Mono has no
+# such ink — its silver ramp is the point of that style.
+DEV_ALERT = ALERT_INK                # #E57373
 
 DEV_GAUGE_BOX = (0, 0, 450, 450)             # the PartDraw spans the canvas
 # 0.2.1 spent the freed header row on a 44 x 30 gauge and a 30 px temperature. 0.2.2 hands the row
@@ -356,9 +393,25 @@ def icon_box(angle: float, size: int,
     return (int(round(x - size / 2)), int(round(y - size / 2)), size, size)
 
 
-HEART_ICON_BOX = icon_box(HEART_ICON_ANGLE, HEART_ICON_SIZE)
-STEPS_ICON_BOX = icon_box(STEPS_ICON_ANGLE, STEPS_ICON_SIZE)
-BATTERY_ICON_BOX = icon_box(BATTERY_ICON_ANGLE, BATTERY_ICON_SIZE, BATTERY_ICON_RADIUS)
+HEART_ICON_BOX = icon_box(HEART_ICON_ANGLE, HEART_ICON_SIZE, METRIC_ICON_RADIUS)
+STEPS_ICON_BOX = icon_box(STEPS_ICON_ANGLE, STEPS_ICON_SIZE, METRIC_ICON_RADIUS)
+BATTERY_GAUGE_BOX = icon_box(BATTERY_ICON_ANGLE, METRIC_ICON_SIZE, METRIC_ICON_RADIUS)
+
+# The gauge's three shapes in canvas coordinates: the 28-unit grid, offset by the block's corner.
+BATTERY_GAUGE_CELL = (BATTERY_GAUGE_BOX[0] + BATTERY_CELL[0], BATTERY_GAUGE_BOX[1] + BATTERY_CELL[1],
+                     BATTERY_CELL[2], BATTERY_CELL[3])
+BATTERY_GAUGE_NUB = (BATTERY_GAUGE_BOX[0] + BATTERY_NUB[0], BATTERY_GAUGE_BOX[1] + BATTERY_NUB[1],
+                    BATTERY_NUB[2], BATTERY_NUB[3])
+BATTERY_GAUGE_FILL = (BATTERY_GAUGE_BOX[0] + BATTERY_FILL[0], BATTERY_GAUGE_BOX[1] + BATTERY_FILL[1],
+                     BATTERY_FILL[2], BATTERY_FILL[3])
+# The point the PartDraw turns about: the centre of the block, normalized over the 450 x 450 canvas
+# the part spans. Written out to six places so the XML and this file carry the same number.
+BATTERY_GAUGE_PIVOT = (round((BATTERY_GAUGE_BOX[0] + METRIC_ICON_SIZE / 2) / CANVAS, 6),
+                       round((BATTERY_GAUGE_BOX[1] + METRIC_ICON_SIZE / 2) / CANVAS, 6))
+
+# A charge at or below 20 % is drawn in a soft red rather than the silver, on the bar and on the
+# figure beside it. GitHub Dev Mono keeps its silver: that style has no hue at all.
+BATTERY_LOW_PERCENT = 20
 
 
 # --- silhouette ------------------------------------------------------------
@@ -405,7 +458,12 @@ def build_background() -> Image.Image:
 
 # --- bezel icons -----------------------------------------------------------
 def _draw_heart(size: int, color: tuple[int, int, int]) -> Image.Image:
-    """A solid heart, drawn at 4x and averaged down; the ink stays inside a ~0.5 x size radius."""
+    """A solid heart, drawn at 4x and averaged down; the ink stays inside a ~0.5 x size radius.
+
+    Every coordinate is a fraction of `size`, so the same drawing comes out at 56 px for the bezel
+    as it did at 28 — only with twice the pixels to average, which is what kills the staircase when
+    the renderer turns it on the rim.
+    """
     side = size * SUPERSAMPLE
     image = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
@@ -423,17 +481,21 @@ def _draw_heart(size: int, color: tuple[int, int, int]) -> Image.Image:
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def _draw_steps(size: int) -> Image.Image:
+def _draw_steps(size: int = ICON_PIXEL_SIZE, grid: int = 32) -> Image.Image:
     """Two bold footprints mid-stride, drawn at 4x and averaged down.
 
     Each print is a long oval sole and a short round heel with a 2 px gap between them — white
-    sole, silver heel on both feet — so the shapes say "footprints" at 32 x 32 on a watch instead
+    sole, silver heel on both feet — so the shapes say "footprints" at 28 x 28 on a watch instead
     of dissolving into the four soft blobs a smaller pair did. Each print is splayed 14 degrees
     outward about its own centre, which is what makes the two of them read as a stride rather
     than as a column of dots. The ink stays inside a circle of about 0.5 x size, so the corners
     of the PNG never clip against the round bezel.
+
+    The coordinates below are on a 32-unit design grid; `size` is how many pixels the drawing is
+    rendered at (56 for the APK, twice the 28 px box the face gives it).
     """
     side = size * SUPERSAMPLE
+    scale = side / grid
     image = Image.new("RGBA", (side, side), (0, 0, 0, 0))
 
     def footprint(center, sole, heel, splay):
@@ -441,15 +503,15 @@ def _draw_steps(size: int) -> Image.Image:
         draw = ImageDraw.Draw(layer)
 
         def shape(box, radius, color):
-            """A lozenge for the sole, a round pad for the heel: at 32 px a plain oval reads as a
+            """A lozenge for the sole, a round pad for the heel: at 28 px a plain oval reads as a
             dot, while the straight-sided sole keeps the shape of a footprint."""
-            draw.rounded_rectangle([value * SUPERSAMPLE for value in box[:4]],
-                                   radius=radius * SUPERSAMPLE, fill=(*color, 255))
+            draw.rounded_rectangle([value * scale for value in box[:4]],
+                                   radius=radius * scale, fill=(*color, 255))
 
         shape(sole, sole[4], STEPS_LIGHT)
         shape(heel, heel[4], STEPS_DARK)
         return layer.rotate(splay, resample=Image.Resampling.BICUBIC,
-                            center=(center[0] * SUPERSAMPLE, center[1] * SUPERSAMPLE))
+                            center=(center[0] * scale, center[1] * scale))
 
     # Front foot (upper right), then the back foot (lower left) half a step behind it. Their
     # boxes stay in separate corners so the two prints never run into each other.
@@ -461,36 +523,43 @@ def _draw_steps(size: int) -> Image.Image:
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def _draw_battery(size: int = BATTERY_ICON_SIZE) -> Image.Image:
-    """A battery lying on its side, drawn on a 28-unit grid and turned by the PartImage `angle`.
+def _draw_battery_gauge(size: int = METRIC_ICON_SIZE, percent: int = 64) -> Image.Image:
+    """Style 1's charge, drawn as the live gauge the face draws: cell, terminal, and the bar.
 
-    The cell is a 2 px silver outline 18 x 11 with its terminal on the right, and a dim bar inside
-    showing about two thirds of a charge — enough to read as a battery at watch size without
-    pretending to be a live gauge: the figure beside it is what carries the charge. Turned 54
-    degrees clockwise on the rim, the terminal points down the bezel toward the percentage.
+    The vectors are on the 28-unit grid, rendered at 4x and averaged down into a `size` tile so the
+    preview shows the same shape the renderer draws from the XML — the cell stroke, its terminal on
+    the right and the bar inside at `percent` of the cell's inner width. Turned by the block's angle
+    when it is pasted, the terminal points down the rim toward the percentage.
     """
     side = size * SUPERSAMPLE
     image = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    unit = side / size
+    unit = side / 28.0
+    ink = (*BATTERY_CELL_INK, 255)
+    bar = (*BATTERY_BAR_INK, 255)
 
     def box(*values: float) -> list[float]:
         return [value * unit for value in values]
 
-    ink = (*BATTERY_ICON_INK, 255)
-    bar = (*BATTERY_BAR_INK, 255)
-    draw.rounded_rectangle(box(3.0, 8.5, 21.6, 19.5), radius=2.4 * unit, outline=ink,
-                           width=int(round(1.9 * unit)))
-    draw.rounded_rectangle(box(21.6, 11.4, 24.4, 16.6), radius=1.0 * unit, fill=ink)
-    draw.rounded_rectangle(box(5.9, 11.4, 14.8, 16.6), radius=0.8 * unit, fill=bar)
+    draw.rounded_rectangle(box(BATTERY_CELL[0], BATTERY_CELL[1],
+                               BATTERY_CELL[0] + BATTERY_CELL[2], BATTERY_CELL[1] + BATTERY_CELL[3]),
+                           radius=BATTERY_CELL_RADIUS * unit, outline=ink,
+                           width=int(round(BATTERY_STROKE * unit)))
+    draw.rounded_rectangle(box(BATTERY_NUB[0], BATTERY_NUB[1],
+                               BATTERY_NUB[0] + BATTERY_NUB[2], BATTERY_NUB[1] + BATTERY_NUB[3]),
+                           radius=BATTERY_NUB_RADIUS * unit, fill=ink)
+    # The bar never disappears: a 2 px sliver keeps an empty battery reading as a gauge.
+    width = max(2.0, BATTERY_FILL[2] * max(0, min(100, percent)) / 100)
+    draw.rounded_rectangle(box(BATTERY_FILL[0], BATTERY_FILL[1],
+                               BATTERY_FILL[0] + width, BATTERY_FILL[1] + BATTERY_FILL[3]),
+                           radius=BATTERY_FILL_RADIUS * unit, fill=bar)
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
 def build_icons() -> dict[str, Image.Image]:
     return {
-        "icon_heart": _draw_heart(HEART_ICON_SIZE, HEART_ICON_INK),
-        "icon_steps": _draw_steps(STEPS_ICON_SIZE),
-        "icon_battery": _draw_battery(),
+        "icon_heart": _draw_heart(ICON_PIXEL_SIZE, HEART_ICON_INK),
+        "icon_steps": _draw_steps(ICON_PIXEL_SIZE),
         "icon_weather_large": _draw_weather(WEATHER_ICON_SIZE),
     }
 
@@ -566,16 +635,13 @@ def build_preview(background: Image.Image, icons: dict[str, Image.Image]) -> Ima
     _paste_icon(canvas, icons["icon_weather_large"], WEATHER_ICON_BOX)
     line(WEATHER_TEMP_BOX, "weather", TIME_INK)
 
-    # Bezel icons, placed and turned the way the XML turns their PartImage.
-    canvas.alpha_composite(icons["icon_heart"].rotate(-HEART_ICON_TURN,
-                                                      resample=Image.Resampling.BICUBIC),
-                           HEART_ICON_BOX[:2])
-    canvas.alpha_composite(icons["icon_steps"].rotate(-STEPS_ICON_TURN,
-                                                      resample=Image.Resampling.BICUBIC),
-                           STEPS_ICON_BOX[:2])
-    canvas.alpha_composite(icons["icon_battery"].rotate(-BATTERY_ICON_TURN,
-                                                        resample=Image.Resampling.BICUBIC),
-                           BATTERY_ICON_BOX[:2])
+    # Bezel icons, placed and turned the way the XML turns their PartImage: the 56 px drawing is
+    # turned first, then halved into the 28 px box the face gives it. The charge is not an icon but
+    # a gauge, so it is drawn as the vectors the XML carries and turned by the block's angle.
+    _bezel_icon(canvas, icons["icon_heart"], HEART_ICON_BOX, HEART_ICON_TURN)
+    _bezel_icon(canvas, _draw_battery_gauge(percent=PREVIEW_PERCENT), BATTERY_GAUGE_BOX,
+                BATTERY_ICON_TURN)
+    _bezel_icon(canvas, icons["icon_steps"], STEPS_ICON_BOX, STEPS_ICON_TURN)
 
     bezel_font = load_font(SIZES["bezel"])
     draw_arc_text(canvas, PREVIEW_TEXT["heart"], bezel_font, BEZEL_INK, HEART_ARC, "CLOCKWISE")
@@ -584,6 +650,15 @@ def build_preview(background: Image.Image, icons: dict[str, Image.Image]) -> Ima
                   "COUNTER_CLOCKWISE")
 
     return canvas.convert("RGB")
+
+
+def _bezel_icon(canvas: Image.Image, icon: Image.Image, box, turn: float) -> None:
+    """An icon on the rim: turned by its PartImage `angle`, then drawn into its box.
+
+    The icon is a 56 px drawing and the box is 28 px, so turning first and halving second keeps the
+    edges clean — the same order the renderer sees, a rotated image scaled to fit its part.
+    """
+    _paste_icon(canvas, icon.rotate(-turn, resample=Image.Resampling.BICUBIC), box)
 
 
 def tone_down(image: Image.Image, saturation: float = DEV_ART_SATURATION,
@@ -830,7 +905,7 @@ def build_mono_icons() -> dict[str, Image.Image]:
     return {
         "icon_weather_mono": _draw_weather(DEV_WEATHER_ICON_BOX[2], sun_ink=MONO_TEXT_TERTIARY,
                                            cloud_ink=MONO_SILVER),
-        "icon_heart_mono": _draw_heart(DEV_HEART_ICON_BOX[2], MONO_SILVER),
+        "icon_heart_mono": _draw_heart(ICON_PIXEL_SIZE, MONO_SILVER),
     }
 
 
