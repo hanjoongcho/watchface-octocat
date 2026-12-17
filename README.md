@@ -78,8 +78,8 @@ a chalk line:
 | Day of week | `58 / 54 / 103 / 91` | `THU`, Patrick Hand 42 px |
 | Month | `26 / 156 / 61 / 59` | `DEC`, Patrick Hand 30 px |
 | Day | `17 / 228 / 86 / 74` | `17`, M PLUS Rounded 48 px |
-| Hour | `185 / 54 / 160 / 100` | `hh`, M PLUS Rounded 86 px, `hourFormat="24"` |
-| Minute | `185 / 130 / 160 / 100` | `mm`, M PLUS Rounded 86 px |
+| Hour | `185 / 39 / 160 / 130` | `hh`, M PLUS Rounded 86 px, `hourFormat="24"` |
+| Minute | `185 / 115 / 160 / 130` | `mm`, M PLUS Rounded 86 px |
 | Battery row | icon `126 / 236`, value from `158` | `[BATTERY_PERCENT]%` |
 | Steps row | icon `126 / 274`, value from `158` | `[STEP_COUNT]` |
 | Heart rate row | icon `126 / 312`, value from `158` | `round([HEART_RATE])`, or `--` |

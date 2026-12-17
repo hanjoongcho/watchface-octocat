@@ -52,8 +52,8 @@ DAY_OF_WEEK_BOX = (58, 54, 103, 91)     # x, y, w, h of the top box
 MONTH_BOX = (26, 156, 61, 59)           # x, y, w, h of the middle box
 DAY_BOX = (17, 228, 86, 74)             # x, y, w, h of the dashed box
 
-HOUR_BOX = (185, 54, 160, 100)          # giant HH, centred on the open black area
-MINUTE_BOX = (185, 130, 160, 100)       # giant mm, stacked below it
+HOUR_BOX = (185, 39, 160, 130)          # giant HH, centred on the open black area
+MINUTE_BOX = (185, 115, 160, 130)       # giant mm, stacked below it
 
 # Three metric rows in the open area between the dashed box and the Octocat.
 METRIC_ICON_SIZE = 22

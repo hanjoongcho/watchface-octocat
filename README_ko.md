@@ -76,8 +76,8 @@ art/chalk-bg-source.png                   좌표를 재는 기준이 되는 분�
 | 요일 | `58 / 54 / 103 / 91` | `THU`, Patrick Hand 42 px |
 | 월 | `26 / 156 / 61 / 59` | `DEC`, Patrick Hand 30 px |
 | 일 | `17 / 228 / 86 / 74` | `17`, M PLUS Rounded 48 px |
-| 시 | `185 / 54 / 160 / 100` | `hh`, M PLUS Rounded 86 px, `hourFormat="24"` |
-| 분 | `185 / 130 / 160 / 100` | `mm`, M PLUS Rounded 86 px |
+| 시 | `185 / 39 / 160 / 130` | `hh`, M PLUS Rounded 86 px, `hourFormat="24"` |
+| 분 | `185 / 115 / 160 / 130` | `mm`, M PLUS Rounded 86 px |
 | 배터리 줄 | 아이콘 `126 / 236`, 값은 `158`부터 | `[BATTERY_PERCENT]%` |
 | 걸음수 줄 | 아이콘 `126 / 274`, 값은 `158`부터 | `[STEP_COUNT]` |
 | 심박수 줄 | 아이콘 `126 / 312`, 값은 `158`부터 | `round([HEART_RATE])`, 없으면 `--` |

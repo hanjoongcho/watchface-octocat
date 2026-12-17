@@ -10,7 +10,7 @@
       top chalk box       x  58 .. 161    y  54 .. 145      -> day of week
       middle chalk box    x  26 ..  87    y 156 .. 215      -> month
       dashed chalk box    x  17 .. 103    y 228 .. 302      -> day
-      open black area     x 185 .. 345    y  54 .. 230      -> the two clock lines
+      open black area     x 185 .. 345    y  39 .. 245      -> the two clock lines
       Octocat             x 275 .. 432    y 225 .. 406      -> left alone
       metric column       x 126 .. 243    y 236 .. 334      -> battery, steps, heart rate
 
@@ -118,25 +118,25 @@
       i.e. [HOUR_0_23_Z]; the WFF v2 schema only accepts lowercase hh/mm in this attribute.
     -->
     <DigitalClock x="0" y="0" width="450" height="450">
-      <TimeText x="185" y="54" width="160" height="100" format="hh" hourFormat="24"
+      <TimeText x="185" y="39" width="160" height="130" format="hh" hourFormat="24"
                 align="CENTER" alpha="255">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Font family="mplus_rounded_bold" size="86" color="#ffffffff" />
       </TimeText>
 
-      <TimeText x="185" y="54" width="160" height="100" format="hh" hourFormat="24"
+      <TimeText x="185" y="39" width="160" height="130" format="hh" hourFormat="24"
                 align="CENTER" alpha="0">
         <Variant mode="AMBIENT" target="alpha" value="255" />
         <Font family="mplus_rounded_bold" size="86" color="#ff9a9a9a" />
       </TimeText>
 
-      <TimeText x="185" y="130" width="160" height="100" format="mm" hourFormat="24"
+      <TimeText x="185" y="115" width="160" height="130" format="mm" hourFormat="24"
                 align="CENTER" alpha="255">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Font family="mplus_rounded_bold" size="86" color="#ffffffff" />
       </TimeText>
 
-      <TimeText x="185" y="130" width="160" height="100" format="mm" hourFormat="24"
+      <TimeText x="185" y="115" width="160" height="130" format="mm" hourFormat="24"
                 align="CENTER" alpha="0">
         <Variant mode="AMBIENT" target="alpha" value="255" />
         <Font family="mplus_rounded_bold" size="86" color="#ff9a9a9a" />
@@ -151,7 +151,7 @@
         <Image resource="icon_battery" />
       </PartImage>
 
-      <PartText x="158" y="233" width="120" height="28" name="battery_value">
+      <PartText x="158" y="229" width="120" height="36" name="battery_value">
         <Text align="START">
           <Font family="mplus_rounded_bold" size="23" color="#ffffffff">
             <Template><![CDATA[%d%%]]>
@@ -165,7 +165,7 @@
         <Image resource="icon_steps" />
       </PartImage>
 
-      <PartText x="158" y="271" width="120" height="28" name="steps_value">
+      <PartText x="158" y="267" width="120" height="36" name="steps_value">
         <Text align="START">
           <Font family="mplus_rounded_bold" size="23" color="#ffffffff">
             <Template><![CDATA[%d]]>
@@ -179,7 +179,7 @@
         <Image resource="icon_heart" />
       </PartImage>
 
-      <PartText x="158" y="309" width="120" height="28" name="heart_value">
+      <PartText x="158" y="305" width="120" height="36" name="heart_value">
         <Text align="START">
           <Font family="mplus_rounded_bold" size="23" color="#ffffffff">
             <Template><![CDATA[%s]]>
