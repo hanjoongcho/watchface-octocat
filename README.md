@@ -75,12 +75,12 @@ a chalk line:
 
 | Element | Box in the artwork | What goes in |
 |---|---|---|
-| Day of week | `58 / 54 / 103 / 91` | `THU`, Patrick Hand 46 px |
-| Month | `26 / 156 / 61 / 59` | `DEC`, Patrick Hand 30 px |
-| Day | `17 / 228 / 86 / 74` | `17`, M PLUS Rounded 56 px |
+| Day of week | `58 / 68 / 103 / 63` | `THU`, Patrick Hand 46 px |
+| Month | `26 / 165 / 61 / 42` | `DEC`, Patrick Hand 30 px |
+| Day | `17 / 226 / 86 / 79` | `17`, M PLUS Rounded 56 px |
 | Hour | `161 / 19 / 170 / 152` | `hh`, M PLUS Rounded 108 px, `hourFormat="24"` |
 | Minute | `161 / 106 / 170 / 152` | `mm`, M PLUS Rounded 108 px |
-| Seconds | `310 / 188 / 60 / 40` | `:ss`, M PLUS Rounded 26 px |
+| Seconds | `310 / 189 / 60 / 37` | `:ss`, M PLUS Rounded 26 px |
 | Battery row | icon 26 × 26 at `126 / 236`, value from `160` | `[BATTERY_PERCENT]%`, 28 px |
 | Steps row | icon 26 × 26 at `126 / 276`, value from `160` | `[STEP_COUNT]`, 28 px |
 | Heart rate row | icon 26 × 26 at `126 / 316`, value from `160` | `round([HEART_RATE])`, or `--`, 28 px |

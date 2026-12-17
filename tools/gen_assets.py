@@ -48,13 +48,16 @@ CHALK = (255, 255, 255, 255)
 #   middle chalk box   x  26.. 87  y 156..215
 #   dashed chalk box   x  17..103  y 228..302
 #   Octocat            x 275..432  y 225..406
-DAY_OF_WEEK_BOX = (58, 54, 103, 91)     # x, y, w, h of the top box
-MONTH_BOX = (26, 156, 61, 59)           # x, y, w, h of the middle box
-DAY_BOX = (17, 228, 86, 74)             # x, y, w, h of the dashed box
+# Each text box is exactly one line tall (font ascent + descent) and sits on the centre of the
+# chalk box it belongs to, so the glyphs land in the same place whether the renderer centres
+# the line in the box or aligns its top: the two readings coincide.
+DAY_OF_WEEK_BOX = (58, 68, 103, 63)     # THU, 46 px Patrick Hand, centre (109.5, 99.5)
+MONTH_BOX = (26, 165, 61, 42)           # DEC, 30 px Patrick Hand, centre (56.5, 186)
+DAY_BOX = (17, 226, 86, 79)             # 17,  56 px M PLUS Rounded, centre (60, 265.5)
 
 HOUR_BOX = (161, 19, 170, 152)          # giant hh, centred on the open black area
 MINUTE_BOX = (161, 106, 170, 152)       # giant mm, stacked right under it
-SECONDS_BOX = (310, 188, 60, 40)        # small ss, tucked at the minute line's lower right
+SECONDS_BOX = (310, 189, 60, 37)        # small ss, tucked at the minute line's lower right
 
 # Three metric rows in the open area between the dashed box and the Octocat.
 METRIC_ICON_SIZE = 26

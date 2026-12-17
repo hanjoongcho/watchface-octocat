@@ -73,12 +73,12 @@ art/chalk-bg-source.png                   좌표를 재는 기준이 되는 분�
 
 | 요소 | 그림 위의 상자 | 들어가는 것 |
 |---|---|---|
-| 요일 | `58 / 54 / 103 / 91` | `THU`, Patrick Hand 46 px |
-| 월 | `26 / 156 / 61 / 59` | `DEC`, Patrick Hand 30 px |
-| 일 | `17 / 228 / 86 / 74` | `17`, M PLUS Rounded 56 px |
+| 요일 | `58 / 68 / 103 / 63` | `THU`, Patrick Hand 46 px |
+| 월 | `26 / 165 / 61 / 42` | `DEC`, Patrick Hand 30 px |
+| 일 | `17 / 226 / 86 / 79` | `17`, M PLUS Rounded 56 px |
 | 시 | `161 / 19 / 170 / 152` | `hh`, M PLUS Rounded 108 px, `hourFormat="24"` |
 | 분 | `161 / 106 / 170 / 152` | `mm`, M PLUS Rounded 108 px |
-| 초 | `310 / 188 / 60 / 40` | `:ss`, M PLUS Rounded 26 px |
+| 초 | `310 / 189 / 60 / 37` | `:ss`, M PLUS Rounded 26 px |
 | 배터리 줄 | 아이콘 26 × 26, `126 / 236`, 값은 `160`부터 | `[BATTERY_PERCENT]%`, 28 px |
 | 걸음수 줄 | 아이콘 26 × 26, `126 / 276`, 값은 `160`부터 | `[STEP_COUNT]`, 28 px |
 | 심박수 줄 | 아이콘 26 × 26, `126 / 316`, 값은 `160`부터 | `round([HEART_RATE])`, 없으면 `--`, 28 px |

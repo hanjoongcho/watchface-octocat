@@ -38,7 +38,7 @@
     </PartImage>
 
     <!-- Day of week, chalk-written into the top box: THU -->
-    <PartText x="58" y="54" width="103" height="91" name="day_of_week">
+    <PartText x="58" y="68" width="103" height="63" name="day_of_week">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="CENTER">
         <Font family="patrick_hand" size="46" color="#ffffffff">
@@ -52,7 +52,7 @@
       </Text>
     </PartText>
 
-    <PartText x="58" y="54" width="103" height="91" name="day_of_week_ambient" alpha="0">
+    <PartText x="58" y="68" width="103" height="63" name="day_of_week_ambient" alpha="0">
       <Variant mode="AMBIENT" target="alpha" value="255" />
       <Text align="CENTER">
         <Font family="patrick_hand" size="46" color="#ff9a9a9a">
@@ -66,7 +66,7 @@
     </PartText>
 
     <!-- Month, chalk-written into the middle box: DEC -->
-    <PartText x="26" y="156" width="61" height="59" name="month">
+    <PartText x="26" y="165" width="61" height="42" name="month">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="CENTER">
         <Font family="patrick_hand" size="30" color="#ffffffff">
@@ -79,7 +79,7 @@
       </Text>
     </PartText>
 
-    <PartText x="26" y="156" width="61" height="59" name="month_ambient" alpha="0">
+    <PartText x="26" y="165" width="61" height="42" name="month_ambient" alpha="0">
       <Variant mode="AMBIENT" target="alpha" value="255" />
       <Text align="CENTER">
         <Font family="patrick_hand" size="30" color="#ff9a9a9a">
@@ -93,7 +93,7 @@
     </PartText>
 
     <!-- Day number, inside the dashed box: 17 -->
-    <PartText x="17" y="228" width="86" height="74" name="day">
+    <PartText x="17" y="226" width="86" height="79" name="day">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="CENTER">
         <Font family="mplus_rounded_bold" size="56" color="#ffffffff">
@@ -104,7 +104,7 @@
       </Text>
     </PartText>
 
-    <PartText x="17" y="228" width="86" height="74" name="day_ambient" alpha="0">
+    <PartText x="17" y="226" width="86" height="79" name="day_ambient" alpha="0">
       <Variant mode="AMBIENT" target="alpha" value="255" />
       <Text align="CENTER">
         <Font family="mplus_rounded_bold" size="56" color="#ff9a9a9a">
@@ -148,7 +148,7 @@
     </DigitalClock>
 
     <!-- Seconds, leading colon and all, at the minute line's lower right. Ambient: gone. -->
-    <PartText x="310" y="188" width="60" height="40" name="seconds" alpha="255">
+    <PartText x="310" y="189" width="60" height="37" name="seconds" alpha="255">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="CENTER">
         <Font family="mplus_rounded_bold" size="26" color="#ffd7d7d7">
