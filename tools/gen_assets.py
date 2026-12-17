@@ -7,7 +7,7 @@ lands on the watch with a blurred edge.
     python3 tools/gen_assets.py
 
 Inputs
-    art/mascot-source.png                    the Octocat + Copilot mascot artwork
+    art/mascot-source.png                    the coding Octocat artwork
     app/src/main/res/font/silkscreen_*.ttf   the pixel font (SIL OFL 1.1)
 
 Outputs
@@ -43,13 +43,12 @@ BLUE = (88, 166, 255, 255)    # #58A6FF
 DATE_CENTER = (225, 56)
 CLOCK_CENTER = (225, 117)
 SECONDS_CENTER = (376, 156)
-CARD = (94, 162, 354, 342)                       # mascot card, left/top/right/bottom
-MASCOT_POS = (102, 168)
-METRIC_Y = 348                                   # top of the 32 px icon row
-METRICS = [  # (icon x, value left x, value)
-    (69, 104, "88%"),
-    (177, 212, "12345"),
-    (315, 350, "72"),
+PANEL_RECT = (54, 184, 250, 360)                 # mascot card, left/top/right/bottom
+MASCOT_BOX = (68, 188, 168)                      # x, y, side (square, drawn as-is)
+ROWS = [  # (icon x, icon y, value left x, value)
+    (264, 198, 304, "88%"),
+    (264, 262, 304, "12345"),
+    (264, 326, 304, "72"),
 ]
 
 
@@ -58,38 +57,58 @@ def load_font(weight: str, size: int) -> ImageFont.FreeTypeFont:
 
 
 # --- mascot ---------------------------------------------------------------
+# The source is 1254 px square but was drawn on a coarse grid: one art pixel is ~7.9 px
+# wide there, so sampling one value per art pixel recovers exactly what the artist drew.
+ART_PIXEL = 7.87
+# The backdrop is #010306-ish and the cat's body is only slightly brighter, so the flood
+# tolerance has to sit between the two: 9 clears the backdrop but still stops at the body,
+# the tentacles and the laptop's near-black screen.
+BG_TOLERANCE = 9
+MASCOT_SCALE = 2
+
+
 def build_mascot() -> Image.Image:
-    """Cut the flat dark background out, snap to the artwork's own pixel grid, upscale x3."""
+    """Cut the flat dark background out, snap to the artwork's own pixel grid, upscale x2."""
     bgr = cv2.imread(str(ROOT / "art/mascot-source.png"), cv2.IMREAD_COLOR)
     h, w = bgr.shape[:2]
 
-    # The artwork sits on a near-black backdrop that touches the border; flood it away so the
-    # mascot keeps a clean transparent silhouette instead of a hard rectangle.
+    # The artwork sits on a near-black backdrop that touches the border; flood it away from
+    # every edge so the mascot keeps a clean transparent silhouette instead of a hard square.
     mask = np.zeros((h + 2, w + 2), np.uint8)
-    cv2.floodFill(bgr.copy(), mask, (0, 0), 0, (10, 10, 10), (10, 10, 10),
-                  4 | (255 << 8) | cv2.FLOODFILL_MASK_ONLY)
+    seeds = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1),
+             (w // 2, 0), (0, h // 2), (w - 1, h // 2), (w // 2, h - 1)]
+    tol = (BG_TOLERANCE,) * 3
+    for seed in seeds:
+        cv2.floodFill(bgr, mask, seed, 0, tol, tol, 4 | (255 << 8) | cv2.FLOODFILL_MASK_ONLY)
     rgba = cv2.cvtColor(bgr, cv2.COLOR_BGR2BGRA)
     rgba[mask[1:-1, 1:-1] > 0, 3] = 0
 
-    # The art was generated larger than its native grid (one art pixel ~13.3 px), so sampling
-    # 94 px across recovers the crisp blocks the artist drew.
-    native = 94
-    small = cv2.resize(rgba, (native, native), interpolation=cv2.INTER_NEAREST)
-    ys, xs = np.nonzero(small[:, :, 3] > 0)
-    core = small[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    core = cv2.cvtColor(core, cv2.COLOR_BGRA2RGBA)
+    ys, xs = np.nonzero(rgba[:, :, 3] > 0)
+    core = rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+    # One sample per art pixel. INTER_AREA averages the block instead of point-sampling it,
+    # which keeps the original colours without picking up the artwork's soft edges.
+    native = round(core.shape[1] / ART_PIXEL)
+    small = cv2.resize(core, (native, native), interpolation=cv2.INTER_AREA)
+    small[:, :, 3] = np.where(small[:, :, 3] >= 128, 255, 0).astype(np.uint8)
 
     # The cat's body is a very dark grey on purpose; lift only those pixels so it still reads
-    # as a silhouette against the dark card on an OLED watch.
-    px = core.astype(int)
+    # as a silhouette against the dark panel on an OLED watch.
+    px = small.astype(int)
     peak = px[:, :, :3].max(axis=2, keepdims=True)
-    lift = np.where(peak < 58, 16, np.where(peak < 90, 6, 0))
+    lift = np.where(peak < 58, 22, np.where(peak < 90, 8, 0))
     core = np.concatenate(
         [np.clip(px[:, :, :3] + lift, 0, 255), px[:, :, 3:]], axis=2
     ).astype(np.uint8)
 
     art = Image.fromarray(core, "RGBA")
-    return art.resize((art.width * 3, art.height * 3), Image.NEAREST)
+    return art.resize((art.width * MASCOT_SCALE, art.height * MASCOT_SCALE), Image.NEAREST)
+
+
+def scaled(image: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """Resample an RGBA image with area averaging (PIL's premultiplied filters can blow up)."""
+    out = cv2.resize(np.array(image), size, interpolation=cv2.INTER_AREA)
+    return Image.fromarray(out, "RGBA")
 
 
 # --- pixel icons ----------------------------------------------------------
@@ -199,12 +218,18 @@ def build_preview(mascot: Image.Image, icons: dict[str, Image.Image]) -> Image.I
     draw.text(SECONDS_CENTER, "00", font=load_font("regular", 22),
               fill=GREEN, anchor="mm")
 
-    draw.rectangle(CARD, fill=PANEL, outline=BORDER, width=3)
-    canvas.alpha_composite(mascot, MASCOT_POS)
+    x0, y0, x1, y1 = PANEL_RECT
+    draw.rectangle((x0, y0, x1 - 1, y1 - 1), fill=PANEL, outline=BORDER, width=3)
 
-    for (x, text_x, value), icon in zip(METRICS, (icons["battery_full"], icons["steps"], icons["heart"])):
-        canvas.alpha_composite(icon, (x, METRIC_Y))
-        draw.text((text_x, METRIC_Y + 16), value, font=load_font("bold", 20),
+    # The system scales the drawable to MASCOT_BOX, so shrink it here the same way.
+    side = MASCOT_BOX[2]
+    canvas.alpha_composite(scaled(mascot, (side, side)), (MASCOT_BOX[0], MASCOT_BOX[1]))
+
+    for (icon_x, icon_y, text_x, value), icon in zip(
+        ROWS, (icons["battery_full"], icons["steps"], icons["heart"])
+    ):
+        canvas.alpha_composite(icon, (icon_x, icon_y))
+        draw.text((text_x, icon_y + 16), value, font=load_font("bold", 20),
                   fill=PRIMARY, anchor="lm")
 
     # Round the corners off the way the watch renders it, and hint the case edge.
@@ -220,7 +245,7 @@ def main() -> None:
     DOCS.mkdir(parents=True, exist_ok=True)
 
     mascot = build_mascot()
-    mascot.save(DRAWABLE / "mascot.png")
+    mascot.save(DRAWABLE / "mascot_octocat_coding.png")
 
     icons = build_icons()
     for name, icon in icons.items():
@@ -230,10 +255,10 @@ def main() -> None:
     preview.save(DRAWABLE / "preview.png")
     preview.save(DOCS / "preview.png")
 
-    print(f"mascot   {mascot.size}")
+    print(f"mascot        {mascot.size}")
     for name, icon in icons.items():
         print(f"{name:13s} {icon.size}")
-    print(f"preview  {preview.size}")
+    print(f"preview       {preview.size}")
 
 
 if __name__ == "__main__":

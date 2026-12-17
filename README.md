@@ -12,11 +12,11 @@ it: the APK contains XML, PNGs and a font, and not a single line of executable c
 |---|---|
 | 🕛 **Clock** | 24-hour, Silkscreen pixel font. Seconds tick in green beside it |
 | 📅 **Date** | `THU DEC 17`, uppercase and unbothered |
-| 🐙 **Mascot** | Octocat and Copilot, right where they belong |
-| 🔋 **Battery** | Pixel battery that turns amber under 50 % and red under 15 % |
-| 👣 **Steps** | Today's step count, straight from the Wear OS sensors |
-| ❤️ **Heart rate** | Live bpm, `--` when the sensor hasn't caught up |
-| 🌙 **AOD** | Mascot, icon row and seconds leave; a dim clock and the date stay |
+| 🐙 **Mascot** | The coding Octocat, typing at his laptop in a GitHub-dark card on the left |
+| 🔋 **Battery** | Top of the right-hand stack. Amber under 50 %, red under 15 % |
+| 👣 **Steps** | Middle of the stack, straight from the Wear OS sensors |
+| ❤️ **Heart rate** | Bottom of the stack, live bpm, `--` when the sensor hasn't caught up |
+| 🌙 **AOD** | Card, mascot, the three rows and seconds leave; a dim clock and the date stay |
 
 ## Requirements
 
@@ -55,7 +55,7 @@ publishes the APK as a release asset.
 ## How it's put together
 
 ```
-app/src/main/res/raw/watchface.xml        the whole watch face: scene, clock, mascot, metrics
+app/src/main/res/raw/watchface.xml        the whole watch face: scene, clock, mascot card, metrics
 app/src/main/res/xml/watch_face_info.xml  picker metadata (preview image, multiple instances)
 app/src/main/res/drawable-nodpi/          mascot and 32 × 32 pixel icons, no density scaling
 app/src/main/res/font/                    Silkscreen regular + bold
@@ -72,9 +72,11 @@ matter if you want to move things:
 | Date | `0 / 40 / 450 / 32`, 26 px |
 | Clock | `0 / 70 / 450 / 95`, 64 px bold |
 | Seconds | `352 / 140 / 48 / 32`, 22 px |
-| Mascot panel | `94 / 162 / 262 / 180` (3 px `#30363D` stroke) |
-| Mascot image | `102 / 168 / 246 / 168` |
-| Metric row | icons 32 × 32 at `69`, `177`, `315`; y `348` |
+| Mascot card (left) | `54 / 184 / 196 / 176` (3 px `#30363D` stroke) |
+| Mascot image | `68 / 188 / 168 / 168` |
+| Battery row | icon 32 × 32 at `264 / 198`, value from `304` |
+| Steps row | icon 32 × 32 at `264 / 262`, value from `304` |
+| Heart rate row | icon 32 × 32 at `264 / 326`, value from `304` |
 
 Palette: `#0D1117` canvas · `#04070D` panel · `#30363D` hairline · `#F0F6FC` text ·
 `#8B949E` muted · `#3FB950` green · `#D29922` amber · `#F85149` red · `#58A6FF` blue.
@@ -92,6 +94,6 @@ python3 tools/check_watchface.py --schema …    # plus the official WFF XSD, if
 
 - **Font:** [Silkscreen](https://github.com/googlefonts/silkscreen) by Jason Kottke, SIL Open Font
   License 1.1 — see [`docs/OFL-Silkscreen.txt`](docs/OFL-Silkscreen.txt).
-- **Octocat & Copilot** are GitHub trademarks, and this is a fan-made, non-commercial watch face
+- **Octocat** is a GitHub trademark, and this is a fan-made, non-commercial watch face
   that is not affiliated with, endorsed by or supported by GitHub. Please don't sell it.
 - **Code and XML:** GPL-3.0, like the rest of this repository.

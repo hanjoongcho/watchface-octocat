@@ -6,6 +6,9 @@
   Everything visible here is drawn in a pixel-art idiom: blocky icons upscaled with NEAREST,
   the Silkscreen pixel font, and hard-edged panels.
 
+  Composition: date and clock on top, the coding Octocat in its card on the lower left, and
+  battery / steps / heart rate stacked in three rows on the lower right.
+
   Element order in a scene is back to front: panel, mascot, then text and icons on top.
 -->
 <WatchFace width="450" height="450" clipShape="CIRCLE">
@@ -59,22 +62,22 @@
       </Text>
     </PartText>
 
-    <!-- Mascot panel -->
-    <PartDraw x="94" y="162" width="262" height="180" name="mascot_panel" alpha="255">
+    <!-- Mascot card, lower left. Corners stay inside the r = 225 circle. -->
+    <PartDraw x="54" y="184" width="196" height="176" name="mascot_panel" alpha="255">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Rectangle x="0" y="0" width="262" height="180">
+      <Rectangle x="0" y="0" width="196" height="176">
         <Fill color="#ff04070d" />
         <Stroke color="#ff30363d" thickness="3" />
       </Rectangle>
     </PartDraw>
 
-    <!-- Octocat + Copilot -->
-    <PartImage x="102" y="168" width="246" height="168" name="mascot" alpha="255">
+    <!-- Coding Octocat at his laptop -->
+    <PartImage x="68" y="188" width="168" height="168" name="mascot" alpha="255">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Image resource="mascot" />
+      <Image resource="mascot_octocat_coding" />
     </PartImage>
 
-    <!-- Battery / steps / heart rate row -->
+    <!-- Right column: battery, steps and heart rate, one row each -->
     <Group x="0" y="0" width="450" height="450" name="metrics" alpha="255">
       <Variant mode="AMBIENT" target="alpha" value="0" />
 
@@ -85,23 +88,23 @@
           <Expression name="battery_mid"><![CDATA[[BATTERY_PERCENT] < 50]]></Expression>
         </Expressions>
         <Compare expression="battery_low">
-          <PartImage x="69" y="348" width="32" height="32" name="battery_icon_low">
+          <PartImage x="264" y="198" width="32" height="32" name="battery_icon_low">
             <Image resource="battery_low" />
           </PartImage>
         </Compare>
         <Compare expression="battery_mid">
-          <PartImage x="69" y="348" width="32" height="32" name="battery_icon_mid">
+          <PartImage x="264" y="198" width="32" height="32" name="battery_icon_mid">
             <Image resource="battery_mid" />
           </PartImage>
         </Compare>
         <Default>
-          <PartImage x="69" y="348" width="32" height="32" name="battery_icon_full">
+          <PartImage x="264" y="198" width="32" height="32" name="battery_icon_full">
             <Image resource="battery_full" />
           </PartImage>
         </Default>
       </Condition>
 
-      <PartText x="104" y="348" width="70" height="32" name="battery_value">
+      <PartText x="304" y="198" width="88" height="32" name="battery_value">
         <Text align="START">
           <Font family="silkscreen_bold" size="20" color="#fff0f6fc">
             <Template><![CDATA[%d%%]]>
@@ -111,11 +114,11 @@
         </Text>
       </PartText>
 
-      <PartImage x="177" y="348" width="32" height="32" name="steps_icon">
+      <PartImage x="264" y="262" width="32" height="32" name="steps_icon">
         <Image resource="steps" />
       </PartImage>
 
-      <PartText x="212" y="348" width="100" height="32" name="steps_value">
+      <PartText x="304" y="262" width="104" height="32" name="steps_value">
         <Text align="START">
           <Font family="silkscreen_bold" size="20" color="#fff0f6fc">
             <Template><![CDATA[%d]]>
@@ -125,11 +128,11 @@
         </Text>
       </PartText>
 
-      <PartImage x="315" y="348" width="32" height="32" name="heart_icon">
+      <PartImage x="264" y="326" width="32" height="32" name="heart_icon">
         <Image resource="heart" />
       </PartImage>
 
-      <PartText x="350" y="348" width="62" height="32" name="heart_value">
+      <PartText x="304" y="326" width="64" height="32" name="heart_value">
         <Text align="START">
           <Font family="silkscreen_bold" size="20" color="#fff0f6fc">
             <Template><![CDATA[%s]]>

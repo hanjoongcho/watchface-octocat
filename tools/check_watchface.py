@@ -9,6 +9,8 @@ Checks:
   * every Font family name resolves to a ttf in res/font/
   * every [DATA_SOURCE] used is one the Watch Face Format provides
   * optional: validate against the official Watch Face Format XSD when one is supplied
+    (that schema is XSD 1.1, so the check uses the 'xmlschema' package when it is installed
+    and falls back to lxml, which can only read XSD 1.0)
 
 Exit code 0 means everything checked out.
 """
@@ -65,6 +67,36 @@ def find_resource(kind: str, name: str) -> bool:
     return False
 
 
+def validate_schema(schema_path: Path, document: Path) -> list[str]:
+    """Validate watchface.xml against the official WFF XSD, reporting each error it finds."""
+    try:
+        import xmlschema  # XSD 1.1, which is what the Watch Face Format schema needs
+    except ImportError:
+        xmlschema = None
+
+    if xmlschema is not None:
+        try:
+            xmlschema.XMLSchema11(str(schema_path)).validate(str(document))
+            return []
+        except xmlschema.XMLSchemaValidationError as exc:
+            return [f"watchface.xml: {exc.reason} ({exc.path})"]
+
+    try:
+        from lxml import etree
+    except ImportError:
+        return ["--schema needs lxml or xmlschema (pip install xmlschema)"]
+
+    try:
+        schema = etree.XMLSchema(etree.parse(str(schema_path)))
+    except etree.XMLSchemaParseError as exc:
+        return [f"--schema: this schema is XSD 1.1 and lxml cannot compile it "
+                f"(pip install xmlschema): {exc}"]
+
+    if schema.validate(etree.parse(str(document))):
+        return []
+    return [f"watchface.xml line {error.line}: {error.message}" for error in schema.error_log]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--schema", type=Path, help="Watch Face Format watchface.xsd to validate against")
@@ -103,16 +135,7 @@ def main() -> int:
                 problems.append(f"{path.relative_to(ROOT)}: unknown data source [{source}]")
 
     if args.schema:
-        try:
-            from lxml import etree
-        except ImportError:
-            problems.append("--schema needs lxml (pip install lxml)")
-        else:
-            schema = etree.XMLSchema(etree.parse(str(args.schema)))
-            document = etree.parse(str(watchface))
-            if not schema.validate(document):
-                for error in schema.error_log:
-                    problems.append(f"watchface.xml line {error.line}: {error.message}")
+        problems.extend(validate_schema(args.schema, watchface))
 
     if problems:
         print("FAIL")
