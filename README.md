@@ -40,7 +40,7 @@ to pick between them:
 
 All three are built with the **Watch Face Format (WFF) v2**, so the watch itself draws them: the APK
 holds XML, three mark images, nine icons, a picker preview and one font — no executable code at
-all. Version **0.2.9** (`versionCode 13`).
+all. Version **0.2.10** (`versionCode 14`).
 
 ## What's on your wrist
 
@@ -54,7 +54,7 @@ all. Version **0.2.9** (`versionCode 13`).
 | 🔋 **Battery** | a live gauge between the ears, above the head — cell 34 × 20 with its terminal on the right and a bar that follows `[BATTERY_PERCENT]` — and `64%` beside it at 26 px, in the same ink: green `#5EC27E` above 50%, amber `#E5B85C` from 21 to 50%, `#E57373` at 20% or less |
 | 🤖 **Copilot** | the Copilot mark at 9 o'clock, upright at 34 px; while the watch has unread notifications a 34 px speech bubble resting on its head speaks the count in 14 px `#FFFFFF` (`#161B22` pill, `#D2DCE6` hairline) and drifts ±2 px, and with nothing unread the bubble and its number stay hidden |
 | ❤️ **Heart rate** | coral heart + beats per minute, coming down from 1 o'clock — a 22 px heart at 61° and the figure on the 67–81° arc, 24 px in `#9EAAB9`; the heart pulses 1.0 ↔ 1.15 every second |
-| 👣 **Steps** | 46 px footsteps + today's count with thousands separators (`4,662`), coming up from 6 o'clock, 24 px in `#9EAAB9`; the footsteps rock ±10° every second like a stride |
+| 👣 **Steps** | 68 px footsteps + today's count with thousands separators (`4,662`), coming up from 6 o'clock, 36 px in `#9EAAB9`; the footsteps rock ±10° every second like a stride |
 | 🌙 **AOD** | the outline stays as a dimmed hairline (35%); the weather, the icons and the values leave, with a dim grey clock and date on black |
 
 **GitHub Dev**
@@ -109,7 +109,7 @@ nothing would offer them.
    ```bash
    adb pair 192.168.0.42:37251      # type the 6-digit code when asked
    adb connect 192.168.0.42:40001   # the port from the wireless debugging screen
-   adb install -r watchface-octocat-0.2.9.apk
+   adb install -r watchface-octocat-0.2.10.apk
    ```
 
 5. **On the watch**, long-press the current watch face → swipe to the end → **Add watch face**
@@ -192,8 +192,8 @@ line tall (the font's ascent plus descent) and carries the alignment its own `Te
 | Notification count | `21 / 187 / 34 / 21` | `[UNREAD_NOTIFICATION_COUNT]`, 14 px `#FFFFFF`, centred in the bubble on (38, 197.5) |
 | Heart icon | `385 / 119 / 22 / 22`, `angle="61"` | `icon_heart`, `#F87171`, a 56 px drawing in a 22 px box on the r = 196 ring at 61°, pulsing 1.0 ↔ 1.15 every second |
 | Heart rate | `0 / 0 / 450 / 450` `PartText` | `[HEART_RATE]`, `TextCircular` r = 200, 67–81°, `CLOCKWISE`, 24 px, `#9EAAB9` |
-| Steps icon | `322 / 350 / 46 / 46`, `angle="321"` | `icon_steps`, `#FFFFFF` / `#D2DCE6`, a 56 px drawing in a 46 px box on r = 190 at 141°, rocking ±10° every second |
-| Steps | `0 / 0 / 450 / 450` `PartText` | `numberFormat("#,###", [STEP_COUNT])`, `TextCircular` r = 200, 133–108°, `COUNTER_CLOCKWISE`, 24 px, `#9EAAB9` |
+| Steps icon | `297 / 343 / 68 / 68`, `angle="325"` | `icon_steps`, `#FFFFFF` / `#D2DCE6`, a 136 px drawing in a 68 px box on r = 185 at 145°, rocking ±10° every second |
+| Steps | `0 / 0 / 450 / 450` `PartText` | `numberFormat("#,###", [STEP_COUNT])`, `TextCircular` r = 200, 133–95°, `COUNTER_CLOCKWISE`, 36 px, `#9EAAB9` |
 
 The mark is traced, not drawn: `tools/gen_assets.py` thresholds the white cat out of the artwork,
 clips the body to the ring's circle, enlarges it 1.10× around the vertical axis (x = 225, zero
@@ -201,10 +201,10 @@ horizontal shift) and lifts it 36 px so the ears and tail stay inside the bezel.
 edge (bicubic upscale, light blur, threshold) and renders the whole thing at 4× onto an
 1800 × 1800 canvas — fill, hairline and all — before averaging down to 450 × 450. That last step is
 what makes the hairline clean at watch size; a plain downscale leaves it ragged. The heart (for its
-22 px box) and the footsteps (for the 46 px box they grew into in 0.2.9) are drawn the same way at
-4× and averaged down to 56 × 56, and the speech bubble to 68 × 68 for its 34 px box, so the renderer
-fits a crisp drawing instead of enlarging a small one, and a turned icon shows no staircase on
-the curved edge.
+22 px box) is drawn the same way at 4× and averaged down to 56 × 56, the footsteps to 136 × 136
+for the 68 px box they grew into in 0.2.10, and the speech bubble to 68 × 68 for its 34 px box, so
+the renderer fits a crisp drawing instead of enlarging a small one, and a turned icon shows no
+staircase on the curved edge.
 
 0.2.5 is the layout the wrist asked for. The charge came off the rim and went up between the ears —
 the one part of the mark with nothing on it at all — as a horizontal 28 × 17 cell with its terminal
@@ -263,6 +263,15 @@ from 42 to 46 px at the same 141° / r = 190: the far corner reaches r = 217.4 a
 rock. The charge between the ears grows from 28 × 17 to 34 × 20, its percentage from 22 to 26 px,
 and the block still centres on x = 225 with its middle on y = 39; the 26 px figure (y = 20 to 58)
 ends 6 px above the ears' hairline at y = 64.
+
+0.2.10 grows what the wrist still squinted at. The footsteps grow 1.5× from 46 to 68 px and settle
+5 px further in at r = 185, now at 145° (turned 325): the drawing's ink reaches r = 217.5 at the
+end of the ±10° rock, 4.5 px inside the r = 222 glass, keeps 40.7 px off the mark's hairline and
+18.7 px from the count at the rock end; their source is redrawn at 136 × 136 so the 68 px box is
+a clean halving rather than an enlargement. The step count grows 1.5× from 24 to 36 px on the
+same r = 200 ring, and its arc extends from 108° to 95° (38°, 133 px at r = 200) so five digits
+and their comma (`14,662`, 127 px, 36.4°) fit with a degree and a half to spare; the end at 95°
+still leaves 14° between the count and the heart rate arc at 81°.
 
 **GitHub Dev**
 
@@ -357,7 +366,7 @@ face.
   too.
 - **The dark face reads the rim symmetric about 3 o'clock.** `TextCircular` is the only way to bend
   text, and an angle of 0° is 12 o'clock. The heart rate comes down from 1 o'clock on 67–81°
-  `CLOCKWISE` (glyph tops facing out), the steps come up from 6 o'clock on 133–108°
+  `CLOCKWISE` (glyph tops facing out), the steps come up from 6 o'clock on 133–95°
   `COUNTER_CLOCKWISE` (tops facing in, so the count reads upright instead of hanging upside down off
   the curve), and both start with their icon the way the eye expects. 9 o'clock carries the Copilot
   mark and the notification count upright instead — there is nothing to follow there, and a count

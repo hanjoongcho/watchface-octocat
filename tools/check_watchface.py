@@ -11,7 +11,8 @@ Checks:
   * every Template's format string matches the type of the parameters it is given
   * every step count is formatted with thousands separators, numberFormat("#,###", [STEP_COUNT]) behind
     a %s template — on the two dashboards and, since 0.2.8, on the dark style's curved count, whose
-    arc has to be long enough for five digits and a comma (14,662)
+    arc has to be long enough for five digits and a comma (14,662) at the 36 px it is drawn in
+    since 0.2.10
   * the style ListConfiguration is declared in UserConfigurations and used in the Scene, with the
     same option ids on both sides and a defaultValue that names one of them
   * the marks and the picker preview are 450 x 450, the outer edge of the dark canvas is still pure
@@ -203,14 +204,14 @@ def check_templates(problems: list[str], path: Path, tree: ET.ElementTree) -> No
 
 
 # The icons, and the sizes tools/gen_assets.py draws them at: native resolution, so the renderer
-# never has to scale them up. The four bezel and heart icons are 56 px drawings, larger than the
-# 22-46 px boxes the face gives them, so the renderer halves or shrinks a crisp image and a turned
-# edge has no staircase;
+# never has to scale them up. The heart is a 56 px drawing for its 22 px box and the footsteps a
+# 136 px drawing for their 68 px box (0.2.10) — twice the box, so the renderer shrinks a crisp
+# image and a turned edge has no staircase;
 # icon_weather_large is the 52 px copy the dark style's body uses, icon_weather_mono and
 # icon_heart_mono are the monochrome twins style 3 draws with, icon_copilot is the user's own
 # mark, cropped to 56 px and halved into the 34 px box at 9 o'clock, and icon_bubble is the 68 px
 # speech bubble halved into its 34 px box (0.2.9). Twelve drawables in all.
-ICON_SIZES = {"icon_heart": 56, "icon_steps": 56, "icon_heart_mono": 56,
+ICON_SIZES = {"icon_heart": 56, "icon_steps": 136, "icon_heart_mono": 56,
               "icon_weather": 48, "icon_weather_large": 52,
               "icon_weather_mono": 48, "icon_bell": 16, "icon_copilot": 56,
               "icon_bubble": 68}
@@ -620,8 +621,9 @@ def check_step_format(problems: list[str], watchface: Path) -> None:
     GitHub Dev and GitHub Dev Mono have always formatted [STEP_COUNT] as numberFormat("#,###", ...)
     behind a %s template; 0.2.8 brings the dark style's curved count into line, so 4662 reads
     4,662. The dark steps arc then has to be long enough for the widest reading it is sized for —
-    five digits and a comma (14,662). The width comes from the same font the face ships, at the
-    size the preview draws, so a narrower arc or a smaller font is caught here.
+    five digits and a comma (14,662). 0.2.10 draws the dark count at 36 px (was 24), so the arc is
+    measured against the steps font size. The width comes from the same font the face ships, at
+    the size the preview draws, so a narrower arc or a smaller font is caught here.
     """
     options = _style_options(ET.parse(watchface).getroot())
     wanted = 'numberFormat("#,###",[STEP_COUNT])'
@@ -660,7 +662,7 @@ def check_step_format(problems: list[str], watchface: Path) -> None:
     except Exception as exc:  # Pillow missing: nothing to measure with
         print(f"note: skipped the Octocat Dark steps arc check ({exc})")
         return
-    font = ImageFont.truetype(str(RES / "font/mplus_rounded_bold.ttf"), gen_assets.SIZES["bezel"])
+    font = ImageFont.truetype(str(RES / "font/mplus_rounded_bold.ttf"), gen_assets.SIZES["steps_bezel"])
     start, end = gen_assets.STEPS_ARC
     span = abs(end - start)
     widest = "14,662"          # five digits with a thousands comma
@@ -669,7 +671,7 @@ def check_step_format(problems: list[str], watchface: Path) -> None:
         problems.append(
             f"watchface.xml: the Octocat Dark steps arc {start}-{end} degrees spans {span} deg at "
             f"r = {gen_assets.RING_RADIUS}, but {widest} needs {degrees:.1f} deg at "
-            f"{gen_assets.SIZES['bezel']} px — the last digits would be cut off"
+            f"{gen_assets.SIZES['steps_bezel']} px — the last digits would be cut off"
         )
 
 
@@ -814,6 +816,23 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
             problems.append(
                 f"watchface.xml: {name} has a TextCircular of {size}, but the ring the preview "
                 f"uses is {wanted_size} (r = {gen_assets.RING_RADIUS})"
+            )
+
+    # The two arcs carry different sizes since 0.2.10 (24 px heart rate, 36 px steps), so each one
+    # is held to the size the preview draws its own text in.
+    for name, wanted in (("heart_rate", gen_assets.SIZES["heart_bezel"]),
+                         ("steps", gen_assets.SIZES["steps_bezel"])):
+        element = parts.get(name)
+        if element is None:
+            continue
+        font = next(element.iter("Font"), None)
+        if font is None:
+            continue
+        actual = float(font.get("size", 0))
+        if actual != float(wanted):
+            problems.append(
+                f"watchface.xml: {name} is set to {actual:g} px, but tools/gen_assets.py draws "
+                f"its preview at {wanted} px"
             )
 
     # The heart and the footsteps have to be turned by the angle their ring position puts them at,
@@ -1097,6 +1116,71 @@ def _mark_profile(name: str = MARK) -> dict[int, float]:
     return profile
 
 
+def _steps_ink_extremes(x: int, y: int, width: int, height: int, turn: float,
+                        profile: dict[int, float]) -> tuple[float, tuple[float, float],
+                                                             tuple[float, float] | None]:
+    """Turn icon_steps.png into its box the way the part is drawn, and find its worst points.
+
+    The 68 px box of 0.2.10 is much larger than the drawing it holds: the two prints stay inside a
+    circle of radius 34 px while the box corner sits 48 px out, so testing the empty corners would
+    fail a placement the wrist actually shows well inside the glass. Instead this turns the very
+    PNG the face draws by the part's `angle` and measures its ink pixels: how far the furthest
+    reaches past the bezel (with that point) and which pixel comes closest to the mark's hairline
+    (None when every ink pixel keeps at least 2 px clear).
+    """
+    from PIL import Image
+    import numpy as np
+
+    with Image.open(DRAWABLE / "icon_steps.png") as image:
+        icon = image.convert("RGBA")
+    turned = icon.rotate(-turn, resample=Image.Resampling.BICUBIC)
+    if turned.size != (width, height):
+        turned = turned.resize((width, height), Image.Resampling.LANCZOS)
+    alpha = np.asarray(turned)[..., 3] > 16
+    ys, xs = np.nonzero(alpha)
+    if xs.size == 0:
+        return -BEZEL_RADIUS, (float(x), float(y)), None
+    px = x + xs.astype(float)
+    py = y + ys.astype(float)
+    dx = px - BEZEL_CENTER[0]
+    dy = py - BEZEL_CENTER[1]
+    radii = np.hypot(dx, dy)
+    excess = radii - BEZEL_RADIUS
+    furthest = int(excess.argmax())
+    worst_bezel = (float(px[furthest]), float(py[furthest]))
+    angles = (np.degrees(np.arctan2(dx, -dy)) % 360).astype(int)
+    inks = np.array([profile.get(int(value), 0.0) for value in angles])
+    candidates = np.nonzero(inks > 0)[0]
+    if candidates.size == 0:
+        return float(excess[furthest]), worst_bezel, None
+    clearances = radii - inks
+    closest = int(candidates[clearances[candidates].argmin()])
+    worst_mark = (float(px[closest]), float(py[closest])) if clearances[closest] < 2.0 else None
+    return float(excess[furthest]), worst_bezel, worst_mark
+
+
+def _arc_ink_band(sample: str, size: int, direction: str,
+                  arc: tuple[float, float]) -> tuple[float, float]:
+    """The radial range a curved figure occupies, measured from the string the preview draws.
+
+    Uses the same font and draw_arc_text the preview is built with, so the band widens or
+    narrows with the font size instead of the fixed ±12 px guess the 24 px figures allowed.
+    """
+    from PIL import Image, ImageFont
+    import numpy as np
+
+    sys.path.insert(0, str(ROOT / "tools"))
+    import gen_assets
+
+    canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+    font = ImageFont.truetype(str(RES / "font/mplus_rounded_bold.ttf"), size)
+    gen_assets.draw_arc_text(canvas, sample, font, (255, 255, 255), arc, direction)
+    alpha = np.asarray(canvas)[..., 3] > 16
+    ys, xs = np.nonzero(alpha)
+    radii = np.hypot(xs - BEZEL_CENTER[0], ys - BEZEL_CENTER[1])
+    return float(radii.min()), float(radii.max())
+
+
 def check_dark_bezel(problems: list[str], watchface: Path) -> None:
     """The dark style's figures have to sit on the glass and off the mark.
 
@@ -1106,8 +1190,10 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
     the r = 222 circle the device crops to, and outside the mark's own hairline at the angles it
     covers. An icon's box is turned by its PartImage `angle` about its centre before its corners
     are tested — the way the wrist sees it — and at the far end of its motion: the heart at its
-    1.15x beat and the steps at the 141 + 180 ± 10 degree end of their rock (0.2.9: 46 px steps,
-    22 px heart at 61 degrees).
+    1.15x beat and the steps at the 145 + 180 ± 10 degree end of their rock (0.2.10: 68 px steps,
+    22 px heart at 61 degrees). The steps' 68 px box is far larger than the drawing it holds, so
+    its check turns the icon_steps.png the face draws and measures that ink against the glass
+    and the mark instead of the empty corners of the box.
     """
     sys.path.insert(0, str(ROOT / "tools"))
     try:
@@ -1165,6 +1251,16 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
             poses = [(angle + delta, 1.0)
                      for delta in (-STEPS_ROCK_DEGREES, 0.0, STEPS_ROCK_DEGREES)]
         for turn, scale in poses:
+            if name == "steps_icon":
+                # 0.2.10: measure the footsteps' own ink, not the corners of a box that is mostly
+                # empty transparency.
+                excess, worst_bezel, worst_mark = _steps_ink_extremes(x, y, width, height, turn,
+                                                                      profile)
+                if excess > 0:
+                    clearance(name, worst_bezel)
+                if worst_mark is not None:
+                    clearance(name, worst_mark)
+                continue
             half_w, half_h = width / 2.0 * scale, height / 2.0 * scale
             for corner in ((centre[0] - half_w, centre[1] - half_h),
                            (centre[0] + half_w, centre[1] - half_h),
@@ -1186,17 +1282,25 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
             for point in ((x, y), (x + width, y), (x, y + height), (x + width, y + height)):
                 clearance(name, _rotate(point, angle, pivot))
 
-    # The figures themselves: an arc's glyphs fill a band about 12 px either side of the ring, and
-    # the tangential half-advance reaches a little further again. Sampling the band at 0.5 degree
-    # steps is enough to catch a digit running into an ear.
-    for name, arc in (("heart_rate", gen_assets.HEART_ARC),
-                      ("steps", gen_assets.STEPS_ARC)):
+    # The figures themselves: an arc's glyphs fill a band measured from the string the preview
+    # draws — at 0.2.10 the 24 px heart rate digits reach r = 199 to 218 (tops facing out) and the
+    # 36 px steps digits r = 172 to 203 (tops facing in). Sampling the annulus between those radii
+    # at 0.5 degree steps is enough to catch a digit running into an ear or past the glass.
+    for name, arc, sample, size, direction in (
+            ("heart_rate", gen_assets.HEART_ARC, "100", gen_assets.SIZES["heart_bezel"], "CLOCKWISE"),
+            ("steps", gen_assets.STEPS_ARC, "14,662", gen_assets.SIZES["steps_bezel"],
+             "COUNTER_CLOCKWISE")):
         if name not in parts:
+            continue
+        try:
+            inner_radius, outer_radius = _arc_ink_band(sample, size, direction, arc)
+        except Exception as exc:
+            print(f"note: skipped the Octocat Dark {name} arc band check ({exc})")
             continue
         low, high = min(arc), max(arc)
         angle = low
         while angle <= high + 1e-9:
-            for radius in (gen_assets.RING_RADIUS - 12, gen_assets.RING_RADIUS + 12):
+            for radius in (inner_radius, (inner_radius + outer_radius) / 2.0, outer_radius):
                 radians = math.radians(angle)
                 clearance(name, (BEZEL_CENTER[0] + radius * math.sin(radians),
                                  BEZEL_CENTER[1] - radius * math.cos(radians)))
@@ -1574,6 +1678,18 @@ def check_motion(problems: list[str], watchface: Path) -> None:
                     f"watchface.xml: {name} {target} Transform still has a child element; "
                     "0.2.7 motions read wall-clock time and must not carry <Animation>"
                 )
+            # An angle motion turns about the base the part already sits at (325 on the dark
+            # footsteps, 0 on the two upright dashboards). A Transform that offsets from another
+            # number would rock the icon around the wrong angle without the box check noticing.
+            if target == "angle":
+                element_angle = float(element.get("angle", 0)) % 360
+                literal = re.match(r"\s*(-?\d+(?:\.\d+)?)\s*[+-]", value)
+                base = float(literal.group(1)) % 360 if literal else 0.0
+                if abs(base - element_angle) > 0.01:
+                    problems.append(
+                        f"watchface.xml: {name} angle Transform starts at {base:g} degrees, but "
+                        f"the part is placed at angle {element_angle:g}"
+                    )
 
 
 def check_ambient(problems: list[str], watchface: Path) -> None:

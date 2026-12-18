@@ -70,9 +70,9 @@
                         carrying 3 on (38, 198) in 14 px #FFFFFF, drifting ±2 px up and down
             heart rate  icon 22 x 22 at 61 deg on r = 196, pulsing 1.0 <-> 1.15; the figure on
                         the r = 200 arc, 67-81 deg clockwise: icon_heart + 72, 24 px, #9EAAB9
-            steps       icon 46 x 46 at 141 deg on r = 190, rocking ±10 deg; the count on the
-                        r = 200 arc, 133-108 deg counter-clockwise, with thousands separators:
-                        icon_steps + 4,662, 24 px, #9EAAB9
+            steps       icon 68 x 68 at 145 deg on r = 185, rocking ±10 deg; the count on the
+                        r = 200 arc, 133-95 deg counter-clockwise, with thousands separators:
+                        icon_steps + 4,662, 36 px, #9EAAB9
 
         The charge speaks in three inks, on the gauge and on its figure together: green #5EC27E from
         51 %, amber #E5B85C from 21 to 50 %, and the soft red #E57373 at 20 % or below — the one
@@ -90,10 +90,11 @@
         block on that side keeps its icon -> figure order going clockwise, which is what the wrist
         reads without turning. Each arc is long enough for the widest reading it carries — three
         digits of heart rate (45 px, 13 deg at r = 200) and five digits with a thousands comma of
-        steps (83 px, 24 deg at r = 200, as in 14,662) — so a figure is never squeezed. The heart icon rides at r = 196 and the enlarged
-        footsteps at r = 190 (0.2.8: 42 px; 0.2.9: 22 px heart, 46 px footsteps), because farther out a box's far corner would land on the
-        r = 222 edge the round glass crops to; each one is a 56 px drawing fitted into that box,
-        so a turned edge has no staircase.
+        steps (127 px, 36.4 deg at r = 200, as in 14,662; 0.2.10) — so a figure is never squeezed.
+        The heart icon rides at r = 196 and the enlarged footsteps at r = 185 (0.2.9: 22 px heart;
+        0.2.10: 68 px footsteps), because farther out the ink would land on the r = 222 edge the
+        round glass crops to; each one is drawn larger than its box (56 px heart, 136 px
+        footsteps), so a turned edge has no staircase.
 
         The left edge is the tail's side, and the room there is at 9 o'clock rather than beside the
         cheek: a 34 px Copilot mark, upright, centred on (38, 234). icon_copilot.png is the 56 px
@@ -140,6 +141,17 @@
         the end of the rock. The charge between the ears grows from 28 x 17 to 34 x 20 with its
         figure from 22 to 26 px, its block still centred on x = 225 and its middle on y = 39;
         the 26 px figure's box (y = 20 to 58) stays above the ears' hairline at y = 64.
+
+        0.2.10 grows what the wrist still squinted at. The footsteps grow 1.5x from 46 to 68 px
+        and settle 5 px further in at r = 185, now at 145 degrees (turned 325): the drawing's ink
+        reaches r = 217.5 at the end of the ±10 degree rock, 4.5 px inside the r = 222 glass,
+        keeps 40.7 px off the mark's hairline and 18.7 px from the count at the rock end. Their
+        source is redrawn at 136 x 136 so the 68 px box is a clean halving rather than an
+        enlargement. The step count grows 1.5x from 24 to 36 px on the same r = 200 ring, and its
+        arc extends from 108 to 95 degrees (38 degrees, 133 px) so five digits and their comma
+        (127 px, 36.4 degrees at r = 200, as in 14,662) fit with a degree and a half to spare;
+        the end at 95 degrees still leaves 14 degrees between the count and the heart rate arc at
+        81 degrees.
 
         For always-on display the mark dims to alpha 90 (about 35%); the charge, the Copilot mark,
         the bubble and its count, the weather, the icons and the values leave, and the clock and
@@ -461,32 +473,35 @@
 
           <!--
             Steps, the other half of the pair, coming up from 6 o'clock to meet the heart rate at 3.
-            Same order as above — icon first, then the figure — only read the other way: since 0.2.9
-            the 46 px icon sits at 141 degrees (r = 190) and COUNTER_CLOCKWISE puts the glyphs' tops
-            toward the center, so the count sits upright on the curve instead of hanging upside down
-            off it, the way the heart rate, on a CLOCKWISE arc, has its tops facing out. Its 25
-            degrees (133-108) take five digits with a thousands comma (83 px at 24 px, 24 degrees —
-            14,662), which is what a step count reaches by the evening. 0.2.9 grows the footsteps
-            from 42 to 46 px at the same centre: through the whole ±10 degree rock its farthest
-            corner reaches r = 217.4, inside the r = 222 glass, and its ink keeps 15.5 px (13.0 px
-            at the end of the rock) from the count that starts at 133 degrees.
+            Same order as above — icon first, then the figure — only read the other way:
+            COUNTER_CLOCKWISE puts the glyphs' tops toward the center, so the count sits upright on
+            the curve instead of hanging upside down off it, the way the heart rate, on a CLOCKWISE
+            arc, has its tops facing out. 0.2.10 grows the footsteps 1.5x from 46 to 68 px and
+            settles them at 145 degrees on r = 185 (turned 325): through the whole ±10 degree rock
+            the drawing's ink reaches r = 217.5, 4.5 px inside the r = 222 glass, keeps 40.7 px
+            off the mark's hairline and 18.7 px from the count that starts at 133 degrees. The
+            count grows 1.5x from 24 to 36 px, and its arc from 25 to 38 degrees (133-95): five
+            digits with a thousands comma (127 px at 36 px, 36.4 degrees at r = 200 — 14,662)
+            fit with 1.6 degrees to spare, and the end at 95 still leaves 14 degrees to the heart
+            rate arc at 81.
           -->
-          <PartImage x="322" y="350" width="46" height="46" name="steps_icon" angle="321">
+          <PartImage x="297" y="343" width="68" height="68" name="steps_icon" angle="325">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <!-- 0.2.6: 36 x 36, on r = 193 at 140 deg. 0.2.7: rocks ±10 degrees once a second like
                  a stride, on wall-clock time so it keeps rocking without a data change.
                  0.2.8: 42 x 42, on r = 190 at 141 deg (turned 321).
-                 0.2.9: 46 x 46 at the same centre. -->
-            <Transform target="angle" value="321 + 10 * sin(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
+                 0.2.9: 46 x 46 at the same centre.
+                 0.2.10: 68 x 68, on r = 185 at 145 deg (turned 325). -->
+            <Transform target="angle" value="325 + 10 * sin(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
             <Image resource="icon_steps" />
           </PartImage>
 
           <PartText x="0" y="0" width="450" height="450" name="steps" alpha="255">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <TextCircular centerX="225" centerY="225" width="400" height="400"
-                          startAngle="133" endAngle="108" direction="COUNTER_CLOCKWISE"
+                          startAngle="133" endAngle="95" direction="COUNTER_CLOCKWISE"
                           align="START">
-              <Font family="mplus_rounded_bold" size="24" color="#ff9eaab9">
+              <Font family="mplus_rounded_bold" size="36" color="#ff9eaab9">
                 <Template><![CDATA[%s]]>
                   <Parameter expression='numberFormat("#,###", [STEP_COUNT])' />
                 </Template>
