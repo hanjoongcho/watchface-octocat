@@ -65,12 +65,14 @@
             weather     52 px icon   centre (225, 328)   icon_weather_large, live
                         21C          centre (225, 376)   26 px, #FFFFFF
             copilot     34 px icon   centre (38, 234)    icon_copilot, upright
-            count       3            centre (38, 200)    [UNREAD_NOTIFICATION_COUNT], 23 px,
-                                                        upright, #9EAAB9
-            heart rate  icon at 62 deg on r = 196, the figure on the r = 200 arc, 67-81 deg
-                        clockwise: icon_heart + 72, 24 px, #9EAAB9
-            steps       icon at 138 deg on r = 196, the count on the r = 200 arc, 133-110 deg
-                        counter-clockwise: icon_steps + 4662, 24 px, #9EAAB9
+            bubble      only when the count is above zero: a 44 x 44 speech bubble at
+                        (16, 160) — #161B22 pill with a #D2DCE6 hairline, tail at the mark —
+                        carrying 3 on (38, 176) in 22 px #FFFFFF, drifting ±2 px up and down
+            heart rate  icon at 62 deg on r = 196, pulsing 1.0 <-> 1.15; the figure on the
+                        r = 200 arc, 67-81 deg clockwise: icon_heart + 72, 24 px, #9EAAB9
+            steps       icon 36 x 36 at 140 deg on r = 193, rocking ±7 deg; the count on the
+                        r = 200 arc, 133-110 deg counter-clockwise:
+                        icon_steps + 4662, 24 px, #9EAAB9
 
         The charge speaks in three inks, on the gauge and on its figure together: green #5EC27E from
         51 %, amber #E5B85C from 21 to 50 %, and the soft red #E57373 at 20 % or below — the one
@@ -82,23 +84,33 @@
         on the middle of the head and clears the ears' hairline (r = 161 at 12 o'clock) by 30 px.
         That freed the right edge, which now carries only two figures, split symmetric about
         3 o'clock: the heart rate comes down from 1 o'clock (icon at 62 deg, 24 px figure on the
-        67-81 deg arc) and the steps come up from 6 o'clock (icon at 138 deg, 133-110 deg
-        counter-clockwise, so the number reads upright instead of hanging off the curve). Every
+        67-81 deg arc) and the steps come up from 6 o'clock (0.2.6: 36 px icon at 140 deg on
+        r = 193, 133-110 deg counter-clockwise, so the number reads upright instead of hanging
+        off the curve). Every
         block on that side keeps its icon -> figure order going clockwise, which is what the wrist
         reads without turning. Each arc is long enough for the widest reading it carries — three
         digits of heart rate (45 px, 13 deg at r = 200) and five digits of steps (75 px, 22 deg) —
-        so a figure is never squeezed. The icons ride at r = 196 rather than 200, because at 200
-        the far corner of a 28 px box would land on the r = 222 edge the round glass crops to, and
-        each one is a 56 px drawing halved into that box, so a turned edge has no staircase.
+        so a figure is never squeezed. The heart icon rides at r = 196 and the enlarged 36 px
+        footsteps at r = 193, because farther out a box's far corner would land on the r = 222
+        edge the round glass crops to; each one is a 56 px drawing halved into that box, so a
+        turned edge has no staircase.
 
         The left edge is the tail's side, and the room there is at 9 o'clock rather than beside the
-        cheek: a 34 px Copilot mark, upright, centred on (38, 234), with the watch's unread
-        notification count over its head at (38, 200). icon_copilot.png is the 56 px drawing the
-        mark was cropped to, so the renderer halves it and the line stays clean.
+        cheek: a 34 px Copilot mark, upright, centred on (38, 234). icon_copilot.png is the 56 px
+        drawing the mark was cropped to, so the renderer halves it and the line stays clean.
+
+        0.2.6 gives the face three small motions and a bubble. The Copilot mark speaks the watch's
+        unread notification count in a speech bubble above its head only while
+        [UNREAD_NOTIFICATION_COUNT] is above zero — the count sits inside a #161B22 pill traced
+        with #D2DCE6 and drifts ±2 px up and down; with nothing unread the bubble is not drawn at
+        all. The footsteps icon grows from 28 to 36 px (r = 193 at 140 deg, 5 px clear of the count
+        that starts at 133 deg) and rocks ±7 degrees like a stride. Both hearts, here and on the
+        two dashboards, swell 1.0 <-> 1.15 every 0.9 s. Each motion is a Transform reading
+        [ANIMATION_VALUE] under a looping Animation.
 
         For always-on display the mark dims to alpha 90 (about 35%); the charge, the Copilot mark,
-        the count, the weather, the icons and the values leave, and the clock and the date swap to
-        AMBIENT twins in a dim grey.
+        the bubble and its count, the weather, the icons and the values leave, and the clock and
+        the date swap to AMBIENT twins in a dim grey.
       -->
       <ListOption id="dark">
         <Group name="octocat_dark" x="0" y="0" width="450" height="450">
@@ -279,28 +291,59 @@
           </Condition>
 
           <!--
-            The Copilot mark at 9 o'clock, upright, and the watch's own unread notification count over
-            its head. The left edge is the tail's side, so the room is out at 9 o'clock rather than
-            beside the cheek: the mark is centred on (38, 234) in a 34 px box, 17 px of black on
-            either side of it, and the count sits on (38, 200) in 23 px. icon_copilot.png is the 56 px
-            drawing the mark was cropped to, so the renderer halves a crisp line into the 34 px box.
-            Both leave the face in always-on display; neither is worth burning into an OLED.
+            The Copilot mark at 9 o'clock, upright, and — 0.2.6 — the watch's unread notification count
+            speaking in a bubble above its head. The left edge is the tail's side, so the room is out at
+            9 o'clock rather than beside the cheek: the mark is centred on (38, 234) in a 34 px box, 17 px
+            of black on either side of it. icon_copilot.png is the 56 px drawing the mark was cropped
+            to, so the renderer halves a crisp line into the 34 px box.
+
+            The bubble is drawn only while [UNREAD_NOTIFICATION_COUNT] is above zero: the Condition's
+            Compare holds then and its Default (there is none) draws nothing at zero, so the mark stands
+            alone with no empty balloon. A 44 x 44 box at (16, 160) carries the dark #161B22 pill traced
+            with the mark's own #D2DCE6 hairline (icon_bubble.png, halved from 88 px) and a short tail
+            pointing down at the mark; the count sits in pure white 22 px on (38, 176), inside the pill.
+            Its top corners reach r = 219 inside the r = 222 glass and stay clear of the hairline there.
+
+            The Group carries the whole bubble so one animation moves the pill and its figure together:
+            it drifts ±2 px up and down — [ANIMATION_VALUE] sweeps 0..1 every 2.6 s and the cosine takes
+            it round the circle without a seam — and the whole bubble leaves the face in always-on
+            display, where neither it nor the mark is worth burning into an OLED.
           -->
           <PartImage x="21" y="217" width="34" height="34" name="copilot_icon">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Image resource="icon_copilot" />
           </PartImage>
 
-          <PartText x="15" y="183" width="46" height="34" name="notifications">
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Text align="CENTER">
-              <Font family="mplus_rounded_bold" size="23" color="#ff9eaab9">
-                <Template><![CDATA[%d]]>
-                  <Parameter expression="[UNREAD_NOTIFICATION_COUNT]" />
-                </Template>
-              </Font>
-            </Text>
-          </PartText>
+          <Condition>
+            <Expressions>
+              <Expression name="dark_has_notifications"><![CDATA[[UNREAD_NOTIFICATION_COUNT] > 0]]></Expression>
+            </Expressions>
+
+            <Compare expression="dark_has_notifications">
+              <Group name="notification_bubble" x="0" y="0" width="450" height="450">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Transform target="y" value="-2 * cos([ANIMATION_VALUE] * 6.283185)">
+                  <Animation duration="2.6" repeat="-1" />
+                </Transform>
+
+                <PartImage x="16" y="160" width="44" height="44" name="bubble_icon">
+                  <Variant mode="AMBIENT" target="alpha" value="0" />
+                  <Image resource="icon_bubble" />
+                </PartImage>
+
+                <PartText x="16" y="160" width="44" height="32" name="notifications">
+                  <Variant mode="AMBIENT" target="alpha" value="0" />
+                  <Text align="CENTER">
+                    <Font family="mplus_rounded_bold" size="22" color="#ffffffff">
+                      <Template><![CDATA[%d]]>
+                        <Parameter expression="[UNREAD_NOTIFICATION_COUNT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Group>
+            </Compare>
+          </Condition>
 
           <!--
             Weather in the body (WFF v2). [WEATHER.IS_AVAILABLE] decides which copy is drawn: the
@@ -360,6 +403,13 @@
           -->
           <PartImage x="384" y="119" width="28" height="28" name="heart_icon" angle="62">
             <Variant mode="AMBIENT" target="alpha" value="0" />
+            <!-- A heartbeat: the heart swells 1.0 -> 1.15 -> 1.0 about its centre every 0.9 s. -->
+            <Transform target="scaleX" value="1.075 - 0.075 * cos([ANIMATION_VALUE] * 6.283185)">
+              <Animation duration="0.9" repeat="-1" />
+            </Transform>
+            <Transform target="scaleY" value="1.075 - 0.075 * cos([ANIMATION_VALUE] * 6.283185)">
+              <Animation duration="0.9" repeat="-1" />
+            </Transform>
             <Image resource="icon_heart" />
           </PartImage>
 
@@ -377,14 +427,18 @@
 
           <!--
             Steps, the other half of the pair, coming up from 6 o'clock to meet the heart rate at 3.
-            Same order as above — icon first, then the figure — only read the other way: the icon sits
-            at 138 degrees and COUNTER_CLOCKWISE puts the glyphs' tops toward the center, so the count
-            sits upright on the curve instead of hanging upside down off it, the way the heart rate,
-            on a CLOCKWISE arc, has its tops facing out. Its 23 degrees take five digits (75 px at
-            24 px), which is what a step count reaches by the evening.
+            Same order as above — icon first, then the figure — only read the other way: the 36 px
+            icon sits at 140 degrees (r = 193) and COUNTER_CLOCKWISE puts the glyphs' tops toward the
+            center, so the count sits upright on the curve instead of hanging upside down off it, the
+            way the heart rate, on a CLOCKWISE arc, has its tops facing out. Its 23 degrees take five
+            digits (75 px at 24 px), which is what a step count reaches by the evening.
           -->
-          <PartImage x="342" y="357" width="28" height="28" name="steps_icon" angle="318">
+          <PartImage x="331" y="355" width="36" height="36" name="steps_icon" angle="320">
             <Variant mode="AMBIENT" target="alpha" value="0" />
+            <!-- 0.2.6: 36 x 36, on r = 193 at 140 deg, rocking ±7 degrees every 0.5 s like a stride. -->
+            <Transform target="angle" value="320 + 7 * sin([ANIMATION_VALUE] * 6.283185)">
+              <Animation duration="0.5" repeat="-1" />
+            </Transform>
             <Image resource="icon_steps" />
           </PartImage>
 
@@ -417,7 +471,7 @@
             weather     (214, 46) 48 px icon, "21C" 38 px, condition 17 px, "24 / 16" 14 px
             date        (58, 116)  "12.17 (THU)" 24 px in #8A96A6, sage rule under it
             clock       (54, 162)  "10" 54 px, sage ":", "09": 170 px wide in total
-            steps/heart (28, 248) footprints + "4,662", coral heart + "72", 21 px, no labels
+            steps/heart (26, 246) 28 px footprints + "4,662" at x = 62, coral heart + "72", 21 px
             code        (250, 158) five 11 px lines of Kotlin
             bottom      notification pill, "~ $ git commit" terminal, sage bar at (176, 392)
 
@@ -735,19 +789,24 @@
 
           <!--
             Today's steps and the last heart rate, each with the same icon the dark style uses on
-            its bezel: footprints at 24 x 24 and the coral heart at 20 x 20, upright and level
-            with the figures (centre y = 260), one step to the left of them. The icons sit at
-            y = 248 and 250, and the row ends at y = 275, above the artwork's own "1,248
-            contributions" caption (y about 288-302), so nothing is laid over it. The icons are
-            also what the STEPS and BPM labels used to say, and those labels sat exactly on that
-            caption, so they are gone: an icon and a figure, the way the dark style reads.
+            its bezel: 0.2.6 grows the footprints to 28 x 28 (at 26, 246, centre y 260) and pushes
+            the steps figure to x = 62 so it keeps an 8 px gap, while the coral heart stays 20 x 20
+            at (132, 250). Both are upright and level with the figures (centre y = 260), one step
+            to the left of them, and the row ends at y = 275, above the artwork's own "1,248
+            contributions" caption (y about 288-302), so nothing is laid over it. The footsteps
+            rock ±7 degrees and the heart pulses 1.0 <-> 1.15. The icons are also what the STEPS
+            and BPM labels used to say, and those labels sat exactly on that caption, so they are
+            gone: an icon and a figure, the way the dark style reads.
           -->
-          <PartImage x="28" y="248" width="24" height="24" name="dev_steps_icon">
+          <PartImage x="26" y="246" width="28" height="28" name="dev_steps_icon">
             <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Transform target="angle" value="7 * sin([ANIMATION_VALUE] * 6.283185)">
+              <Animation duration="0.5" repeat="-1" />
+            </Transform>
             <Image resource="icon_steps" />
           </PartImage>
 
-          <PartText x="58" y="244" width="100" height="32" name="dev_steps">
+          <PartText x="62" y="244" width="100" height="32" name="dev_steps">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
               <Font family="mplus_rounded_bold" size="21" color="#ffdce3ec">
@@ -760,6 +819,12 @@
 
           <PartImage x="132" y="250" width="20" height="20" name="dev_heart_icon">
             <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Transform target="scaleX" value="1.075 - 0.075 * cos([ANIMATION_VALUE] * 6.283185)">
+              <Animation duration="0.9" repeat="-1" />
+            </Transform>
+            <Transform target="scaleY" value="1.075 - 0.075 * cos([ANIMATION_VALUE] * 6.283185)">
+              <Animation duration="0.9" repeat="-1" />
+            </Transform>
             <Image resource="icon_heart" />
           </PartImage>
 
@@ -1113,17 +1178,21 @@
 
           <!--
             Today's steps and the last heart rate, each with the icon GitHub Dev uses, in silver:
-            footprints at 24 x 24 and the heart at 20 x 20, upright and level with the figures
-            (centre y = 260), one step to the left of them. The icons sit at y = 248 and 250, and
-            the row ends at y = 275, above the artwork's own caption (y about 288-302), so
-            nothing is laid over it.
+            28 x 28 footprints at (26, 246) with the steps figure at x = 62, and the 20 x 20 heart
+            at (132, 250), upright and level with the figures (centre y = 260), one step to the
+            left of them. The footsteps rock ±7 degrees and the heart pulses 1.0 <-> 1.15. The row
+            ends at y = 275, above the artwork's own caption (y about 288-302), so nothing is laid
+            over it.
           -->
-          <PartImage x="28" y="248" width="24" height="24" name="mono_steps_icon">
+          <PartImage x="26" y="246" width="28" height="28" name="mono_steps_icon">
             <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Transform target="angle" value="7 * sin([ANIMATION_VALUE] * 6.283185)">
+              <Animation duration="0.5" repeat="-1" />
+            </Transform>
             <Image resource="icon_steps" />
           </PartImage>
 
-          <PartText x="58" y="244" width="100" height="32" name="mono_steps">
+          <PartText x="62" y="244" width="100" height="32" name="mono_steps">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="START">
               <Font family="mplus_rounded_bold" size="21" color="#ffdce3ec">
@@ -1136,6 +1205,12 @@
 
           <PartImage x="132" y="250" width="20" height="20" name="mono_heart_icon">
             <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Transform target="scaleX" value="1.075 - 0.075 * cos([ANIMATION_VALUE] * 6.283185)">
+              <Animation duration="0.9" repeat="-1" />
+            </Transform>
+            <Transform target="scaleY" value="1.075 - 0.075 * cos([ANIMATION_VALUE] * 6.283185)">
+              <Animation duration="0.9" repeat="-1" />
+            </Transform>
             <Image resource="icon_heart_mono" />
           </PartImage>
 

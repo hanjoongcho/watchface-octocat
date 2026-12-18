@@ -83,6 +83,7 @@ SOURCES = {
     "ACCELEROMETER_ANGLE_X", "ACCELEROMETER_ANGLE_Y", "ACCELEROMETER_ANGLE_Z",
     "IS_AMBIENT", "IS_LOW_BIT_AMBIENT", "IS_TICKING", "IS_CHARGING", "IS_TOUCH", "IS_HEADLESS",
     "COMPLICATION", "CONFIGURATION", "WEATHER", "TEXT", "PHOTOS",
+    "ANIMATION_VALUE",
 }
 
 # The ones that hand a Template a number rather than a string, so %d is what they take.
@@ -94,7 +95,7 @@ NUMERIC_SOURCES = {
     "DAY_OF_YEAR", "DAY_OF_YEAR_Z", "WEEK_OF_YEAR", "SECONDS_IN_DAY", "SECONDS_IN_DAY_Z",
     "STEP_COUNT", "STEP_GOAL", "STEP_PERCENT", "HEART_RATE", "HEART_RATE_Z", "CALORIES", "DISTANCE",
     "FLOORS", "BATTERY_PERCENT", "UNREAD_NOTIFICATION_COUNT", "ACCELEROMETER_ANGLE_X",
-    "ACCELEROMETER_ANGLE_Y", "ACCELEROMETER_ANGLE_Z",
+    "ACCELEROMETER_ANGLE_Y", "ACCELEROMETER_ANGLE_Z", "ANIMATION_VALUE",
 }
 
 REF_RE = re.compile(r"@(drawable|font|string|xml|raw)/([A-Za-z0-9_]+)")
@@ -206,7 +207,8 @@ def check_templates(problems: list[str], path: Path, tree: ET.ElementTree) -> No
 # mark, cropped to 56 px and halved into the 34 px box at 9 o'clock. Twelve drawables in all.
 ICON_SIZES = {"icon_heart": 56, "icon_steps": 56, "icon_heart_mono": 56,
               "icon_weather": 48, "icon_weather_large": 52,
-              "icon_weather_mono": 48, "icon_bell": 16, "icon_copilot": 56}
+              "icon_weather_mono": 48, "icon_bell": 16, "icon_copilot": 56,
+              "icon_bubble": 88}
 
 # The round glass: the device crops everything outside this circle around the canvas centre, while
 # the preview in docs/ is a full square and would happily show it. CANVAS is the square the face is
@@ -227,9 +229,22 @@ STYLE2_PREFIXES = {"dev": "GitHub Dev", "mono": "GitHub Dev Mono"}
 # Parts of the dark style that belong to the bright face only: each must be invisible in AMBIENT.
 METRIC_PARTS = ("battery_gauge", "battery_gauge_mid", "battery_gauge_low",
                 "battery", "battery_mid", "battery_low",
-                "copilot_icon", "notifications",
+                "copilot_icon", "bubble_icon", "notifications",
                 "heart_icon", "heart_rate", "steps_icon", "steps",
                 "weather_icon", "weather_temp", "weather_icon_off", "weather_none")
+
+# The motions 0.2.6 added, per style: (style id, part name, tag, Transform targets). Each one is a
+# Transform whose value sweeps [ANIMATION_VALUE] under a looping Animation — the Copilot bubble
+# drifting ±2 px, the footsteps rocking ±7 degrees, the hearts pulsing 1.0 <-> 1.15.
+MOTIONS = (
+    ("dark", "notification_bubble", "Group", ("y",)),
+    ("dark", "steps_icon", "PartImage", ("angle",)),
+    ("dark", "heart_icon", "PartImage", ("scaleX", "scaleY")),
+    ("dev", "dev_steps_icon", "PartImage", ("angle",)),
+    ("dev", "dev_heart_icon", "PartImage", ("scaleX", "scaleY")),
+    ("mono", "mono_steps_icon", "PartImage", ("angle",)),
+    ("mono", "mono_heart_icon", "PartImage", ("scaleX", "scaleY")),
+)
 
 # Every live charge on the face. Each one has to carry a [BATTERY_PERCENT] Transform on its bar;
 # mono has a single gauge — its silver ramp leaves no room for a warning ink — so the amber and low
@@ -669,6 +684,7 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
         "battery_mid": gen_assets.HEAD_BATTERY_TEXT_BOX,
         "battery_low": gen_assets.HEAD_BATTERY_TEXT_BOX,
         "copilot_icon": gen_assets.COPILOT_ICON_BOX,
+        "bubble_icon": gen_assets.BUBBLE_ICON_BOX,
         "notifications": gen_assets.NOTIFICATIONS_BOX,
         "heart_icon": gen_assets.HEART_ICON_BOX,
         "steps_icon": gen_assets.STEPS_ICON_BOX,
@@ -1055,7 +1071,8 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
 
     icons = {"heart_icon": gen_assets.HEART_ICON_BOX,
              "steps_icon": gen_assets.STEPS_ICON_BOX,
-             "copilot_icon": gen_assets.COPILOT_ICON_BOX}
+             "copilot_icon": gen_assets.COPILOT_ICON_BOX,
+             "bubble_icon": gen_assets.BUBBLE_ICON_BOX}
     for name, box in icons.items():
         if name not in parts:
             continue  # reported by the layout check
@@ -1300,6 +1317,123 @@ def check_battery_steps(problems: list[str], watchface: Path) -> None:
                                 "one silver gauge and no hue to warn with")
 
 
+def check_dark_notification_bubble(problems: list[str], watchface: Path) -> None:
+    """The Copilot bubble speaks only for unread notifications.
+
+    0.2.6 puts the bubble over the Copilot mark's head only while [UNREAD_NOTIFICATION_COUNT] is
+    above zero. The Group notification_bubble therefore has to sit inside a Condition whose Compare
+    tests `[UNREAD_NOTIFICATION_COUNT] > 0`, the Default branch (if any) must not draw it again, and
+    both the bubble picture and its count have to live inside the Group — a stray copy outside would
+    sit on the face with zero notifications and nothing to say.
+    """
+    dark = _style_options(ET.parse(watchface).getroot()).get("dark")
+    if dark is None:
+        return  # reported by the layout check
+
+    groups = [group for group in dark.iter("Group")
+              if group.get("name") == "notification_bubble"]
+    if not groups:
+        problems.append("watchface.xml: the dark style has no Group notification_bubble, so the "
+                        "unread count has no bubble to sit in")
+        return
+    group = groups[0]
+
+    inside = {id(element) for element in group.iter()}
+    names_inside = {element.get("name") for element in group.iter()}
+    for name in ("bubble_icon", "notifications"):
+        if name not in names_inside:
+            problems.append(f"watchface.xml: notification_bubble does not contain {name}, so the "
+                            "bubble or its figure would not move with it")
+    for element in dark.iter():
+        if element.get("name") in ("bubble_icon", "notifications") and id(element) not in inside:
+            problems.append(f"watchface.xml: {element.get('name')} sits outside notification_bubble, "
+                            "so it would show even with zero notifications")
+            break
+
+    parents = {child: parent for parent in dark.iter() for child in parent}
+    node, gate = group, None
+    while node in parents:
+        node = parents[node]
+        if node.tag == "Condition":
+            gate = node
+            break
+    if gate is None:
+        problems.append("watchface.xml: notification_bubble is not inside a Condition, so it "
+                        "would show even with zero notifications")
+        return
+
+    expressions = {element.get("name"): (element.text or "")
+                   for element in gate.findall("Expressions/Expression")}
+    gates = [compare for compare in gate.findall("Compare") if id(group) in
+             {id(element) for element in compare.iter()}]
+    if not gates:
+        problems.append("watchface.xml: notification_bubble is not in a Compare branch of its "
+                        "Condition, so the condition could not switch it on")
+    else:
+        expression = expressions.get(gates[0].get("expression", ""), "").replace(" ", "")
+        if expression != "[UNREAD_NOTIFICATION_COUNT]>0":
+            problems.append(
+                "watchface.xml: notification_bubble is gated by "
+                f"{expression or '(nothing)'!r}, expected '[UNREAD_NOTIFICATION_COUNT] > 0'"
+            )
+    default = gate.find("Default")
+    if default is not None and id(group) in {id(element) for element in default.iter()}:
+        problems.append("watchface.xml: notification_bubble is also drawn in the Condition's "
+                        "Default, so it would sit on the face with zero notifications")
+
+
+def check_motion(problems: list[str], watchface: Path) -> None:
+    """Every motion 0.2.6 gave the face has to really loop: Transform + Animation + ANIMATION_VALUE.
+
+    A Transform alone would pin the part at one value; an Animation without repeat="-1" would beat
+    once and stop; and a value that never reads [ANIMATION_VALUE] would never move at all. Each of
+    the three motions is checked on every style that carries it.
+    """
+    options = _style_options(ET.parse(watchface).getroot())
+    for style, name, tag, targets in MOTIONS:
+        option = options.get(style)
+        if option is None:
+            continue  # reported by the layout check
+        element = next((element for element in option.iter()
+                        if element.tag == tag and element.get("name") == name), None)
+        if element is None:
+            problems.append(f"watchface.xml: the {style} style has no {name} {tag}, so its motion "
+                            "is missing")
+            continue
+        transforms: dict[str, list[ET.Element]] = {}
+        for transform in element.findall("Transform"):
+            transforms.setdefault(transform.get("target", ""), []).append(transform)
+        for target in targets:
+            found = transforms.get(target)
+            if not found:
+                problems.append(f"watchface.xml: {name} has no Transform on {target}, so it does "
+                                "not move")
+                continue
+            transform = found[0]
+            value = transform.get("value", "")
+            if "[ANIMATION_VALUE]" not in value:
+                problems.append(f"watchface.xml: {name} {target} reads {value!r}, which never "
+                                "sweeps [ANIMATION_VALUE], so it would stand still")
+            animations = transform.findall("Animation")
+            if not animations:
+                problems.append(f"watchface.xml: {name} {target} Transform has no Animation child, "
+                                "so it would sit at one value instead of moving")
+                continue
+            animation = animations[0]
+            if animation.get("repeat") != "-1":
+                problems.append(
+                    f"watchface.xml: {name} {target} Animation has repeat="
+                    f"{animation.get('repeat')!r}; a looping motion needs repeat=\"-1\""
+                )
+            try:
+                duration = float(animation.get("duration", "0"))
+            except ValueError:
+                duration = 0.0
+            if duration <= 0:
+                problems.append(f"watchface.xml: {name} {target} Animation needs a positive "
+                                "duration")
+
+
 def check_ambient(problems: list[str], watchface: Path) -> None:
     """Each style keeps only what is safe for always-on display.
 
@@ -1332,6 +1466,13 @@ def check_ambient(problems: list[str], watchface: Path) -> None:
             problems.append(
                 "watchface.xml: the Octocat Dark mark has no AMBIENT Variant at alpha 90, so the "
                 "hairline would either glare or vanish in always-on display"
+            )
+        bubble = next((group for group in dark.iter("Group")
+                       if group.get("name") == "notification_bubble"), None)
+        if bubble is not None and not hidden(bubble):
+            problems.append(
+                "watchface.xml: notification_bubble has no AMBIENT Variant dropping alpha to 0, "
+                "so the bubble would glow in always-on display"
             )
 
     for style, label in STYLE2_PREFIXES.items():
@@ -1434,6 +1575,8 @@ def main() -> int:
     check_ambient(problems, watchface)
     check_dark_layout(problems, watchface)
     check_dark_bezel(problems, watchface)
+    check_dark_notification_bubble(problems, watchface)
+    check_motion(problems, watchface)
     for style in STYLE2_PREFIXES:
         check_style2_layout(problems, watchface, style)
         check_style2_bezel(problems, watchface, style)

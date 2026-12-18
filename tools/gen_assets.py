@@ -19,6 +19,7 @@ Outputs
     app/src/main/res/drawable-nodpi/icon_weather_large.png   52 x 52 the same sun, for style 1's body
     app/src/main/res/drawable-nodpi/icon_weather_mono.png    48 x 48 the same sun, in monochrome
     app/src/main/res/drawable-nodpi/icon_bell.png            16 x 16 notification bell (#DCE3EC)
+    app/src/main/res/drawable-nodpi/icon_bubble.png          88 x 88 Copilot speech bubble (#161B22 / #D2DCE6)
     app/src/main/res/drawable-nodpi/preview.png               picker preview of style 1, 450 x 450
 
 icon_copilot.png is the one drawable this script does not draw: it is the user's own Copilot mark,
@@ -160,7 +161,10 @@ CIRCULAR_PART_BOX = (0, 0, 450, 450)   # the PartText wrapper; TextCircular plac
 # Every bezel icon occupies a 28 px box on the face and is drawn at 56 px (ICON_PIXEL_SIZE): the
 # renderer halves a crisp drawing instead of enlarging a small one, so the turned icon on the rim
 # has no jagged edge. The box rides 4 px inside the figures' ring — at r = 200 the far corner of a
-# 28 px box would land on the r = 222 edge the round glass crops to.
+# 28 px box would land on the r = 222 edge the round glass crops to. 0.2.6 grows the footsteps icon
+# to 36 x 36 — a stride that reads from arm's length — and pulls that box 7 px inside the ring (to
+# r = 193) and two degrees down the rim (to 140 deg), so its far corner stays 3.6 px inside the
+# r = 222 glass and its ink keeps a 5 px gap from the count that starts at 133 deg.
 METRIC_ICON_SIZE = 28
 METRIC_ICON_RADIUS = RING_RADIUS - 4
 ICON_PIXEL_SIZE = METRIC_ICON_SIZE * 2
@@ -169,14 +173,15 @@ HEART_ARC = (67, 81)                   # startAngle, endAngle, CLOCKWISE (reads 
 STEPS_ARC = (133, 110)                 # startAngle, endAngle, COUNTER_CLOCKWISE (reads upward)
 
 HEART_ICON_ANGLE = 62.0                # the heart sits at the top of its block, on the ring
-STEPS_ICON_ANGLE = 138.0
+STEPS_ICON_ANGLE = 140.0
 # How far each icon is turned on the ring, in degrees clockwise (the PartImage angle). A CLOCKWISE
 # block has its icon's top facing out; a COUNTER_CLOCKWISE one faces in, the way its digits do.
 HEART_ICON_TURN = HEART_ICON_ANGLE % 360                  # 62
-STEPS_ICON_TURN = (STEPS_ICON_ANGLE + 180) % 360          # 318
+STEPS_ICON_TURN = (STEPS_ICON_ANGLE + 180) % 360          # 320
 
 HEART_ICON_SIZE = METRIC_ICON_SIZE
-STEPS_ICON_SIZE = METRIC_ICON_SIZE
+STEPS_ICON_SIZE = 36
+STEPS_ICON_RADIUS = RING_RADIUS - 7
 
 # --- style 1: the charge between the ears -----------------------------------
 # 0.2.5 lifts the charge off the rim and puts it where the mark has nothing: the gap between the two
@@ -196,20 +201,36 @@ HEAD_BATTERY_BAR = "clamp(18 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 18)"
 
 # --- style 1: the Copilot mark at 9 o'clock ---------------------------------
 # The left of the mark is the tail, so the room there is at 9 o'clock rather than beside the cheek:
-# a 34 px Copilot mark, upright, centred on (38, 234), with the unread notification count above its
-# head at (38, 200). icon_copilot.png is the user's own drawing, cropped to 56 x 56 and pasted into
-# the 34 px box, so the renderer halves it and the line stays clean.
+# a 34 px Copilot mark, upright, centred on (38, 234). icon_copilot.png is the user's own drawing,
+# cropped to 56 x 56 and pasted into the 34 px box, so the renderer halves it and the line stays
+# clean.
 COPILOT_ICON_SIZE = 34
 COPILOT_ICON_BOX = (38 - COPILOT_ICON_SIZE // 2, 234 - COPILOT_ICON_SIZE // 2,
                     COPILOT_ICON_SIZE, COPILOT_ICON_SIZE)
-NOTIFICATIONS_BOX = (15, 183, 46, 34)      # "3", 23 px, centred on (38, 200)
+
+# 0.2.6: when the watch has unread notifications, the Copilot mark speaks in a bubble above its
+# head — a 44 x 44 dark pill (#161B22) traced with the mark's own #D2DCE6 hairline, a short tail
+# pointing down at the mark, and the count in pure white 22 px. With nothing unread the bubble and
+# its figure stay off the face, leaving the mark alone. The box (16, 160, 44, 44) is centred on
+# x = 38, its top corners reach r = 219 inside the r = 222 glass, and the pill (0..32 of the box)
+# carries the count on (38, 176) in a 32 px line — exactly one line of the 22 px font.
+BUBBLE_SIZE = 44
+BUBBLE_ICON_BOX = (16, 160, BUBBLE_SIZE, BUBBLE_SIZE)
+BUBBLE_BODY_HEIGHT = 32
+BUBBLE_RADIUS = 12
+BUBBLE_STROKE = 2
+BUBBLE_PIXEL_SIZE = BUBBLE_SIZE * 2        # 88 px PNG, halved into the 44 px box
+BUBBLE_FILL = (22, 27, 34)                 # #161B22, GitHub's raised dark surface
+BUBBLE_EDGE = OUTLINE                      # #D2DCE6, the mark's own hairline
+BUBBLE_INK = (255, 255, 255)               # #FFFFFF, the count
+NOTIFICATIONS_BOX = (16, 160, 44, 32)      # "3", 22 px, centred on (38, 176)
 
 SIZES = {
     "date": 25,
     "time": 94,
     "weather": 26,
     "battery_head": 22,
-    "notifications": 23,
+    "notifications": 22,
     "bezel": 24,
 }
 
@@ -295,8 +316,8 @@ DEV_CLOCK_MINUTE_BOX = (154, 162, 78, 82)    # left-aligned "09", ink 154-224
 # with it (centre y = 260). The row ends at y = 275, above the artwork's "1,248 contributions"
 # caption (y ~ 288-302), so the two never touch. At 21 px the figures no longer compete with the
 # clock, and the footprints at 24 are the smallest size that still reads as a stride.
-DEV_STEPS_ICON_BOX = (28, 248, 24, 24)       # icon_steps at 24 x 24, upright, centre y 260
-DEV_STEPS_BOX = (58, 244, 100, 32)           # "4,662", 21 px
+DEV_STEPS_ICON_BOX = (26, 246, 28, 28)       # icon_steps at 28 x 28 (0.2.6), upright, centre y 260
+DEV_STEPS_BOX = (62, 244, 100, 32)           # "4,662", 21 px, 8 px clear of the larger icon
 DEV_HEART_ICON_BOX = (132, 250, 20, 20)      # icon_heart at 20 x 20, upright, centre y 260
 DEV_HEART_BOX = (158, 244, 60, 32)           # "72", 21 px
 DEV_CODE_X = 250                             # 26 px clear of the minute's ink, not 7
@@ -431,7 +452,7 @@ def icon_box(angle: float, size: int,
 
 
 HEART_ICON_BOX = icon_box(HEART_ICON_ANGLE, HEART_ICON_SIZE, METRIC_ICON_RADIUS)
-STEPS_ICON_BOX = icon_box(STEPS_ICON_ANGLE, STEPS_ICON_SIZE, METRIC_ICON_RADIUS)
+STEPS_ICON_BOX = icon_box(STEPS_ICON_ANGLE, STEPS_ICON_SIZE, STEPS_ICON_RADIUS)
 
 
 # --- silhouette ------------------------------------------------------------
@@ -498,6 +519,45 @@ def _draw_heart(size: int, color: tuple[int, int, int]) -> Image.Image:
     draw.ellipse(box(size / 2 - 0.4, 6.4, size - 3.2, size / 2 + 3.0), fill=ink)
     draw.polygon([(3.6 * unit, size * 0.44 * unit), (size * 0.964 * unit, size * 0.44 * unit),
                   (size / 2 * unit, size * 0.93 * unit)], fill=ink)
+    return image.resize((size, size), Image.Resampling.LANCZOS)
+
+
+def _draw_bubble(size: int = BUBBLE_PIXEL_SIZE, grid: int = BUBBLE_SIZE) -> Image.Image:
+    """The Copilot speech bubble: a dark pill with a hairline, a tail and rounded corners.
+
+    Laid out on the 44-unit grid the face gives the part, drawn at 4x and averaged down to twice
+    that (88 x 88), so the hairline stays smooth when the renderer halves it into the 44 px box.
+    The pill fills the top 32 units; the tail opens out of its bottom edge at the centre and points
+    down at the Copilot mark. The count itself is a PartText on the face, not part of this picture.
+    """
+    side = size * SUPERSAMPLE
+    scale = side / grid
+    image = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    stroke = max(1, int(round(BUBBLE_STROKE * scale)))
+    fill = (*BUBBLE_FILL, 255)
+    edge = (*BUBBLE_EDGE, 255)
+    inset = 1.0
+    right, bottom = grid - inset, BUBBLE_BODY_HEIGHT - inset
+    draw.rounded_rectangle([inset * scale, inset * scale, right * scale, bottom * scale],
+                           radius=BUBBLE_RADIUS * scale, fill=fill, outline=edge, width=stroke)
+
+    # The tail: its fill reaches a little way up into the pill so the pill's bottom hairline opens
+    # where the tail leaves it, and then the two sloping sides are traced back up to that edge.
+    tip_x, tip_y = grid / 2.0, BUBBLE_BODY_HEIGHT + 9.5
+    half_base = 7.5
+    base_y = BUBBLE_BODY_HEIGHT - 4.0
+    draw.polygon([((tip_x - half_base) * scale, base_y * scale),
+                  ((tip_x + half_base) * scale, base_y * scale),
+                  (tip_x * scale, tip_y * scale)], fill=fill)
+    shoulder_y = BUBBLE_BODY_HEIGHT - 2.8
+    shoulder = half_base * (tip_y - shoulder_y) / (tip_y - base_y)
+    draw.line([((tip_x - shoulder) * scale, shoulder_y * scale),
+               (tip_x * scale, (tip_y - 1.0) * scale),
+               ((tip_x + shoulder) * scale, shoulder_y * scale)],
+              fill=edge, width=stroke, joint="curve")
+    draw.ellipse([(tip_x * scale - stroke / 2), ((tip_y - 1.0) * scale - stroke / 2),
+                  (tip_x * scale + stroke / 2), ((tip_y - 1.0) * scale + stroke / 2)], fill=edge)
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
@@ -568,6 +628,7 @@ def build_icons() -> dict[str, Image.Image]:
     return {
         "icon_heart": _draw_heart(ICON_PIXEL_SIZE, HEART_ICON_INK),
         "icon_steps": _draw_steps(ICON_PIXEL_SIZE),
+        "icon_bubble": _draw_bubble(BUBBLE_PIXEL_SIZE),
         "icon_weather_large": _draw_weather(WEATHER_ICON_SIZE),
     }
 
@@ -651,9 +712,11 @@ def build_preview(background: Image.Image, icons: dict[str, Image.Image],
     line(HEAD_BATTERY_TEXT_BOX, "battery", battery_ink(PREVIEW_PERCENT), "lm",
          SIZES["battery_head"])
 
-    # The Copilot mark at 9 o'clock, upright, with the unread notification count over its head.
+    # The Copilot mark at 9 o'clock, upright, speaking its unread notification count in a bubble
+    # above its head (0.2.6). The preview shows the count, so the bubble is drawn.
     _paste_icon(canvas, copilot, COPILOT_ICON_BOX)
-    line(NOTIFICATIONS_BOX, "notifications", DATE_INK)
+    _paste_icon(canvas, icons["icon_bubble"], BUBBLE_ICON_BOX)
+    line(NOTIFICATIONS_BOX, "notifications", BUBBLE_INK)
 
     # Bezel icons, placed and turned the way the XML turns their PartImage: the 56 px drawing is
     # turned first, then halved into the 28 px box the face gives it.
