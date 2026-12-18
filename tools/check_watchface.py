@@ -203,15 +203,17 @@ def check_templates(problems: list[str], path: Path, tree: ET.ElementTree) -> No
 
 
 # The icons, and the sizes tools/gen_assets.py draws them at: native resolution, so the renderer
-# never has to scale them up. The four bezel and heart icons are 56 px drawings — twice the 28 px box
-# the face gives them — so the renderer halves a crisp image and a turned edge has no staircase;
+# never has to scale them up. The four bezel and heart icons are 56 px drawings, larger than the
+# 22-46 px boxes the face gives them, so the renderer halves or shrinks a crisp image and a turned
+# edge has no staircase;
 # icon_weather_large is the 52 px copy the dark style's body uses, icon_weather_mono and
-# icon_heart_mono are the monochrome twins style 3 draws with, and icon_copilot is the user's own
-# mark, cropped to 56 px and halved into the 34 px box at 9 o'clock. Twelve drawables in all.
+# icon_heart_mono are the monochrome twins style 3 draws with, icon_copilot is the user's own
+# mark, cropped to 56 px and halved into the 34 px box at 9 o'clock, and icon_bubble is the 68 px
+# speech bubble halved into its 34 px box (0.2.9). Twelve drawables in all.
 ICON_SIZES = {"icon_heart": 56, "icon_steps": 56, "icon_heart_mono": 56,
               "icon_weather": 48, "icon_weather_large": 52,
               "icon_weather_mono": 48, "icon_bell": 16, "icon_copilot": 56,
-              "icon_bubble": 88}
+              "icon_bubble": 68}
 
 # The round glass: the device crops everything outside this circle around the canvas centre, while
 # the preview in docs/ is a full square and would happily show it. CANVAS is the square the face is
@@ -1104,8 +1106,8 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
     the r = 222 circle the device crops to, and outside the mark's own hairline at the angles it
     covers. An icon's box is turned by its PartImage `angle` about its centre before its corners
     are tested — the way the wrist sees it — and at the far end of its motion: the heart at its
-    1.15x beat and the steps at the 141 + 180 ± 10 degree end of their rock (0.2.8, when the
-    footsteps grew to 42 px and moved to r = 190).
+    1.15x beat and the steps at the 141 + 180 ± 10 degree end of their rock (0.2.9: 46 px steps,
+    22 px heart at 61 degrees).
     """
     sys.path.insert(0, str(ROOT / "tools"))
     try:
@@ -1470,6 +1472,52 @@ def check_dark_notification_bubble(problems: list[str], watchface: Path) -> None
     if default is not None and id(group) in {id(element) for element in default.iter()}:
         problems.append("watchface.xml: notification_bubble is also drawn in the Condition's "
                         "Default, so it would sit on the face with zero notifications")
+
+    # 0.2.9 shrinks the bubble to the Copilot mark's own 34 px width and the count to 14 px: the
+    # bubble has to stay centred on the mark with its tail tip on the mark's top, and two digits
+    # have to fit inside the pill with room to spare.
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        import gen_assets
+        from PIL import ImageFont
+    except Exception as exc:
+        print(f"note: skipped the Octocat Dark bubble size check ({exc})")
+        return
+    parts = _named_parts(dark)
+    copilot = parts.get("copilot_icon")
+    icon = parts.get("bubble_icon")
+    if copilot is not None and icon is not None:
+        copilot_box, bubble_box = _box(copilot), _box(icon)
+        if bubble_box[2] != copilot_box[2]:
+            problems.append(
+                f"watchface.xml: bubble_icon is {bubble_box[2]} px wide, but copilot_icon is "
+                f"{copilot_box[2]} px — 0.2.9 makes the bubble the mark's own width"
+            )
+        if abs((bubble_box[0] + bubble_box[2] / 2) - (copilot_box[0] + copilot_box[2] / 2)) > 0.5:
+            problems.append(
+                f"watchface.xml: bubble_icon is centred on x = "
+                f"{bubble_box[0] + bubble_box[2] / 2:g}, not on the Copilot mark's centre x = "
+                f"{copilot_box[0] + copilot_box[2] / 2:g}"
+            )
+        tail_tip = bubble_box[1] + gen_assets.BUBBLE_TAIL_TIP
+        if abs(tail_tip - copilot_box[1]) > 1:
+            problems.append(
+                f"watchface.xml: the bubble tail tip lands at y = {tail_tip:g}, not on the top of "
+                f"the Copilot mark at y = {copilot_box[1]}"
+            )
+    count = parts.get("notifications")
+    if count is not None and icon is not None:
+        font = count.find("Text/Font")
+        size = int(float(font.get("size", 0))) if font is not None else 0
+        if size > 0:
+            width = ImageFont.truetype(str(RES / "font/mplus_rounded_bold.ttf"),
+                                       size).getlength("12")
+            interior = _box(icon)[2] - 2 * gen_assets.BUBBLE_STROKE
+            if width > interior - 4:
+                problems.append(
+                    f"watchface.xml: two digits at {size} px are {width:g} px wide, but the pill's "
+                    f"interior is only {interior} px — 0.2.9 keeps at least 2 px clear on each side"
+                )
 
 
 def check_motion(problems: list[str], watchface: Path) -> None:

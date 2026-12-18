@@ -58,19 +58,19 @@
         the weather down its middle, the Copilot mark with the notification count at 9 o'clock, and
         the two remaining readings symmetric about 3 o'clock:
 
-            battery     a live gauge 28 x 17 at (186, 30) with the figure beside it, 22 px —
+            battery     a live gauge 34 x 20 at (175, 29) with the figure beside it, 26 px —
                         centred on x = 225, its middle on y = 39, in the gap between the ears
             date        12.17 (THU)  centre (225, 140)   25 px, #9EAAB9
             clock       12:34        centre (225, 215)   94 px, #FFFFFF
             weather     52 px icon   centre (225, 328)   icon_weather_large, live
                         21C          centre (225, 376)   26 px, #FFFFFF
             copilot     34 px icon   centre (38, 234)    icon_copilot, upright
-            bubble      only when the count is above zero: a 44 x 44 speech bubble at
-                        (16, 176) — #161B22 pill with a #D2DCE6 hairline, tail on the mark —
-                        carrying 3 on (38, 192) in 17 px #FFFFFF, drifting ±2 px up and down
-            heart rate  icon at 58 deg on r = 196, pulsing 1.0 <-> 1.15; the figure on the
-                        r = 200 arc, 69-83 deg clockwise: icon_heart + 72, 24 px, #9EAAB9
-            steps       icon 42 x 42 at 141 deg on r = 190, rocking ±10 deg; the count on the
+            bubble      only when the count is above zero: a 34 x 34 speech bubble at
+                        (21, 185) — #161B22 pill with a #D2DCE6 hairline, tail on the mark —
+                        carrying 3 on (38, 198) in 14 px #FFFFFF, drifting ±2 px up and down
+            heart rate  icon 22 x 22 at 61 deg on r = 196, pulsing 1.0 <-> 1.15; the figure on
+                        the r = 200 arc, 67-81 deg clockwise: icon_heart + 72, 24 px, #9EAAB9
+            steps       icon 46 x 46 at 141 deg on r = 190, rocking ±10 deg; the count on the
                         r = 200 arc, 133-108 deg counter-clockwise, with thousands separators:
                         icon_steps + 4,662, 24 px, #9EAAB9
 
@@ -90,8 +90,8 @@
         block on that side keeps its icon -> figure order going clockwise, which is what the wrist
         reads without turning. Each arc is long enough for the widest reading it carries — three
         digits of heart rate (45 px, 13 deg at r = 200) and five digits with a thousands comma of
-        steps (83 px, 24 deg at r = 200, as in 14,662) — so a figure is never squeezed. The heart icon rides at r = 196 and the enlarged 42 px
-        footsteps at r = 190 (0.2.8), because farther out a box's far corner would land on the
+        steps (83 px, 24 deg at r = 200, as in 14,662) — so a figure is never squeezed. The heart icon rides at r = 196 and the enlarged
+        footsteps at r = 190 (0.2.8: 42 px; 0.2.9: 22 px heart, 46 px footsteps), because farther out a box's far corner would land on the
         r = 222 edge the round glass crops to; each one is a 56 px drawing fitted into that box,
         so a turned edge has no staircase.
 
@@ -127,6 +127,19 @@
         numberFormat("#,###", [STEP_COUNT]) behind a %s template, so 4662 reads 4,662; the steps
         arc end moves from 110 to 108 degrees (25 degrees, 87 px at r = 200) to hold five digits
         and their comma (83 px, 24 deg — 14,662) with a degree to spare.
+
+        0.2.9 trades size where the wrist asked for it. The bubble shrinks from 44 to 34 px — the
+        same width as the Copilot mark under it — at (21, 185), its tail still landing on the mark
+        at y = 217, and its count drops from 17 to 14 px (a 21 px line at (21, 187), centred on
+        the pill's middle (38, 197.5)) so two digits still fit with 7 px to spare each side. The
+        heart icon shrinks from 28 to 22 px and moves from 58 to 61 deg on r = 196, and its figure
+        moves from 69-83 to 67-81 deg, closing the gap between the beating heart and its first
+        digit to 12 px at the 1.15x beat (it was about 25 px). The footsteps grow from 42 to
+        46 px at the same 141 deg / r = 190: the farthest corner reaches r = 217.4 at the end of
+        the ±10 deg rock (inside the r = 222 glass) and the ink keeps 13.0 px from the count at
+        the end of the rock. The charge between the ears grows from 28 x 17 to 34 x 20 with its
+        figure from 22 to 26 px, its block still centred on x = 225 and its middle on y = 39;
+        the 26 px figure's box (y = 20 to 58) stays above the ears' hairline at y = 64.
 
         For always-on display the mark dims to alpha 90 (about 35%); the charge, the Copilot mark,
         the bubble and its count, the weather, the icons and the values leave, and the clock and
@@ -192,15 +205,16 @@
 
           <!--
             The charge, up between the ears. It is the same live gauge the two dashboards draw, laid
-            on its side and left upright: a 28 x 17 cell at (186, 30) with its terminal on the right,
-            and a bar whose width is
-                clamp(18 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 18)
+            on its side and left upright: since 0.2.9 a 34 x 20 cell at (175, 29) with its terminal
+            on the right and a 26 px figure from x = 218, and a bar whose width is
+                clamp(26 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 26)
             — the inner clamp keeps a bad reading in range, the outer leaves a 2 px sliver so an empty
             battery still reads as a gauge rather than as nothing. The shapes carry canvas
             coordinates because the PartDraw spans the canvas, and no `angle` turns them: 12 o'clock
             has no curve to follow. The block is centred on x = 225 — the middle of the gap between
-            the two ears — and its middle sits on y = 39, 30 px clear of the ears' own hairline, which
-            reaches r = 161 at 12 o'clock.
+            the two ears (175 to 275 for a two-digit charge) — and its middle sits on y = 39; its
+            26 px line (y = 20 to 58) still ends 6 px above the ears' own hairline, which reaches
+            r = 161 at 12 o'clock (y = 64).
 
             0.2.5 gives the charge three inks, on the gauge and on the figure beside it together:
                 [BATTERY_PERCENT] <= 20    #E57373 soft red
@@ -219,26 +233,26 @@
             <Compare expression="dark_battery_low">
               <PartDraw x="0" y="0" width="450" height="450" name="battery_gauge_low">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
-                <RoundRectangle x="186" y="30" width="28" height="17" cornerRadiusX="3"
-                                cornerRadiusY="3">
+                <RoundRectangle x="175" y="29" width="34" height="20" cornerRadiusX="4"
+                                cornerRadiusY="4">
                   <Stroke color="#ffe57373" thickness="2" />
                 </RoundRectangle>
-                <RoundRectangle x="214" y="35" width="3" height="7" cornerRadiusX="1"
+                <RoundRectangle x="209" y="35" width="4" height="8" cornerRadiusX="1"
                                 cornerRadiusY="1">
                   <Fill color="#ffe57373" />
                 </RoundRectangle>
-                <RoundRectangle x="190" y="34" width="18" height="9" cornerRadiusX="1.5"
-                                cornerRadiusY="1.5">
+                <RoundRectangle x="179" y="33" width="26" height="12" cornerRadiusX="2"
+                                cornerRadiusY="2">
                   <Transform target="width"
-                             value="clamp(18 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 18)" />
+                             value="clamp(26 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 26)" />
                   <Fill color="#ffe57373" />
                 </RoundRectangle>
               </PartDraw>
 
-              <PartText x="222" y="23" width="60" height="32" name="battery_low">
+              <PartText x="218" y="20" width="80" height="38" name="battery_low">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
-                  <Font family="mplus_rounded_bold" size="22" color="#ffe57373">
+                  <Font family="mplus_rounded_bold" size="26" color="#ffe57373">
                     <Template><![CDATA[%d%%]]>
                       <Parameter expression="[BATTERY_PERCENT]" />
                     </Template>
@@ -250,26 +264,26 @@
             <Compare expression="dark_battery_mid">
               <PartDraw x="0" y="0" width="450" height="450" name="battery_gauge_mid">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
-                <RoundRectangle x="186" y="30" width="28" height="17" cornerRadiusX="3"
-                                cornerRadiusY="3">
+                <RoundRectangle x="175" y="29" width="34" height="20" cornerRadiusX="4"
+                                cornerRadiusY="4">
                   <Stroke color="#ffe5b85c" thickness="2" />
                 </RoundRectangle>
-                <RoundRectangle x="214" y="35" width="3" height="7" cornerRadiusX="1"
+                <RoundRectangle x="209" y="35" width="4" height="8" cornerRadiusX="1"
                                 cornerRadiusY="1">
                   <Fill color="#ffe5b85c" />
                 </RoundRectangle>
-                <RoundRectangle x="190" y="34" width="18" height="9" cornerRadiusX="1.5"
-                                cornerRadiusY="1.5">
+                <RoundRectangle x="179" y="33" width="26" height="12" cornerRadiusX="2"
+                                cornerRadiusY="2">
                   <Transform target="width"
-                             value="clamp(18 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 18)" />
+                             value="clamp(26 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 26)" />
                   <Fill color="#ffe5b85c" />
                 </RoundRectangle>
               </PartDraw>
 
-              <PartText x="222" y="23" width="60" height="32" name="battery_mid">
+              <PartText x="218" y="20" width="80" height="38" name="battery_mid">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
-                  <Font family="mplus_rounded_bold" size="22" color="#ffe5b85c">
+                  <Font family="mplus_rounded_bold" size="26" color="#ffe5b85c">
                     <Template><![CDATA[%d%%]]>
                       <Parameter expression="[BATTERY_PERCENT]" />
                     </Template>
@@ -281,26 +295,26 @@
             <Default>
               <PartDraw x="0" y="0" width="450" height="450" name="battery_gauge">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
-                <RoundRectangle x="186" y="30" width="28" height="17" cornerRadiusX="3"
-                                cornerRadiusY="3">
+                <RoundRectangle x="175" y="29" width="34" height="20" cornerRadiusX="4"
+                                cornerRadiusY="4">
                   <Stroke color="#ff5ec27e" thickness="2" />
                 </RoundRectangle>
-                <RoundRectangle x="214" y="35" width="3" height="7" cornerRadiusX="1"
+                <RoundRectangle x="209" y="35" width="4" height="8" cornerRadiusX="1"
                                 cornerRadiusY="1">
                   <Fill color="#ff5ec27e" />
                 </RoundRectangle>
-                <RoundRectangle x="190" y="34" width="18" height="9" cornerRadiusX="1.5"
-                                cornerRadiusY="1.5">
+                <RoundRectangle x="179" y="33" width="26" height="12" cornerRadiusX="2"
+                                cornerRadiusY="2">
                   <Transform target="width"
-                             value="clamp(18 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 18)" />
+                             value="clamp(26 * clamp([BATTERY_PERCENT], 0, 100) / 100.0, 2, 26)" />
                   <Fill color="#ff5ec27e" />
                 </RoundRectangle>
               </PartDraw>
 
-              <PartText x="222" y="23" width="60" height="32" name="battery">
+              <PartText x="218" y="20" width="80" height="38" name="battery">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="START">
-                  <Font family="mplus_rounded_bold" size="22" color="#ff5ec27e">
+                  <Font family="mplus_rounded_bold" size="26" color="#ff5ec27e">
                     <Template><![CDATA[%d%%]]>
                       <Parameter expression="[BATTERY_PERCENT]" />
                     </Template>
@@ -319,13 +333,14 @@
 
             The bubble is drawn only while [UNREAD_NOTIFICATION_COUNT] is above zero: the Condition's
             Compare holds then and its Default (there is none) draws nothing at zero, so the mark stands
-            alone with no empty balloon. A 44 x 44 box at (16, 176) — 0.2.7 lowers it 16 px off the
-            rim so the tail tip lands on the top of the Copilot mark (y = 217) — carries the dark
-            #161B22 pill traced with the mark's own #D2DCE6 hairline (icon_bubble.png, halved from
-            88 px) and a short tail pointing down at the mark; the count sits in pure white 17 px
-            (0.2.8, down from 22) on (38, 192), inside the pill — a 44 x 25 box at (16, 180), one
-            17 px line centred on the pill's middle. Its top corners reach r = 215 inside the
-            r = 222 glass and stay clear of the hairline there.
+            alone with no empty balloon. Since 0.2.9 a 34 x 34 box at (21, 185) — the same width as
+            the Copilot mark and centred on the same x = 38 — lowers the tail tip onto the top of the
+            mark (y = 217); it carries the dark #161B22 pill traced with the mark's own #D2DCE6
+            hairline (icon_bubble.png, 68 px halved into the box) and a short tail pointing down at
+            the mark. The count sits in pure white 14 px (0.2.9, down from 17) on (38, 197.5), inside
+            the pill — a 34 x 21 box at (21, 187), one 14 px line centred on the pill's 25 px middle;
+            two digits (18 px) leave 7 px clear on each side. Its top corners reach r = 208 inside
+            the r = 222 glass and stay clear of the hairline there.
 
             The Group carries the whole bubble so one animation moves the pill and its figure together:
             it drifts ±2 px up and down — the cosine reads wall-clock seconds, so its 2.5 s period
@@ -347,15 +362,15 @@
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Transform target="y" value="-2 * cos(([SECOND] + [MILLISECOND] / 1000.0) * 2.513274)" />
 
-                <PartImage x="16" y="176" width="44" height="44" name="bubble_icon">
+                <PartImage x="21" y="185" width="34" height="34" name="bubble_icon">
                   <Variant mode="AMBIENT" target="alpha" value="0" />
                   <Image resource="icon_bubble" />
                 </PartImage>
 
-                <PartText x="16" y="180" width="44" height="25" name="notifications">
+                <PartText x="21" y="187" width="34" height="21" name="notifications">
                   <Variant mode="AMBIENT" target="alpha" value="0" />
                   <Text align="CENTER">
-                    <Font family="mplus_rounded_bold" size="17" color="#ffffffff">
+                    <Font family="mplus_rounded_bold" size="14" color="#ffffffff">
                       <Template><![CDATA[%d]]>
                         <Parameter expression="[UNREAD_NOTIFICATION_COUNT]" />
                       </Template>
@@ -416,14 +431,14 @@
 
           <!--
             Heart rate, the first of the two figures on the right edge: it comes down from 1 o'clock
-            and hands over to the steps at 3, so the two are symmetric about the hour hand. 0.2.8
-            lifts the icon to 58 degrees — below the right ear, where the mark's hairline settles at
-            r = 176, so an icon at r = 196 clears it by 6.4 px even at the top of its 1.15x beat —
-            and the figure reads down the rim after it: the arc starts at 69 degrees, leaving the
-            beating heart a clear gap, and runs to 83, long enough for three digits (45 px at
-            24 px, 13 degrees).
+            and hands over to the steps at 3, so the two are symmetric about the hour hand. 0.2.9
+            shrinks the icon to 22 px and moves it to 61 degrees on r = 196 — below the right ear,
+            where the mark's hairline settles at r = 174, so the box clears it by 9.3 px even at the
+            top of its 1.15x beat — and the figure reads down the rim after it: the arc starts at
+            67 degrees (down from 69), closing the gap to the beating heart to 12 px, and runs to
+            81, long enough for three digits (45 px at 24 px, 13 degrees).
           -->
-          <PartImage x="377" y="107" width="28" height="28" name="heart_icon" angle="58">
+          <PartImage x="385" y="119" width="22" height="22" name="heart_icon" angle="61">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <!-- A heartbeat: the heart swells 1.0 -> 1.15 -> 1.0 about its centre once a second,
                  on wall-clock time so it keeps beating without a data change. -->
@@ -435,7 +450,7 @@
           <PartText x="0" y="0" width="450" height="450" name="heart_rate" alpha="255">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <TextCircular centerX="225" centerY="225" width="400" height="400"
-                          startAngle="69" endAngle="83" direction="CLOCKWISE" align="START">
+                          startAngle="67" endAngle="81" direction="CLOCKWISE" align="START">
               <Font family="mplus_rounded_bold" size="24" color="#ff9eaab9">
                 <Template><![CDATA[%d]]>
                   <Parameter expression="[HEART_RATE]" />
@@ -446,21 +461,22 @@
 
           <!--
             Steps, the other half of the pair, coming up from 6 o'clock to meet the heart rate at 3.
-            Same order as above — icon first, then the figure — only read the other way: the 42 px
-            icon sits at 141 degrees (r = 190) and COUNTER_CLOCKWISE puts the glyphs' tops toward the
-            center, so the count sits upright on the curve instead of hanging upside down off it, the
-            way the heart rate, on a CLOCKWISE arc, has its tops facing out. Its 25 degrees
-            (133-108) take five digits with a thousands comma (83 px at 24 px, 24 degrees — 14,662),
-            which is what a step count reaches by the evening. 0.2.8 grows the footsteps to 42 px
-            and pulls the box in to r = 190: through the whole ±10 degree rock its farthest corner
-            reaches r = 215, inside the r = 222 glass, and its ink keeps 16.5 px (14.3 px at the
-            end of the rock) from the count that starts at 133 degrees.
+            Same order as above — icon first, then the figure — only read the other way: since 0.2.9
+            the 46 px icon sits at 141 degrees (r = 190) and COUNTER_CLOCKWISE puts the glyphs' tops
+            toward the center, so the count sits upright on the curve instead of hanging upside down
+            off it, the way the heart rate, on a CLOCKWISE arc, has its tops facing out. Its 25
+            degrees (133-108) take five digits with a thousands comma (83 px at 24 px, 24 degrees —
+            14,662), which is what a step count reaches by the evening. 0.2.9 grows the footsteps
+            from 42 to 46 px at the same centre: through the whole ±10 degree rock its farthest
+            corner reaches r = 217.4, inside the r = 222 glass, and its ink keeps 15.5 px (13.0 px
+            at the end of the rock) from the count that starts at 133 degrees.
           -->
-          <PartImage x="324" y="352" width="42" height="42" name="steps_icon" angle="321">
+          <PartImage x="322" y="350" width="46" height="46" name="steps_icon" angle="321">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <!-- 0.2.6: 36 x 36, on r = 193 at 140 deg. 0.2.7: rocks ±10 degrees once a second like
                  a stride, on wall-clock time so it keeps rocking without a data change.
-                 0.2.8: 42 x 42, on r = 190 at 141 deg (turned 321). -->
+                 0.2.8: 42 x 42, on r = 190 at 141 deg (turned 321).
+                 0.2.9: 46 x 46 at the same centre. -->
             <Transform target="angle" value="321 + 10 * sin(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
             <Image resource="icon_steps" />
           </PartImage>
