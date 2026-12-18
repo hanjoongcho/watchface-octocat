@@ -204,7 +204,7 @@ def check_templates(problems: list[str], path: Path, tree: ET.ElementTree) -> No
 
 
 # The icons, and the sizes tools/gen_assets.py draws them at: native resolution, so the renderer
-# never has to scale them up. The heart is a 56 px drawing for its 22 px box and the footsteps a
+# never has to scale them up. The heart is a 56 px drawing for its 28 px box (0.2.11) and the footsteps a
 # 136 px drawing for their 68 px box (0.2.10) — twice the box, so the renderer shrinks a crisp
 # image and a turned edge has no staircase;
 # icon_weather_large is the 52 px copy the dark style's body uses, icon_weather_mono and
@@ -675,6 +675,59 @@ def check_step_format(problems: list[str], watchface: Path) -> None:
         )
 
 
+def check_heart_arc(problems: list[str], watchface: Path) -> None:
+    """The dark heart rate arc has to hold three digits and line up with the heart beside it.
+
+    0.2.11 grows the heart rate to 30 px and curves it on its own r = 192 TextCircular so the heart
+    can sit on the digits' centreline without leaving the r = 222 glass. Two numbers make that
+    work: the arc spans enough degrees for the widest three-digit reading (100-199, 57 px,
+    17.0 deg at r = 192), and the ink band the glyphs fill is centred on the radius the heart icon
+    rides at (r = 203) — a drift of more than 1.5 px means the two would read off one another
+    again, the way the user caught in 0.2.10. The band and the font are measured from the same
+    drawing tools/gen_assets.py previews.
+    """
+    options = _style_options(ET.parse(watchface).getroot())
+    dark = options.get("dark")
+    if dark is None:
+        return
+    if _named_parts(dark).get("heart_rate") is None:
+        return
+    try:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import gen_assets
+        from PIL import ImageFont
+    except Exception as exc:
+        print(f"note: skipped the Octocat Dark heart rate arc check ({exc})")
+        return
+    font = ImageFont.truetype(str(RES / "font/mplus_rounded_bold.ttf"),
+                              gen_assets.SIZES["heart_bezel"])
+    start, end = gen_assets.HEART_ARC
+    span = abs(end - start)
+    widest = "100"          # 100-199: the digits are tabular, so 100 is the widest reading
+    degrees = math.degrees(font.getlength(widest) / gen_assets.HEART_RING_RADIUS)
+    if degrees > span:
+        problems.append(
+            f"watchface.xml: the Octocat Dark heart rate arc {start}-{end} degrees spans {span} deg "
+            f"at r = {gen_assets.HEART_RING_RADIUS}, but {widest} needs {degrees:.1f} deg at "
+            f"{gen_assets.SIZES['heart_bezel']} px — the last digits would be cut off"
+        )
+    try:
+        inner_radius, outer_radius = _arc_ink_band(
+            widest, gen_assets.SIZES["heart_bezel"], "CLOCKWISE", gen_assets.HEART_ARC,
+            gen_assets.HEART_RING_RADIUS)
+    except Exception as exc:
+        print(f"note: skipped the Octocat Dark heart rate alignment check ({exc})")
+        return
+    centreline = (inner_radius + outer_radius) / 2.0
+    if abs(centreline - gen_assets.METRIC_ICON_RADIUS) > 1.5:
+        problems.append(
+            f"watchface.xml: Octocat Dark heart_rate glyphs fill r = {inner_radius:.1f} to "
+            f"{outer_radius:.1f} (centre r = {centreline:.1f}), but heart_icon rides at "
+            f"r = {gen_assets.METRIC_ICON_RADIUS} — the heart and its figure would sit on "
+            "different centrelines"
+        )
+
+
 def check_user_configurations(problems: list[str], watchface: Path) -> None:
     """The style switch is only offered when both sides of the document agree on it."""
     tree = ET.parse(watchface)
@@ -780,8 +833,8 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
     # the centre, the size of the circle and each arc have to be the same numbers. Since 0.2.5 only
     # the heart rate and the steps curve — the charge and the Copilot count sit upright.
     arcs = {
-        "heart_rate": (gen_assets.HEART_ARC, "CLOCKWISE"),
-        "steps": (gen_assets.STEPS_ARC, "COUNTER_CLOCKWISE"),
+        "heart_rate": (gen_assets.HEART_ARC, "CLOCKWISE", gen_assets.HEART_RING_BOX),
+        "steps": (gen_assets.STEPS_ARC, "COUNTER_CLOCKWISE", gen_assets.RING_BOX),
     }
     curved = {name for name, element in parts.items() if list(element.iter("TextCircular"))}
     if curved != set(arcs):
@@ -789,7 +842,7 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
             f"watchface.xml: the dark style curves {sorted(curved)}, but only {sorted(arcs)} "
             "belong on the ring — the charge and the notification count stand upright"
         )
-    for name, (arc, direction) in arcs.items():
+    for name, (arc, direction, ring_box) in arcs.items():
         element = parts.get(name)
         if element is None:
             continue
@@ -811,15 +864,16 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
                 f"{actual}, but tools/gen_assets.py draws the preview from {wanted}"
             )
         size = (float(circular.get("width", -1)), float(circular.get("height", -1)))
-        wanted_size = (float(gen_assets.RING_BOX[2]), float(gen_assets.RING_BOX[3]))
+        wanted_size = (float(ring_box[2]), float(ring_box[3]))
         if size != wanted_size:
             problems.append(
                 f"watchface.xml: {name} has a TextCircular of {size}, but the ring the preview "
-                f"uses is {wanted_size} (r = {gen_assets.RING_RADIUS})"
+                f"uses is {wanted_size} (r = {ring_box[2] / 2:g})"
             )
 
-    # The two arcs carry different sizes since 0.2.10 (24 px heart rate, 36 px steps), so each one
-    # is held to the size the preview draws its own text in.
+    # The two arcs carry different sizes since 0.2.10 (24 px heart rate, 36 px steps) and the heart
+    # rate its own r = 192 ring since 0.2.11 (30 px), so each one is held to the size the preview
+    # draws its own text in.
     for name, wanted in (("heart_rate", gen_assets.SIZES["heart_bezel"]),
                          ("steps", gen_assets.SIZES["steps_bezel"])):
         element = parts.get(name)
@@ -1160,7 +1214,7 @@ def _steps_ink_extremes(x: int, y: int, width: int, height: int, turn: float,
 
 
 def _arc_ink_band(sample: str, size: int, direction: str,
-                  arc: tuple[float, float]) -> tuple[float, float]:
+                  arc: tuple[float, float], radius: float | None = None) -> tuple[float, float]:
     """The radial range a curved figure occupies, measured from the string the preview draws.
 
     Uses the same font and draw_arc_text the preview is built with, so the band widens or
@@ -1174,7 +1228,8 @@ def _arc_ink_band(sample: str, size: int, direction: str,
 
     canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
     font = ImageFont.truetype(str(RES / "font/mplus_rounded_bold.ttf"), size)
-    gen_assets.draw_arc_text(canvas, sample, font, (255, 255, 255), arc, direction)
+    gen_assets.draw_arc_text(canvas, sample, font, (255, 255, 255), arc, direction,
+                             radius if radius is not None else gen_assets.RING_RADIUS)
     alpha = np.asarray(canvas)[..., 3] > 16
     ys, xs = np.nonzero(alpha)
     radii = np.hypot(xs - BEZEL_CENTER[0], ys - BEZEL_CENTER[1])
@@ -1190,8 +1245,8 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
     the r = 222 circle the device crops to, and outside the mark's own hairline at the angles it
     covers. An icon's box is turned by its PartImage `angle` about its centre before its corners
     are tested — the way the wrist sees it — and at the far end of its motion: the heart at its
-    1.15x beat and the steps at the 145 + 180 ± 10 degree end of their rock (0.2.10: 68 px steps,
-    22 px heart at 61 degrees). The steps' 68 px box is far larger than the drawing it holds, so
+    1.15x beat and the steps at the 145 + 180 ± 10 degree end of their rock (0.2.11: 68 px steps,
+    28 px heart at 61 degrees on r = 203; the 30 px heart rate curves on its own r = 192 ring). The steps' 68 px box is far larger than the drawing it holds, so
     its check turns the icon_steps.png the face draws and measures that ink against the glass
     and the mark instead of the empty corners of the box.
     """
@@ -1283,17 +1338,19 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
                 clearance(name, _rotate(point, angle, pivot))
 
     # The figures themselves: an arc's glyphs fill a band measured from the string the preview
-    # draws — at 0.2.10 the 24 px heart rate digits reach r = 199 to 218 (tops facing out) and the
-    # 36 px steps digits r = 172 to 203 (tops facing in). Sampling the annulus between those radii
-    # at 0.5 degree steps is enough to catch a digit running into an ear or past the glass.
-    for name, arc, sample, size, direction in (
-            ("heart_rate", gen_assets.HEART_ARC, "100", gen_assets.SIZES["heart_bezel"], "CLOCKWISE"),
+    # draws — at 0.2.11 the 30 px heart rate digits on r = 192 reach r = 191 to 214 (tops facing
+    # out) and the 36 px steps digits reach r = 172 to 203 (tops facing in). Sampling the annulus
+    # between those radii at 0.5 degree steps is enough to catch a digit running into an ear or
+    # past the glass.
+    for name, arc, sample, size, direction, radius in (
+            ("heart_rate", gen_assets.HEART_ARC, "100", gen_assets.SIZES["heart_bezel"], "CLOCKWISE",
+             gen_assets.HEART_RING_RADIUS),
             ("steps", gen_assets.STEPS_ARC, "14,662", gen_assets.SIZES["steps_bezel"],
-             "COUNTER_CLOCKWISE")):
+             "COUNTER_CLOCKWISE", gen_assets.RING_RADIUS)):
         if name not in parts:
             continue
         try:
-            inner_radius, outer_radius = _arc_ink_band(sample, size, direction, arc)
+            inner_radius, outer_radius = _arc_ink_band(sample, size, direction, arc, radius)
         except Exception as exc:
             print(f"note: skipped the Octocat Dark {name} arc band check ({exc})")
             continue
@@ -1832,6 +1889,7 @@ def main() -> int:
     check_battery_steps(problems, watchface)
     check_ambient(problems, watchface)
     check_step_format(problems, watchface)
+    check_heart_arc(problems, watchface)
     check_dark_layout(problems, watchface)
     check_dark_bezel(problems, watchface)
     check_dark_notification_bubble(problems, watchface)

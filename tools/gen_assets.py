@@ -50,9 +50,12 @@ clock and the weather — a 52 px icon with the temperature under it — at full
 above the head, it carries the charge as a small horizontal gauge with its percentage beside it; and
 on the round bezel it holds three more readings: the Copilot mark with the unread notification count
 above it at 9 o'clock, the heart rate coming down from 1 o'clock and today's steps coming up from 6
-o'clock, symmetric about 3 o'clock. The two bezel figures follow the rim at RING_RADIUS = 200, with
-their icons just inside it — the 22 px heart 4 px in at r = 196 (0.2.9), the 68 px footsteps 15 px in at
-r = 185 (0.2.10) — and turned to sit on the curve the way the digits beside them do.
+o'clock, symmetric about 3 o'clock. The steps curve on the r = 200 ring with their 68 px footsteps 15 px
+in at r = 185 (0.2.10). The heart rate curves on its own r = 192 circle (0.2.11), which puts its
+30 px digits' ink band at r = 191-214, centred on r = 203 — the same radius the 28 px heart rides at,
+so the heart and its figure share one centreline (the same centreline update keeps the beating heart's
+outer corner 2.1 px inside the r = 222 glass and its inner corner 12 px clear of the right ear's
+hairline). Each icon is turned to sit on the curve the way the digits beside it do.
 
 The charge is the one reading with three inks: green (#5EC27E) at 51 % and above, amber (#E5B85C)
 at 21 to 50 %, and the soft red (#E57373) at 20 % or below, on the gauge and on its figure together.
@@ -147,40 +150,50 @@ WEATHER_TEMP_BOX = (125, WEATHER_TEMP_Y - 20, 200, 40)   # "21C", 26 px, centred
 # notification count above it. The charge left the rim altogether and sits between the ears at 12.
 # Angles are degrees clockwise from 12 o'clock, the way TextCircular reads them.
 #
-#   heart    icon at 61 deg,   [HEART_RATE]      67 -> 81  CLOCKWISE (reads downward)
+#   heart    icon at 61 deg,   [HEART_RATE]      68 -> 86  CLOCKWISE (reads downward)
 #   steps    icon at 145 deg,  numberFormat     133 -> 95  COUNTER_CLOCKWISE (reads upward,
 #                              ("#,###")                                  upright)
 #
-# Each arc is long enough for the widest reading it can carry: three digits of heart rate (45 px at
-# 24 px, 13 deg at r = 200) and five digits of steps with their thousands comma (127 px at 36 px,
-# 36.4 deg at r = 200, as in 14,662; 0.2.10 extends the arc from 108 to 95 deg, 38 deg / 133 px).
-# 0.2.9 shrinks the heart icon to 22 px and moves it to 61 deg: the right ear's hairline reaches
-# r = 174 there, and the smaller 22 px box at r = 196 keeps 9.3 px clear of it even at the top of its
-# 1.15x beat. The heart rate arc starts at 67 deg, closing the gap between the beating heart and
-# its first digit to 12 px of clear ink at the 1.15x beat (from about 25 px in 0.2.8).
+# Each arc is long enough for the widest reading it can carry: three digits of heart rate (57 px at
+# 30 px, 17.0 deg at r = 192; 0.2.11) and five digits of steps with their thousands comma (127 px at
+# 36 px, 36.4 deg at r = 200, as in 14,662; 0.2.10 extends the arc from 108 to 95 deg, 38 deg /
+# 133 px).
+# 0.2.11 grows the heart icon to 28 px and the heart rate to 30 px and lines the two up on one
+# centreline. TextCircular rides the glyphs' baseline on its circle, so at the shared r = 200 ring a
+# 30 px figure reaches r = 222 — the edge the glass crops to — with its ink centred near r = 211,
+# beyond where the heart can sit without leaving the glass. The heart rate therefore curves on its
+# own r = 192 circle (width 384 = HEART_RING_BOX): its ink band runs r = 191-214, centred on r = 203,
+# exactly the heart's centre radius, so the heart rides at r = 203 and pulses 1.0 <-> 1.15 every
+# second — its outer box corner reaches r = 219.9 at the beat (2.1 px inside the r = 222 glass) and
+# its inner corner keeps 12 px clear of the right ear's hairline near r = 175. The arc starts at
+# 68 deg, 3 degrees after the beating heart's edge at 65.5, and runs to 86, 9 degrees above the
+# steps arc at 95.
 RING_RADIUS = 200
 RING_BOX = (CENTER_X - RING_RADIUS, CENTER_Y - RING_RADIUS, 2 * RING_RADIUS, 2 * RING_RADIUS)
+HEART_RING_RADIUS = 192
+HEART_RING_BOX = (CENTER_X - HEART_RING_RADIUS, CENTER_Y - HEART_RING_RADIUS,
+                  2 * HEART_RING_RADIUS, 2 * HEART_RING_RADIUS)
 CIRCULAR_PART_BOX = (0, 0, 450, 450)   # the PartText wrapper; TextCircular places the glyphs
 
 # The heart icon is drawn at 56 px (ICON_PIXEL_SIZE) and the footsteps at 136 px (STEPS_PIXEL_SIZE,
 # twice the 68 px box 0.2.10 grew them into): the renderer fits a crisp drawing into a box instead
-# of enlarging a small one, so the turned icon on the rim has no jagged edge. The heart's 22 px box
-# (0.2.9, down from 28) rides 4 px inside the figures' ring — at r = 200 its far corner would land
-# on the r = 222 edge the round glass crops to. 0.2.6 grew the footsteps icon to 36 x 36 and pulled
-# the box 7 px inside the ring; 0.2.8 grew it to 42 x 42 and pulled it 10 px inside (r = 190) at
-# 141 deg; 0.2.9 grew it to 46 x 46 at the same centre. 0.2.10 grows it 1.5x to 68 x 68 and moves
-# it 5 px further in (r = 185) and 4 deg round (145) so the drawing stays inside the r = 222 glass
-# through the whole ±10 degree rock: its ink reaches r = 217.5 at the rock end (4.5 px inside the
-# glass), keeps 40.7 px off the mark's hairline and 18.7 px from the count that starts at 133 deg.
-# The box is much larger than the ink it holds — the two prints stay inside a circle of radius
-# 34 px, while the box corner is 48 px out — which is what check_watchface.py measures against the
-# glass and the mark.
-METRIC_ICON_SIZE = 22
-METRIC_ICON_RADIUS = RING_RADIUS - 4
+# of enlarging a small one, so the turned icon on the rim has no jagged edge. The heart's 28 px box
+# (0.2.11, back up from the 22 px of 0.2.9) rides at r = 203 — the centreline of its 30 px digits —
+# rather than on the digits' ring, because at r = 200 the figure's own ink would already touch the
+# r = 222 glass. 0.2.6 grew the footsteps icon to 36 x 36 and pulled the box 7 px inside the ring;
+# 0.2.8 grew it to 42 x 42 and pulled it 10 px inside (r = 190) at 141 deg; 0.2.9 grew it to 46 x 46
+# at the same centre. 0.2.10 grows it 1.5x to 68 x 68 and moves it 5 px further in (r = 185) and
+# 4 deg round (145) so the drawing stays inside the r = 222 glass through the whole ±10 degree
+# rock: its ink reaches r = 217.5 at the rock end (4.5 px inside the glass), keeps 40.7 px off the
+# mark's hairline and 18.7 px from the count that starts at 133 deg. The box is much larger than the
+# ink it holds — the two prints stay inside a circle of radius 34 px, while the box corner is 48 px
+# out — which is what check_watchface.py measures against the glass and the mark.
+METRIC_ICON_SIZE = 28
+METRIC_ICON_RADIUS = 203
 ICON_PIXEL_SIZE = 56                    # the heart drawings, fitted into their box
 STEPS_PIXEL_SIZE = 136                  # the footsteps drawing, twice the 68 px box it fills
 
-HEART_ARC = (67, 81)                   # startAngle, endAngle, CLOCKWISE (reads downward)
+HEART_ARC = (68, 86)                   # startAngle, endAngle, CLOCKWISE (reads downward)
 STEPS_ARC = (133, 95)                  # startAngle, endAngle, COUNTER_CLOCKWISE (reads upward)
 
 HEART_ICON_ANGLE = 61.0                # the heart sits at the top of its block, on the ring
@@ -247,7 +260,7 @@ SIZES = {
     "weather": 26,
     "battery_head": 26,
     "notifications": 14,
-    "heart_bezel": 24,
+    "heart_bezel": 30,
     "steps_bezel": 36,
 }
 
@@ -668,16 +681,21 @@ def _arc_glyph(text: str, font: ImageFont.FreeTypeFont, color, angle: float,
 
 
 def draw_arc_text(canvas: Image.Image, text: str, font: ImageFont.FreeTypeFont, color,
-                  arc: tuple[float, float], direction: str) -> None:
-    """Draw `text` along the bezel from arc[0] — TextCircular with align="START"."""
+                  arc: tuple[float, float], direction: str,
+                  radius: float = RING_RADIUS) -> None:
+    """Draw `text` along the bezel from arc[0] — TextCircular with align="START".
+
+    `radius` is half the TextCircular's width: r = 200 for the steps, r = 192 for the heart rate
+    since 0.2.11. The glyphs' baseline rides on that circle.
+    """
     start = arc[0]
     step = -1 if direction == "COUNTER_CLOCKWISE" else 1
     angle = start
     for character in text:
-        advance = math.degrees(font.getlength(character) / RING_RADIUS)
+        advance = math.degrees(font.getlength(character) / radius)
         center_angle = angle + step * advance / 2
         glyph = _arc_glyph(character, font, color, center_angle, direction)
-        x, y = ring_point(center_angle)
+        x, y = ring_point(center_angle, radius)
         canvas.alpha_composite(glyph, (int(round(x - glyph.width / 2)),
                                        int(round(y - glyph.height / 2))))
         angle += step * advance
@@ -738,13 +756,13 @@ def build_preview(background: Image.Image, icons: dict[str, Image.Image],
     line(NOTIFICATIONS_BOX, "notifications", BUBBLE_INK)
 
     # Bezel icons, placed and turned the way the XML turns their PartImage: the 56 px heart drawing
-    # and the 136 px footsteps drawing are turned first, then fitted into their boxes (22 px heart,
+    # and the 136 px footsteps drawing are turned first, then fitted into their boxes (28 px heart,
     # 68 px steps).
     _bezel_icon(canvas, icons["icon_heart"], HEART_ICON_BOX, HEART_ICON_TURN)
     _bezel_icon(canvas, icons["icon_steps"], STEPS_ICON_BOX, STEPS_ICON_TURN)
 
     draw_arc_text(canvas, PREVIEW_TEXT["heart"], load_font(SIZES["heart_bezel"]), BEZEL_INK,
-                  HEART_ARC, "CLOCKWISE")
+                  HEART_ARC, "CLOCKWISE", HEART_RING_RADIUS)
     draw_arc_text(canvas, PREVIEW_TEXT["steps"], load_font(SIZES["steps_bezel"]), BEZEL_INK,
                   STEPS_ARC, "COUNTER_CLOCKWISE")
 

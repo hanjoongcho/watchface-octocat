@@ -68,8 +68,8 @@
             bubble      only when the count is above zero: a 34 x 34 speech bubble at
                         (21, 185) — #161B22 pill with a #D2DCE6 hairline, tail on the mark —
                         carrying 3 on (38, 198) in 14 px #FFFFFF, drifting ±2 px up and down
-            heart rate  icon 22 x 22 at 61 deg on r = 196, pulsing 1.0 <-> 1.15; the figure on
-                        the r = 200 arc, 67-81 deg clockwise: icon_heart + 72, 24 px, #9EAAB9
+            heart rate  icon 28 x 28 at 61 deg on r = 203, pulsing 1.0 <-> 1.15; the figure on
+                        the r = 192 arc, 68-86 deg clockwise: icon_heart + 72, 30 px, #9EAAB9
             steps       icon 68 x 68 at 145 deg on r = 185, rocking ±10 deg; the count on the
                         r = 200 arc, 133-95 deg counter-clockwise, with thousands separators:
                         icon_steps + 4,662, 36 px, #9EAAB9
@@ -83,18 +83,19 @@
         (186, 30) with its terminal on the right and "82%" beside it at x = 222, so the block sits
         on the middle of the head and clears the ears' hairline (r = 161 at 12 o'clock) by 30 px.
         That freed the right edge, which now carries only two figures, split symmetric about
-        3 o'clock: the heart rate comes down from 1 o'clock (icon at 62 deg, 24 px figure on the
-        67-81 deg arc) and the steps come up from 6 o'clock (0.2.6: 36 px icon at 140 deg on
-        r = 193, 133-110 deg counter-clockwise, so the number reads upright instead of hanging
-        off the curve). Every
+        3 o'clock: the heart rate comes down from 1 o'clock (0.2.11: 30 px figure on the 68-86 deg
+        arc of its own r = 192 ring) and the steps come up from 6 o'clock (0.2.6: 36 px icon at
+        140 deg on r = 193, 133-110 deg counter-clockwise, so the number reads upright instead of
+        hanging off the curve). Every
         block on that side keeps its icon -> figure order going clockwise, which is what the wrist
         reads without turning. Each arc is long enough for the widest reading it carries — three
-        digits of heart rate (45 px, 13 deg at r = 200) and five digits with a thousands comma of
-        steps (127 px, 36.4 deg at r = 200, as in 14,662; 0.2.10) — so a figure is never squeezed.
-        The heart icon rides at r = 196 and the enlarged footsteps at r = 185 (0.2.9: 22 px heart;
-        0.2.10: 68 px footsteps), because farther out the ink would land on the r = 222 edge the
-        round glass crops to; each one is drawn larger than its box (56 px heart, 136 px
-        footsteps), so a turned edge has no staircase.
+        digits of heart rate (57 px at 30 px, 17.0 deg at r = 192; 0.2.11) and five digits with a
+        thousands comma of steps (127 px, 36.4 deg at r = 200, as in 14,662; 0.2.10) — so a figure
+        is never squeezed. The heart icon rides at r = 203 — the centreline its 30 px digits settle
+        on — and the enlarged footsteps at r = 185 (0.2.11: 28 px heart; 0.2.10: 68 px footsteps),
+        because farther out the ink would land on the r = 222 edge the round glass crops to; each
+        one is drawn larger than its box (56 px heart, 136 px footsteps), so a turned edge has no
+        staircase.
 
         The left edge is the tail's side, and the room there is at 9 o'clock rather than beside the
         cheek: a 34 px Copilot mark, upright, centred on (38, 234). icon_copilot.png is the 56 px
@@ -152,6 +153,19 @@
         (127 px, 36.4 degrees at r = 200, as in 14,662) fit with a degree and a half to spare;
         the end at 95 degrees still leaves 14 degrees between the count and the heart rate arc at
         81 degrees.
+
+        0.2.11 answers the wrist's "the heart sits low next to the numbers". The heart rate grows
+        from 24 to 30 px and the heart from 22 to 28 px, and the two now share one centreline.
+        TextCircular rides the glyphs' baseline on its circle, so a 30 px figure on the shared
+        r = 200 ring would reach r = 222 — the edge the glass crops to — with its ink centred near
+        r = 211, beyond where a 28 px heart can ride and stay inside the glass. The heart rate
+        therefore curves on its own r = 192 circle (width 384), putting the digits' ink band at
+        r = 191-214, centred on r = 203, and the heart moves from r = 196 to r = 203 (box at
+        (389, 113)): the beating heart's outer corner reaches r = 219.9 (2.1 px inside the r = 222
+        glass) and its inner corner keeps 12 px off the right ear's hairline. The arc moves from
+        67-81 to 68-86 degrees (18 degrees, 60 px at r = 192) so three digits (57 px, 17.0 deg, as
+        in 100-199) fit with a degree to spare, and the end at 86 degrees still leaves 9 degrees
+        to the steps arc at 95.
 
         For always-on display the mark dims to alpha 90 (about 35%); the charge, the Copilot mark,
         the bubble and its count, the weather, the icons and the values leave, and the clock and
@@ -443,14 +457,18 @@
 
           <!--
             Heart rate, the first of the two figures on the right edge: it comes down from 1 o'clock
-            and hands over to the steps at 3, so the two are symmetric about the hour hand. 0.2.9
-            shrinks the icon to 22 px and moves it to 61 degrees on r = 196 — below the right ear,
-            where the mark's hairline settles at r = 174, so the box clears it by 9.3 px even at the
-            top of its 1.15x beat — and the figure reads down the rim after it: the arc starts at
-            67 degrees (down from 69), closing the gap to the beating heart to 12 px, and runs to
-            81, long enough for three digits (45 px at 24 px, 13 degrees).
+            and hands over to the steps at 3, so the two are symmetric about the hour hand. 0.2.11
+            grows the icon to 28 px and the figure to 30 px and puts them on one centreline: the
+            heart sits at 61 degrees on r = 203, the radius the 30 px digits centre on when they
+            curve on their own r = 192 circle (width 384) — on the shared r = 200 ring the digits
+            would reach the r = 222 glass and sit centred near r = 211, out of the heart's reach.
+            The 1.15x beat's outer box corner reaches r = 219.9 (2.1 px inside the r = 222 glass)
+            and its inner corner keeps 12 px off the right ear's hairline (r = 175 at 57-66 deg).
+            The figure reads down the rim after the heart: the arc starts at 68 degrees and runs to
+            86 (18 degrees, 60 px at r = 192), long enough for three digits (57 px at 30 px,
+            17.0 degrees, as in 100-199) with a degree to spare.
           -->
-          <PartImage x="385" y="119" width="22" height="22" name="heart_icon" angle="61">
+          <PartImage x="389" y="113" width="28" height="28" name="heart_icon" angle="61">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <!-- A heartbeat: the heart swells 1.0 -> 1.15 -> 1.0 about its centre once a second,
                  on wall-clock time so it keeps beating without a data change. -->
@@ -461,9 +479,9 @@
 
           <PartText x="0" y="0" width="450" height="450" name="heart_rate" alpha="255">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <TextCircular centerX="225" centerY="225" width="400" height="400"
-                          startAngle="67" endAngle="81" direction="CLOCKWISE" align="START">
-              <Font family="mplus_rounded_bold" size="24" color="#ff9eaab9">
+            <TextCircular centerX="225" centerY="225" width="384" height="384"
+                          startAngle="68" endAngle="86" direction="CLOCKWISE" align="START">
+              <Font family="mplus_rounded_bold" size="30" color="#ff9eaab9">
                 <Template><![CDATA[%d]]>
                   <Parameter expression="[HEART_RATE]" />
                 </Template>
@@ -482,8 +500,8 @@
             off the mark's hairline and 18.7 px from the count that starts at 133 degrees. The
             count grows 1.5x from 24 to 36 px, and its arc from 25 to 38 degrees (133-95): five
             digits with a thousands comma (127 px at 36 px, 36.4 degrees at r = 200 — 14,662)
-            fit with 1.6 degrees to spare, and the end at 95 still leaves 14 degrees to the heart
-            rate arc at 81.
+            fit with 1.6 degrees to spare, and the end at 95 still leaves 9 degrees to the heart
+            rate arc that ends at 86 (0.2.11).
           -->
           <PartImage x="297" y="343" width="68" height="68" name="steps_icon" angle="325">
             <Variant mode="AMBIENT" target="alpha" value="0" />
