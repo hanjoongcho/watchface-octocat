@@ -40,7 +40,7 @@ to pick between them:
 
 All three are built with the **Watch Face Format (WFF) v2**, so the watch itself draws them: the APK
 holds XML, three mark images, nine icons, a picker preview and one font — no executable code at
-all. Version **0.2.6** (`versionCode 10`).
+all. Version **0.2.7** (`versionCode 11`).
 
 ## What's on your wrist
 
@@ -52,9 +52,9 @@ all. Version **0.2.6** (`versionCode 10`).
 | 🕛 **Clock** | `12:34` across the middle of the head, 94 px white, zero-padded 24-hour |
 | 🌤 **Weather** | a 52 px live icon on the neck with `21C` 26 px under it, straight from `[WEATHER.*]`; the same icon and a quiet `--` when the phone has no data to give |
 | 🔋 **Battery** | a live gauge between the ears, above the head — cell 28 × 17 with its terminal on the right and a bar that follows `[BATTERY_PERCENT]` — and `64%` beside it at 22 px, in the same ink: green `#5EC27E` above 50%, amber `#E5B85C` from 21 to 50%, `#E57373` at 20% or less |
-| 🤖 **Copilot** | the Copilot mark at 9 o'clock, upright at 34 px; while the watch has unread notifications a speech bubble above its head speaks the count in 22 px `#FFFFFF` (`#161B22` pill, `#D2DCE6` hairline) and drifts ±2 px, and with nothing unread the bubble and its number stay hidden |
-| ❤️ **Heart rate** | coral heart + beats per minute, coming down from 1 o'clock, 24 px in `#9EAAB9`; the heart pulses 1.0 ↔ 1.15 every 0.9 s |
-| 👣 **Steps** | 36 px footsteps + today's count, coming up from 6 o'clock, 24 px in `#9EAAB9`; the footsteps rock ±7° every 0.5 s like a stride |
+| 🤖 **Copilot** | the Copilot mark at 9 o'clock, upright at 34 px; while the watch has unread notifications a speech bubble resting on its head speaks the count in 22 px `#FFFFFF` (`#161B22` pill, `#D2DCE6` hairline) and drifts ±2 px, and with nothing unread the bubble and its number stay hidden |
+| ❤️ **Heart rate** | coral heart + beats per minute, coming down from 1 o'clock, 24 px in `#9EAAB9`; the heart pulses 1.0 ↔ 1.15 every second |
+| 👣 **Steps** | 36 px footsteps + today's count, coming up from 6 o'clock, 24 px in `#9EAAB9`; the footsteps rock ±10° every second like a stride |
 | 🌙 **AOD** | the outline stays as a dimmed hairline (35%); the weather, the icons and the values leave, with a dim grey clock and date on black |
 
 **GitHub Dev**
@@ -65,7 +65,7 @@ all. Version **0.2.6** (`versionCode 10`).
 | 🕛 **Clock** | `10:09`, 54 px in `#DCE3EC` with a `#4EA86E` `:` — the hour, the colon and the minute are three parts, so the colon can carry its own colour |
 | 🔋 **Battery** | a small live token in the upper-left arc — cell 30 × 18, the bar inside it following the charge — with `82%` beside it at 20 px and `BATTERY` at 10 px under the cell; the bar and the figure read the same three steps as the dark style's gauge — green above 50%, `#E5B85C` from 21 to 50%, `#E57373` at 20% or less — over a silver cell |
 | 🌤 **Weather** | a 48 px live icon, `21C` at 38 px, the condition name at 17 px and today's `24 / 16` at 14 px, straight from `[WEATHER.*]` (WFF v2); a quiet `--` / `No weather` when the phone has no data to give |
-| 👣 **Steps / ❤️ Heart** | footprints (28 px) and a coral heart (20 px) beside `4,662` and `72`, 21 px — the icons say what the numbers are, the way they do on Octocat Dark; the footsteps rock ±7° and the heart pulses 1.0 ↔ 1.15 |
+| 👣 **Steps / ❤️ Heart** | footprints (28 px) and a coral heart (20 px) beside `4,662` and `72`, 21 px — the icons say what the numbers are, the way they do on Octocat Dark; the footsteps rock ±10° and the heart pulses 1.0 ↔ 1.15 |
 | 💻 **Code** | five 11 px lines of Kotlin over the laptop screen, in four soft syntax inks |
 | 🔔 **Notifications** | bell, unread count from `[UNREAD_NOTIFICATION_COUNT]`, `Alerts` |
 | ⌨️ **Terminal** | `~ $ git commit` in `#5EC27E` with a matching block cursor and the `#4EA86E` bar under it |
@@ -109,7 +109,7 @@ nothing would offer them.
    ```bash
    adb pair 192.168.0.42:37251      # type the 6-digit code when asked
    adb connect 192.168.0.42:40001   # the port from the wireless debugging screen
-   adb install -r watchface-octocat-0.2.6.apk
+   adb install -r watchface-octocat-0.2.7.apk
    ```
 
 5. **On the watch**, long-press the current watch face → swipe to the end → **Add watch face**
@@ -188,11 +188,11 @@ line tall (the font's ascent plus descent) and carries the alignment its own `Te
 | Battery gauge | `0 / 0 / 450 / 450` `PartDraw`, upright | cell `186 / 30 / 28 / 17`, terminal `214 / 35 / 3 / 7`, live bar `190 / 34 / 18 / 9` — one copy per step, `#5EC27E` / `#E5B85C` / `#E57373` |
 | Battery | `222 / 23 / 60 / 32` | `[BATTERY_PERCENT]%`, 22 px, in the ink of its step |
 | Copilot | `21 / 217 / 34 / 34` | `icon_copilot`, upright, centred on (38, 234) |
-| Notification bubble | `16 / 160 / 44 / 44` in `Group notification_bubble` | `icon_bubble`, `#161B22` pill with a `#D2DCE6` hairline and tail, drifting ±2 px; drawn only while `[UNREAD_NOTIFICATION_COUNT] > 0` |
-| Notification count | `16 / 160 / 44 / 32` | `[UNREAD_NOTIFICATION_COUNT]`, 22 px `#FFFFFF`, centred on (38, 176) inside the bubble |
-| Heart icon | `384 / 119 / 28 / 28`, `angle="62"` | `icon_heart`, `#F87171`, a 56 px drawing in a 28 px box on the r = 196 ring, pulsing 1.0 ↔ 1.15 |
+| Notification bubble | `16 / 176 / 44 / 44` in `Group notification_bubble` | `icon_bubble`, `#161B22` pill with a `#D2DCE6` hairline and tail resting on the Copilot mark, drifting ±2 px; drawn only while `[UNREAD_NOTIFICATION_COUNT] > 0` |
+| Notification count | `16 / 176 / 44 / 32` | `[UNREAD_NOTIFICATION_COUNT]`, 22 px `#FFFFFF`, centred on (38, 192) inside the bubble |
+| Heart icon | `384 / 119 / 28 / 28`, `angle="62"` | `icon_heart`, `#F87171`, a 56 px drawing in a 28 px box on the r = 196 ring, pulsing 1.0 ↔ 1.15 every second |
 | Heart rate | `0 / 0 / 450 / 450` `PartText` | `[HEART_RATE]`, `TextCircular` r = 200, 67–81°, `CLOCKWISE`, 24 px, `#9EAAB9` |
-| Steps icon | `331 / 355 / 36 / 36`, `angle="320"` | `icon_steps`, `#FFFFFF` / `#D2DCE6`, a 56 px drawing in a 36 px box on r = 193 at 140°, rocking ±7° |
+| Steps icon | `331 / 355 / 36 / 36`, `angle="320"` | `icon_steps`, `#FFFFFF` / `#D2DCE6`, a 56 px drawing in a 36 px box on r = 193 at 140°, rocking ±10° every second |
 | Steps | `0 / 0 / 450 / 450` `PartText` | `[STEP_COUNT]`, `TextCircular` r = 200, 133–110°, `COUNTER_CLOCKWISE`, 24 px, `#9EAAB9` |
 
 The mark is traced, not drawn: `tools/gen_assets.py` thresholds the white cat out of the artwork,
@@ -225,12 +225,19 @@ mark itself is untouched: full size, 1.10×, centred on x = 225 with zero shrink
 bubble above the Copilot mark — a 44 × 44 `#161B22` pill with the mark's own `#D2DCE6` hairline and a
 tail pointing down at the mark — and only while `[UNREAD_NOTIFICATION_COUNT] > 0`; the zero branch
 draws nothing, so the mark stands alone when there is nothing to say. A `Group` carries the bubble
-and its 22 px white count together and drifts both ±2 px up and down (`y = -2 * cos([ANIMATION_VALUE]
-* 6.283185)`, 2.6 s loop). The footsteps grew from 28 to 36 px and moved to r = 193 at 140°, which
-keeps the box 3.6 px inside the r = 222 glass and its ink 5 px clear of the count that starts at
-133°, and they rock ±7° every 0.5 s. The hearts on all three styles swell 1.0 ↔ 1.15 every 0.9 s.
-Every motion is a `Transform` that sweeps `[ANIMATION_VALUE]` under a looping `Animation`, and every
-moving part still drops to `alpha="0"` in ambient.
+and its 22 px white count together and drifts both ±2 px up and down. The footsteps grew from 28 to
+36 px and moved to r = 193 at 140°, which keeps the box 3.6 px inside the r = 222 glass and its ink
+5 px clear of the count that starts at 133°. The hearts on all three styles swell 1.0 ↔ 1.15.
+
+0.2.7 settles the bubble onto the mark: its box drops from y = 160 to y = 176 so the tail tip lands
+on the top of the Copilot mark (y = 217) and its corners reach only r = 215 inside the r = 222
+glass. It also moves every motion onto wall-clock time, because the Watch 7 runtime does not loop
+an `<Animation>` on its own without a data change: each `Transform` reads
+`([SECOND] + [MILLISECOND] / 1000.0)` — `-2 * cos(… * 2.513274)` for the bubble's 2.5 s float,
+`1.075 - 0.075 * cos(… * 6.283185)` for the hearts' 1 s beat (`scaleX` and `scaleY`),
+`320 + 10 * sin(… * 6.283185)` for the dark footsteps (and `10 * sin(…)` on the two dashboards),
+±10° once a second. Every period divides 60 s (60 or 24 turns a minute), so no loop has a seam at
+the minute boundary, and every moving part still drops to `alpha="0"` in ambient.
 
 **GitHub Dev**
 
@@ -258,7 +265,7 @@ what the wrist loses.
 | High / low | `268 / 121 / 100 / 21` | `[WEATHER.DAYS.0.TEMPERATURE_HIGH] / …_LOW`, 14 px `#6E7B8B` |
 | Date | `58 / 116 / 200 / 36` | `12.17 (THU)`, 24 px `#8A96A6`, rule `58,156 → 201,156` in `#4EA86E` |
 | Clock | hour `54 / 162 / 74 / 82` `align="END"`, colon `128 / 162 / 26 / 82` `align="CENTER"`, minute `154 / 162 / 78 / 82` `align="START"` | 54 px `#DCE3EC`, sage `:` |
-| Steps icon | `26 / 246 / 28 / 28` | `icon_steps`, upright, centre y 260, level with the figure, rocking ±7° |
+| Steps icon | `26 / 246 / 28 / 28` | `icon_steps`, upright, centre y 260, level with the figure, rocking ±10° |
 | Steps | `62 / 244 / 100 / 32` | `numberFormat("#,###", [STEP_COUNT])`, 21 px, 8 px clear of the 28 px icon |
 | Heart icon | `132 / 250 / 20 / 20` | `icon_heart`, upright, centre y 260, level with the figure, pulsing 1.0 ↔ 1.15 |
 | Heart | `158 / 244 / 60 / 32` | `[HEART_RATE]`, 21 px |
@@ -315,11 +322,14 @@ face.
   green `#5EC27E`. A Condition draws the first `Compare` that holds, which is why the darkest step
   is declared first. GitHub Dev Mono deliberately has no second or third branch: a hue would break
   the one thing that style is — a silver ramp with nothing warm in it at all.
-- **Motion is a Transform that loops.** Each moving part carries a `<Transform>` whose value reads
-  `[ANIMATION_VALUE]` under a child `<Animation repeat="-1" duration="…"/>`, which the watch sweeps
-  from 0 to 1 and back on every loop: a cosine gives the bubble its seam-free ±2 px float and the
-  heart its 1.0 ↔ 1.15 beat, a sine gives the footsteps their ±7° stride. The same `alpha="0"`
-  ambient `Variant` that hides a still icon hides its motion too.
+- **Motion is a Transform on wall-clock time.** Each moving part carries a `<Transform>` whose value
+  reads `([SECOND] + [MILLISECOND] / 1000.0)` — no `[ANIMATION_VALUE]` and no `<Animation>` child,
+  because the Watch 7 runtime does not loop an animation on its own without a data change (0.2.6
+  did, and the parts sat still). A cosine gives the bubble its seam-free ±2 px float every 2.5 s
+  and the heart its 1.0 ↔ 1.15 beat every 1 s; a sine gives the footsteps their ±10° stride every
+  1 s. Every period divides 60 s — 24 or 60 whole turns a minute — so the loop has no seam at the
+  minute boundary. The same `alpha="0"` ambient `Variant` that hides a still icon hides its motion
+  too.
 - **The dark face reads the rim symmetric about 3 o'clock.** `TextCircular` is the only way to bend
   text, and an angle of 0° is 12 o'clock. The heart rate comes down from 1 o'clock on 67–81°
   `CLOCKWISE` (glyph tops facing out), the steps come up from 6 o'clock on 133–110°
@@ -352,7 +362,7 @@ python3 tools/check_watchface.py               # refs, fonts, data sources, styl
 a drawable is carried but never drawn, when the style configuration and the Scene disagree about
 their option ids, when a gauge loses its `[BATTERY_PERCENT]` `Transform`, when a charge step loses
 its ink or its place in the scale (or GitHub Dev Mono grows one), when the unread-notification bubble loses its `[UNREAD_NOTIFICATION_COUNT] > 0` gate or sits outside
-it, when a `Transform` motion loses its looping `Animation` or never reads `[ANIMATION_VALUE]`, when
+it, when a `Transform` motion loses its continuous clock `([SECOND] + [MILLISECOND] / 1000.0)`, reads `[ANIMATION_VALUE]`, or still carries an `Animation` child, when
 a bright part has no `AMBIENT` twin, when a dashboard colour is outside its own palette (or brings
 back 0.2.1's white and neon), when `bg_octocat_dev.png` or `bg_octocat_dev_mono.png` stops matching
 the artwork it was derived from, when a dashboard box or shape reaches past the r = 222 bezel or an

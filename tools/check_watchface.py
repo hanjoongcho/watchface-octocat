@@ -233,9 +233,11 @@ METRIC_PARTS = ("battery_gauge", "battery_gauge_mid", "battery_gauge_low",
                 "heart_icon", "heart_rate", "steps_icon", "steps",
                 "weather_icon", "weather_temp", "weather_icon_off", "weather_none")
 
-# The motions 0.2.6 added, per style: (style id, part name, tag, Transform targets). Each one is a
-# Transform whose value sweeps [ANIMATION_VALUE] under a looping Animation — the Copilot bubble
-# drifting ±2 px, the footsteps rocking ±7 degrees, the hearts pulsing 1.0 <-> 1.15.
+# The motions 0.2.6 added (0.2.7 moved them onto wall-clock time), per style: (style id, part
+# name, tag, Transform targets). Each one is a Transform whose value reads the continuous clock
+# ([SECOND] + [MILLISECOND] / 1000.0) — the Copilot bubble drifting ±2 px, the footsteps rocking
+# ±10 degrees, the hearts pulsing 1.0 <-> 1.15. The Watch 7 runtime does not loop an <Animation>
+# on its own without a data change, so none of them may carry one.
 MOTIONS = (
     ("dark", "notification_bubble", "Group", ("y",)),
     ("dark", "steps_icon", "PartImage", ("angle",)),
@@ -1383,13 +1385,22 @@ def check_dark_notification_bubble(problems: list[str], watchface: Path) -> None
 
 
 def check_motion(problems: list[str], watchface: Path) -> None:
-    """Every motion 0.2.6 gave the face has to really loop: Transform + Animation + ANIMATION_VALUE.
+    """Every motion the face carries has to run on wall-clock time, not on an Animation.
 
-    A Transform alone would pin the part at one value; an Animation without repeat="-1" would beat
-    once and stop; and a value that never reads [ANIMATION_VALUE] would never move at all. Each of
-    the three motions is checked on every style that carries it.
+    0.2.6 drove its motions with a Transform sweeping [ANIMATION_VALUE] under a looping Animation,
+    but the Watch 7 runtime does not loop that on its own without a data change, so the parts sat
+    still. Since 0.2.7 each motion's Transform value has to read the continuous clock
+    [SECOND] + [MILLISECOND] / 1000.0, and no <Animation> child may be left behind. Each of the
+    motions is checked on every style that carries it.
     """
-    options = _style_options(ET.parse(watchface).getroot())
+    tree = ET.parse(watchface)
+    if next(tree.getroot().iter("Animation"), None) is not None:
+        problems.append(
+            "watchface.xml: an <Animation> child is still present; the Watch 7 runtime does not "
+            "loop it on its own, so the motion has to read [SECOND] + [MILLISECOND] instead"
+        )
+
+    options = _style_options(tree.getroot())
     for style, name, tag, targets in MOTIONS:
         option = options.get(style)
         if option is None:
@@ -1411,27 +1422,22 @@ def check_motion(problems: list[str], watchface: Path) -> None:
                 continue
             transform = found[0]
             value = transform.get("value", "")
-            if "[ANIMATION_VALUE]" not in value:
-                problems.append(f"watchface.xml: {name} {target} reads {value!r}, which never "
-                                "sweeps [ANIMATION_VALUE], so it would stand still")
-            animations = transform.findall("Animation")
-            if not animations:
-                problems.append(f"watchface.xml: {name} {target} Transform has no Animation child, "
-                                "so it would sit at one value instead of moving")
-                continue
-            animation = animations[0]
-            if animation.get("repeat") != "-1":
+            if "[ANIMATION_VALUE]" in value:
                 problems.append(
-                    f"watchface.xml: {name} {target} Animation has repeat="
-                    f"{animation.get('repeat')!r}; a looping motion needs repeat=\"-1\""
+                    f"watchface.xml: {name} {target} reads {value!r}, which sweeps "
+                    "[ANIMATION_VALUE] — the runtime does not loop it on its own; read "
+                    "([SECOND] + [MILLISECOND] / 1000.0) instead"
                 )
-            try:
-                duration = float(animation.get("duration", "0"))
-            except ValueError:
-                duration = 0.0
-            if duration <= 0:
-                problems.append(f"watchface.xml: {name} {target} Animation needs a positive "
-                                "duration")
+            if "([SECOND]+[MILLISECOND]/1000.0)" not in value.replace(" ", ""):
+                problems.append(
+                    f"watchface.xml: {name} {target} reads {value!r}, which does not use the "
+                    "continuous clock ([SECOND] + [MILLISECOND] / 1000.0), so it would stand still"
+                )
+            if list(transform):
+                problems.append(
+                    f"watchface.xml: {name} {target} Transform still has a child element; "
+                    "0.2.7 motions read wall-clock time and must not carry <Animation>"
+                )
 
 
 def check_ambient(problems: list[str], watchface: Path) -> None:

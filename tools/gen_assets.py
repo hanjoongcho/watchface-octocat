@@ -211,11 +211,12 @@ COPILOT_ICON_BOX = (38 - COPILOT_ICON_SIZE // 2, 234 - COPILOT_ICON_SIZE // 2,
 # 0.2.6: when the watch has unread notifications, the Copilot mark speaks in a bubble above its
 # head — a 44 x 44 dark pill (#161B22) traced with the mark's own #D2DCE6 hairline, a short tail
 # pointing down at the mark, and the count in pure white 22 px. With nothing unread the bubble and
-# its figure stay off the face, leaving the mark alone. The box (16, 160, 44, 44) is centred on
-# x = 38, its top corners reach r = 219 inside the r = 222 glass, and the pill (0..32 of the box)
-# carries the count on (38, 176) in a 32 px line — exactly one line of the 22 px font.
+# its figure stay off the face, leaving the mark alone. 0.2.7 lowers the box to (16, 176, 44, 44) —
+# centred on x = 38, its top corners reach r = 215 inside the r = 222 glass — so the tail tip sits
+# on the top of the Copilot mark (box y = 217); the pill (0..32 of the box) carries the count on
+# (38, 192) in a 32 px line — exactly one line of the 22 px font.
 BUBBLE_SIZE = 44
-BUBBLE_ICON_BOX = (16, 160, BUBBLE_SIZE, BUBBLE_SIZE)
+BUBBLE_ICON_BOX = (16, 176, BUBBLE_SIZE, BUBBLE_SIZE)
 BUBBLE_BODY_HEIGHT = 32
 BUBBLE_RADIUS = 12
 BUBBLE_STROKE = 2
@@ -223,7 +224,7 @@ BUBBLE_PIXEL_SIZE = BUBBLE_SIZE * 2        # 88 px PNG, halved into the 44 px bo
 BUBBLE_FILL = (22, 27, 34)                 # #161B22, GitHub's raised dark surface
 BUBBLE_EDGE = OUTLINE                      # #D2DCE6, the mark's own hairline
 BUBBLE_INK = (255, 255, 255)               # #FFFFFF, the count
-NOTIFICATIONS_BOX = (16, 160, 44, 32)      # "3", 22 px, centred on (38, 176)
+NOTIFICATIONS_BOX = (16, 176, 44, 32)      # "3", 22 px, centred on (38, 192)
 
 SIZES = {
     "date": 25,

@@ -66,11 +66,11 @@
                         21C          centre (225, 376)   26 px, #FFFFFF
             copilot     34 px icon   centre (38, 234)    icon_copilot, upright
             bubble      only when the count is above zero: a 44 x 44 speech bubble at
-                        (16, 160) — #161B22 pill with a #D2DCE6 hairline, tail at the mark —
-                        carrying 3 on (38, 176) in 22 px #FFFFFF, drifting ±2 px up and down
+                        (16, 176) — #161B22 pill with a #D2DCE6 hairline, tail on the mark —
+                        carrying 3 on (38, 192) in 22 px #FFFFFF, drifting ±2 px up and down
             heart rate  icon at 62 deg on r = 196, pulsing 1.0 <-> 1.15; the figure on the
                         r = 200 arc, 67-81 deg clockwise: icon_heart + 72, 24 px, #9EAAB9
-            steps       icon 36 x 36 at 140 deg on r = 193, rocking ±7 deg; the count on the
+            steps       icon 36 x 36 at 140 deg on r = 193, rocking ±10 deg; the count on the
                         r = 200 arc, 133-110 deg counter-clockwise:
                         icon_steps + 4662, 24 px, #9EAAB9
 
@@ -103,10 +103,16 @@
         unread notification count in a speech bubble above its head only while
         [UNREAD_NOTIFICATION_COUNT] is above zero — the count sits inside a #161B22 pill traced
         with #D2DCE6 and drifts ±2 px up and down; with nothing unread the bubble is not drawn at
-        all. The footsteps icon grows from 28 to 36 px (r = 193 at 140 deg, 5 px clear of the count
-        that starts at 133 deg) and rocks ±7 degrees like a stride. Both hearts, here and on the
-        two dashboards, swell 1.0 <-> 1.15 every 0.9 s. Each motion is a Transform reading
-        [ANIMATION_VALUE] under a looping Animation.
+        all. The footsteps icon grew from 28 to 36 px (r = 193 at 140 deg, 5 px clear of the count
+        that starts at 133 deg) and rocks like a stride. Both hearts, here and on the two
+        dashboards, swell 1.0 <-> 1.15.
+
+        0.2.7 moves the bubble onto the Copilot mark — its box sits at (16, 176) so the tail tip
+        lands on the top of the 34 px mark at (21, 217) — and puts every motion on wall-clock
+        time, ([SECOND] + [MILLISECOND] / 1000.0), because the Watch 7 runtime does not loop an
+        Animation on its own without a data change. Each period divides 60 s, so no loop has a
+        seam at the minute boundary: 1 s for the footsteps (±10 degrees) and the hearts
+        (1.0 <-> 1.15), 2.5 s for the bubble.
 
         For always-on display the mark dims to alpha 90 (about 35%); the charge, the Copilot mark,
         the bubble and its count, the weather, the icons and the values leave, and the clock and
@@ -299,15 +305,17 @@
 
             The bubble is drawn only while [UNREAD_NOTIFICATION_COUNT] is above zero: the Condition's
             Compare holds then and its Default (there is none) draws nothing at zero, so the mark stands
-            alone with no empty balloon. A 44 x 44 box at (16, 160) carries the dark #161B22 pill traced
-            with the mark's own #D2DCE6 hairline (icon_bubble.png, halved from 88 px) and a short tail
-            pointing down at the mark; the count sits in pure white 22 px on (38, 176), inside the pill.
-            Its top corners reach r = 219 inside the r = 222 glass and stay clear of the hairline there.
+            alone with no empty balloon. A 44 x 44 box at (16, 176) — 0.2.7 lowers it 16 px off the
+            rim so the tail tip lands on the top of the Copilot mark (y = 217) — carries the dark
+            #161B22 pill traced with the mark's own #D2DCE6 hairline (icon_bubble.png, halved from
+            88 px) and a short tail pointing down at the mark; the count sits in pure white 22 px on
+            (38, 192), inside the pill. Its top corners reach r = 215 inside the r = 222 glass and
+            stay clear of the hairline there.
 
             The Group carries the whole bubble so one animation moves the pill and its figure together:
-            it drifts ±2 px up and down — [ANIMATION_VALUE] sweeps 0..1 every 2.6 s and the cosine takes
-            it round the circle without a seam — and the whole bubble leaves the face in always-on
-            display, where neither it nor the mark is worth burning into an OLED.
+            it drifts ±2 px up and down — the cosine reads wall-clock seconds, so its 2.5 s period
+            makes 24 whole turns a minute without a seam — and the whole bubble leaves the face in
+            always-on display, where neither it nor the mark is worth burning into an OLED.
           -->
           <PartImage x="21" y="217" width="34" height="34" name="copilot_icon">
             <Variant mode="AMBIENT" target="alpha" value="0" />
@@ -322,16 +330,14 @@
             <Compare expression="dark_has_notifications">
               <Group name="notification_bubble" x="0" y="0" width="450" height="450">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
-                <Transform target="y" value="-2 * cos([ANIMATION_VALUE] * 6.283185)">
-                  <Animation duration="2.6" repeat="-1" />
-                </Transform>
+                <Transform target="y" value="-2 * cos(([SECOND] + [MILLISECOND] / 1000.0) * 2.513274)" />
 
-                <PartImage x="16" y="160" width="44" height="44" name="bubble_icon">
+                <PartImage x="16" y="176" width="44" height="44" name="bubble_icon">
                   <Variant mode="AMBIENT" target="alpha" value="0" />
                   <Image resource="icon_bubble" />
                 </PartImage>
 
-                <PartText x="16" y="160" width="44" height="32" name="notifications">
+                <PartText x="16" y="176" width="44" height="32" name="notifications">
                   <Variant mode="AMBIENT" target="alpha" value="0" />
                   <Text align="CENTER">
                     <Font family="mplus_rounded_bold" size="22" color="#ffffffff">
@@ -403,13 +409,10 @@
           -->
           <PartImage x="384" y="119" width="28" height="28" name="heart_icon" angle="62">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <!-- A heartbeat: the heart swells 1.0 -> 1.15 -> 1.0 about its centre every 0.9 s. -->
-            <Transform target="scaleX" value="1.075 - 0.075 * cos([ANIMATION_VALUE] * 6.283185)">
-              <Animation duration="0.9" repeat="-1" />
-            </Transform>
-            <Transform target="scaleY" value="1.075 - 0.075 * cos([ANIMATION_VALUE] * 6.283185)">
-              <Animation duration="0.9" repeat="-1" />
-            </Transform>
+            <!-- A heartbeat: the heart swells 1.0 -> 1.15 -> 1.0 about its centre once a second,
+                 on wall-clock time so it keeps beating without a data change. -->
+            <Transform target="scaleX" value="1.075 - 0.075 * cos(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
+            <Transform target="scaleY" value="1.075 - 0.075 * cos(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
             <Image resource="icon_heart" />
           </PartImage>
 
@@ -435,10 +438,9 @@
           -->
           <PartImage x="331" y="355" width="36" height="36" name="steps_icon" angle="320">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <!-- 0.2.6: 36 x 36, on r = 193 at 140 deg, rocking ±7 degrees every 0.5 s like a stride. -->
-            <Transform target="angle" value="320 + 7 * sin([ANIMATION_VALUE] * 6.283185)">
-              <Animation duration="0.5" repeat="-1" />
-            </Transform>
+            <!-- 0.2.6: 36 x 36, on r = 193 at 140 deg. 0.2.7: rocks ±10 degrees once a second like
+                 a stride, on wall-clock time so it keeps rocking without a data change. -->
+            <Transform target="angle" value="320 + 10 * sin(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
             <Image resource="icon_steps" />
           </PartImage>
 
@@ -794,15 +796,14 @@
             at (132, 250). Both are upright and level with the figures (centre y = 260), one step
             to the left of them, and the row ends at y = 275, above the artwork's own "1,248
             contributions" caption (y about 288-302), so nothing is laid over it. The footsteps
-            rock ±7 degrees and the heart pulses 1.0 <-> 1.15. The icons are also what the STEPS
-            and BPM labels used to say, and those labels sat exactly on that caption, so they are
-            gone: an icon and a figure, the way the dark style reads.
+            rock ±10 degrees once a second on wall-clock time and the heart pulses 1.0 <-> 1.15.
+            The icons are also what the STEPS and BPM labels used to say, and those labels sat
+            exactly on that caption, so they are gone: an icon and a figure, the way the dark
+            style reads.
           -->
           <PartImage x="26" y="246" width="28" height="28" name="dev_steps_icon">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Transform target="angle" value="7 * sin([ANIMATION_VALUE] * 6.283185)">
-              <Animation duration="0.5" repeat="-1" />
-            </Transform>
+            <Transform target="angle" value="10 * sin(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
             <Image resource="icon_steps" />
           </PartImage>
 
@@ -819,12 +820,8 @@
 
           <PartImage x="132" y="250" width="20" height="20" name="dev_heart_icon">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Transform target="scaleX" value="1.075 - 0.075 * cos([ANIMATION_VALUE] * 6.283185)">
-              <Animation duration="0.9" repeat="-1" />
-            </Transform>
-            <Transform target="scaleY" value="1.075 - 0.075 * cos([ANIMATION_VALUE] * 6.283185)">
-              <Animation duration="0.9" repeat="-1" />
-            </Transform>
+            <Transform target="scaleX" value="1.075 - 0.075 * cos(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
+            <Transform target="scaleY" value="1.075 - 0.075 * cos(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
             <Image resource="icon_heart" />
           </PartImage>
 
@@ -1180,15 +1177,13 @@
             Today's steps and the last heart rate, each with the icon GitHub Dev uses, in silver:
             28 x 28 footprints at (26, 246) with the steps figure at x = 62, and the 20 x 20 heart
             at (132, 250), upright and level with the figures (centre y = 260), one step to the
-            left of them. The footsteps rock ±7 degrees and the heart pulses 1.0 <-> 1.15. The row
-            ends at y = 275, above the artwork's own caption (y about 288-302), so nothing is laid
-            over it.
+            left of them. The footsteps rock ±10 degrees once a second on wall-clock time and the
+            heart pulses 1.0 <-> 1.15. The row ends at y = 275, above the artwork's own caption
+            (y about 288-302), so nothing is laid over it.
           -->
           <PartImage x="26" y="246" width="28" height="28" name="mono_steps_icon">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Transform target="angle" value="7 * sin([ANIMATION_VALUE] * 6.283185)">
-              <Animation duration="0.5" repeat="-1" />
-            </Transform>
+            <Transform target="angle" value="10 * sin(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
             <Image resource="icon_steps" />
           </PartImage>
 
@@ -1205,12 +1200,8 @@
 
           <PartImage x="132" y="250" width="20" height="20" name="mono_heart_icon">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Transform target="scaleX" value="1.075 - 0.075 * cos([ANIMATION_VALUE] * 6.283185)">
-              <Animation duration="0.9" repeat="-1" />
-            </Transform>
-            <Transform target="scaleY" value="1.075 - 0.075 * cos([ANIMATION_VALUE] * 6.283185)">
-              <Animation duration="0.9" repeat="-1" />
-            </Transform>
+            <Transform target="scaleX" value="1.075 - 0.075 * cos(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
+            <Transform target="scaleY" value="1.075 - 0.075 * cos(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
             <Image resource="icon_heart_mono" />
           </PartImage>
 
