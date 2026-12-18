@@ -678,12 +678,13 @@ def check_step_format(problems: list[str], watchface: Path) -> None:
 def check_heart_arc(problems: list[str], watchface: Path) -> None:
     """The dark heart rate arc has to hold three digits and line up with the heart beside it.
 
-    0.2.11 grows the heart rate to 30 px and curves it on its own r = 192 TextCircular so the heart
-    can sit on the digits' centreline without leaving the r = 222 glass. Two numbers make that
-    work: the arc spans enough degrees for the widest three-digit reading (100-199, 57 px,
-    17.0 deg at r = 192), and the ink band the glyphs fill is centred on the radius the heart icon
-    rides at (r = 203) — a drift of more than 1.5 px means the two would read off one another
-    again, the way the user caught in 0.2.10. The band and the font are measured from the same
+    0.2.12 puts the 30 px heart rate back on the shared r = 200 TextCircular (width 400) and the
+    heart at r = 200 (width 384 of 0.2.11 had pulled the digits inward on the wrist). Two numbers
+    make that work: the arc spans enough degrees for the widest three-digit reading (100-199,
+    57 px, 16.3 deg at r = 200), and the ink band the glyphs fill is centred on the radius the
+    heart icon rides at (r = 200) — the preview's line middle sits about 1.5 px inside the digit
+    ink centre, so a drift of more than 2 px means the two would read off one another again, the
+    way the user caught in 0.2.10 and 0.2.11. The band and the font are measured from the same
     drawing tools/gen_assets.py previews.
     """
     options = _style_options(ET.parse(watchface).getroot())
@@ -719,7 +720,7 @@ def check_heart_arc(problems: list[str], watchface: Path) -> None:
         print(f"note: skipped the Octocat Dark heart rate alignment check ({exc})")
         return
     centreline = (inner_radius + outer_radius) / 2.0
-    if abs(centreline - gen_assets.METRIC_ICON_RADIUS) > 1.5:
+    if abs(centreline - gen_assets.METRIC_ICON_RADIUS) > 2.0:
         problems.append(
             f"watchface.xml: Octocat Dark heart_rate glyphs fill r = {inner_radius:.1f} to "
             f"{outer_radius:.1f} (centre r = {centreline:.1f}), but heart_icon rides at "
@@ -871,9 +872,8 @@ def check_dark_layout(problems: list[str], watchface: Path) -> None:
                 f"uses is {wanted_size} (r = {ring_box[2] / 2:g})"
             )
 
-    # The two arcs carry different sizes since 0.2.10 (24 px heart rate, 36 px steps) and the heart
-    # rate its own r = 192 ring since 0.2.11 (30 px), so each one is held to the size the preview
-    # draws its own text in.
+    # The two arcs carry different sizes since 0.2.10 (30 px heart rate, 36 px steps) on the same
+    # r = 200 ring since 0.2.12, so each one is held to the size the preview draws its own text in.
     for name, wanted in (("heart_rate", gen_assets.SIZES["heart_bezel"]),
                          ("steps", gen_assets.SIZES["steps_bezel"])):
         element = parts.get(name)
@@ -1245,8 +1245,9 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
     the r = 222 circle the device crops to, and outside the mark's own hairline at the angles it
     covers. An icon's box is turned by its PartImage `angle` about its centre before its corners
     are tested — the way the wrist sees it — and at the far end of its motion: the heart at its
-    1.15x beat and the steps at the 145 + 180 ± 10 degree end of their rock (0.2.11: 68 px steps,
-    28 px heart at 61 degrees on r = 203; the 30 px heart rate curves on its own r = 192 ring). The steps' 68 px box is far larger than the drawing it holds, so
+    1.15x beat and the steps at the 145 + 180 ± 10 degree end of their rock (0.2.12: 68 px steps,
+    28 px heart at 61 degrees on r = 200; the 30 px heart rate curves on the same r = 200 ring). The
+    steps' 68 px box is far larger than the drawing it holds, so
     its check turns the icon_steps.png the face draws and measures that ink against the glass
     and the mark instead of the empty corners of the box.
     """
@@ -1338,10 +1339,9 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
                 clearance(name, _rotate(point, angle, pivot))
 
     # The figures themselves: an arc's glyphs fill a band measured from the string the preview
-    # draws — at 0.2.11 the 30 px heart rate digits on r = 192 reach r = 191 to 214 (tops facing
-    # out) and the 36 px steps digits reach r = 172 to 203 (tops facing in). Sampling the annulus
-    # between those radii at 0.5 degree steps is enough to catch a digit running into an ear or
-    # past the glass.
+    # draws — at 0.2.12 the 30 px heart rate digits on r = 200 reach r = 187 to 210 and the 36 px
+    # steps digits reach r = 186 to 217 (tops facing in). Sampling the annulus between those radii
+    # at 0.5 degree steps is enough to catch a digit running into an ear or past the glass.
     for name, arc, sample, size, direction, radius in (
             ("heart_rate", gen_assets.HEART_ARC, "100", gen_assets.SIZES["heart_bezel"], "CLOCKWISE",
              gen_assets.HEART_RING_RADIUS),

@@ -40,7 +40,7 @@ to pick between them:
 
 All three are built with the **Watch Face Format (WFF) v2**, so the watch itself draws them: the APK
 holds XML, three mark images, nine icons, a picker preview and one font — no executable code at
-all. Version **0.2.11** (`versionCode 15`).
+all. Version **0.2.12** (`versionCode 16`).
 
 ## What's on your wrist
 
@@ -53,7 +53,7 @@ all. Version **0.2.11** (`versionCode 15`).
 | 🌤 **Weather** | a 52 px live icon on the neck with `21C` 26 px under it, straight from `[WEATHER.*]`; the same icon and a quiet `--` when the phone has no data to give |
 | 🔋 **Battery** | a live gauge between the ears, above the head — cell 34 × 20 with its terminal on the right and a bar that follows `[BATTERY_PERCENT]` — and `64%` beside it at 26 px, in the same ink: green `#5EC27E` above 50%, amber `#E5B85C` from 21 to 50%, `#E57373` at 20% or less |
 | 🤖 **Copilot** | the Copilot mark at 9 o'clock, upright at 34 px; while the watch has unread notifications a 34 px speech bubble resting on its head speaks the count in 14 px `#FFFFFF` (`#161B22` pill, `#D2DCE6` hairline) and drifts ±2 px, and with nothing unread the bubble and its number stay hidden |
-| ❤️ **Heart rate** | coral heart + beats per minute, coming down from 1 o'clock — a 28 px heart at 61° and the figure on the 68–86° arc of its own r = 192 ring, 30 px in `#9EAAB9`, lined up on one centreline (r = 203); the heart pulses 1.0 ↔ 1.15 every second |
+| ❤️ **Heart rate** | coral heart + beats per minute, coming down from 1 o'clock — a 28 px heart at 61° and the figure on the 68–86° arc of the same r = 200 ring, 30 px in `#9EAAB9`, lined up on one centreline (r = 200); the heart pulses 1.0 ↔ 1.15 every second |
 | 👣 **Steps** | 68 px footsteps + today's count with thousands separators (`4,662`), coming up from 6 o'clock, 36 px in `#9EAAB9`; the footsteps rock ±10° every second like a stride |
 | 🌙 **AOD** | the outline stays as a dimmed hairline (35%); the weather, the icons and the values leave, with a dim grey clock and date on black |
 
@@ -109,7 +109,7 @@ nothing would offer them.
    ```bash
    adb pair 192.168.0.42:37251      # type the 6-digit code when asked
    adb connect 192.168.0.42:40001   # the port from the wireless debugging screen
-   adb install -r watchface-octocat-0.2.11.apk
+   adb install -r watchface-octocat-0.2.12.apk
    ```
 
 5. **On the watch**, long-press the current watch face → swipe to the end → **Add watch face**
@@ -190,8 +190,8 @@ line tall (the font's ascent plus descent) and carries the alignment its own `Te
 | Copilot | `21 / 217 / 34 / 34` | `icon_copilot`, upright, centred on (38, 234) |
 | Notification bubble | `21 / 185 / 34 / 34` in `Group notification_bubble` | `icon_bubble`, `#161B22` pill with a `#D2DCE6` hairline and tail resting on the Copilot mark, drifting ±2 px; drawn only while `[UNREAD_NOTIFICATION_COUNT] > 0` |
 | Notification count | `21 / 187 / 34 / 21` | `[UNREAD_NOTIFICATION_COUNT]`, 14 px `#FFFFFF`, centred in the bubble on (38, 197.5) |
-| Heart icon | `389 / 113 / 28 / 28`, `angle="61"` | `icon_heart`, `#F87171`, a 56 px drawing in a 28 px box on r = 203 at 61° — the centreline its 30 px figure rides on — pulsing 1.0 ↔ 1.15 every second |
-| Heart rate | `0 / 0 / 450 / 450` `PartText` | `[HEART_RATE]`, `TextCircular` r = 192, 68–86°, `CLOCKWISE`, 30 px, `#9EAAB9` |
+| Heart icon | `386 / 114 / 28 / 28`, `angle="61"` | `icon_heart`, `#F87171`, a 56 px drawing in a 28 px box on r = 200 at 61° — the centreline its 30 px figure rides on — pulsing 1.0 ↔ 1.15 every second |
+| Heart rate | `0 / 0 / 450 / 450` `PartText` | `[HEART_RATE]`, `TextCircular` r = 200, 68–86°, `CLOCKWISE`, 30 px, `#9EAAB9` |
 | Steps icon | `297 / 343 / 68 / 68`, `angle="325"` | `icon_steps`, `#FFFFFF` / `#D2DCE6`, a 136 px drawing in a 68 px box on r = 185 at 145°, rocking ±10° every second |
 | Steps | `0 / 0 / 450 / 450` `PartText` | `numberFormat("#,###", [STEP_COUNT])`, `TextCircular` r = 200, 133–95°, `COUNTER_CLOCKWISE`, 36 px, `#9EAAB9` |
 
@@ -215,10 +215,10 @@ the heart rate comes down from 1 o'clock (icon at 62°, figure on the 67–81° 
 up from 6 o'clock (icon at 138°, 133–110° `COUNTER_CLOCKWISE`, so the number reads upright instead of
 hanging off the curve). Every block on that side keeps its icon → figure order going clockwise, which
 is what a wrist reads without turning. Each arc is long enough for the widest reading it carries —
-three digits of heart rate (57 px at 30 px, 17.0° at r = 192; 0.2.11) and five digits of steps with their thousands
+three digits of heart rate (57 px at 30 px, 16.3° at r = 200; 0.2.12) and five digits of steps with their thousands
 comma (127 px, 36.4°) — so nothing is squeezed. The steps icons ride at r = 185 and the heart at
-r = 203, on the centreline its 30 px figure curves on (0.2.11); farther out the ink would land on
-the r = 222 edge the round glass crops to. 9 o'clock took the third reading: the Copilot
+r = 200, the centreline its 30 px figure centres on (0.2.12), 5 px inside the r = 222 edge the round
+glass crops to at the top of its beat. 9 o'clock took the third reading: the Copilot
 mark, upright at 34 px on (38, 234), with the watch's unread notification count over its head. The
 charge is still a live vector gauge rather than a picture — three copies of it, one per ink — and the
 mark itself is untouched: full size, 1.10×, centred on x = 225 with zero shrink.
@@ -276,15 +276,24 @@ and their comma (`14,662`, 127 px, 36.4°) fit with a degree and a half to spare
 still leaves 14° between the count and the heart rate arc at 81°.
 
 0.2.11 answers the wrist's "the heart sits low next to the numbers". The heart rate grows from 24 to
-30 px and the heart from 22 to 28 px, and the two now share one centreline. `TextCircular` rides the
-glyphs' baseline on its circle, so a 30 px figure on the shared r = 200 ring would reach r = 222 —
-the edge the glass crops to — with its ink centred near r = 211, beyond where a 28 px heart can ride
-and stay inside the glass. The heart rate therefore curves on its own r = 192 circle (width 384),
-putting the digits' ink band at r = 191–214, centred on r = 203, and the heart moves from r = 196 to
-r = 203 (box at (389, 113)): the beating heart's outer corner reaches r = 219.9 (2.1 px inside the
-r = 222 glass) and its inner corner keeps 12 px off the right ear's hairline. The arc moves from
-67–81° to 68–86° (18°, 60 px at r = 192) so three digits (57 px, 17.0°, as in 100–199) fit with a
-degree to spare, and the end at 86° still leaves 9° to the steps arc at 95°.
+30 px and the heart from 22 to 28 px, and the two now share one centreline. Drawing `TextCircular`
+on its baseline — the preview's model then — a 30 px figure on the shared r = 200 ring would reach
+r = 222, the edge the glass crops to, with its ink centred near r = 211, beyond where a 28 px heart
+can ride and stay inside the glass. The heart rate therefore curves on its own r = 192 circle
+(width 384), putting the digits' ink band at r = 191–214, centred on r = 203, and the heart moves
+from r = 196 to r = 203 (box at (389, 113)): the beating heart's outer corner reaches r = 219.9
+(2.1 px inside the r = 222 glass) and its inner corner keeps 12 px off the right ear's hairline.
+The arc moves from 67–81° to 68–86° (18°, 60 px at r = 192) so three digits (57 px, 17.0°, as in
+100–199) fit with a degree to spare, and the end at 86° still leaves 9° to the steps arc at 95°.
+
+0.2.12 answers the wrist screenshot. Wear OS 5 centres `TextCircular` glyphs on the circle
+(width 400 → centreline r = 200), not on their baseline, so 0.2.11's own r = 192 circle pulled the
+digits inward while the heart at r = 203 sat outside them. The heart rate is back on the r = 200
+ring (width 400, the steps' ring) and the heart moves from r = 203 to r = 200 (box at (386, 114)):
+the digits' ink band runs r = 187–210, centred on r = 199 — the heart's own centreline. At the top
+of its 1.15× beat the heart's outer corner reaches r = 216.8 (5.2 px inside the r = 222 glass) and
+its inner corner keeps 9.7 px off the right ear's hairline. The arc stays 68–86° (18°, 63 px at
+r = 200) so three digits (57 px, 16.3°) fit with 1.7° to spare.
 
 **GitHub Dev**
 
