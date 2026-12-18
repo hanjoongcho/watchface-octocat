@@ -51,14 +51,15 @@ above the head, it carries the charge as a small horizontal gauge with its perce
 on the round bezel it holds three more readings: the Copilot mark with the unread notification count
 above it at 9 o'clock, the heart rate coming down from 1 o'clock and today's steps coming up from 6
 o'clock, symmetric about 3 o'clock. The two bezel figures follow the rim at RING_RADIUS = 200, with
-their icons 4 px inside it and turned to sit on the curve the way the digits beside them do.
+their icons just inside it — the 28 px heart 4 px in at r = 196, the 42 px footsteps 10 px in at
+r = 190 — and turned to sit on the curve the way the digits beside them do.
 
 The charge is the one reading with three inks: green (#5EC27E) at 51 % and above, amber (#E5B85C)
 at 21 to 50 %, and the soft red (#E57373) at 20 % or below, on the gauge and on its figure together.
 
-The bezel icons are drawn at 56 x 56 — twice the 28 px box they occupy — so the renderer halves a
-crisp, anti-aliased drawing instead of enlarging a 28 px one, and a rotated icon shows no staircase
-on the curved edge.
+The bezel icons are drawn at 56 x 56 — twice the 28 px box the heart occupies, and more than the
+42 px footsteps box needs — so the renderer fits a crisp, anti-aliased drawing instead of enlarging
+a small one, and a rotated icon shows no staircase on the curved edge.
 
 The preview is drawn from the layout constants below, which hold the same numbers as
 app/src/main/res/raw/watchface.xml, so the picture in the READMEs is what the watch shows.
@@ -146,42 +147,44 @@ WEATHER_TEMP_BOX = (125, WEATHER_TEMP_Y - 20, 200, 40)   # "21C", 26 px, centred
 # notification count above it. The charge left the rim altogether and sits between the ears at 12.
 # Angles are degrees clockwise from 12 o'clock, the way TextCircular reads them.
 #
-#   heart    icon at 62 deg,   [HEART_RATE]      67 -> 81  CLOCKWISE (reads downward)
-#   steps    icon at 138 deg,  [STEP_COUNT]     133 -> 110 COUNTER_CLOCKWISE (reads upward,
+#   heart    icon at 58 deg,   [HEART_RATE]      69 -> 83  CLOCKWISE (reads downward)
+#   steps    icon at 141 deg,  [STEP_COUNT]     133 -> 110 COUNTER_CLOCKWISE (reads upward,
 #                                                                            upright)
 #
 # Each arc is long enough for the widest reading it can carry: three digits of heart rate (45 px at
-# 24 px, 13 deg at r = 200) and five digits of steps (75 px, 22 deg). The heart stops at 62 deg because
-# the right ear's hairline reaches r = 176 at 58 deg: below it the head is 20 px further in, which is
-# what leaves the room for an icon at r = 196 without touching the mark.
+# 24 px, 13 deg at r = 200) and five digits of steps (75 px, 22 deg). 0.2.8 lifts the heart to 58 deg
+# because the right ear's hairline reaches r = 176 there: an icon at r = 196 still keeps 6.4 px clear
+# of it at the top of its 1.15x beat, and moving the arc's start to 69 deg gives the beating heart a
+# clear gap from the first digit.
 RING_RADIUS = 200
 RING_BOX = (CENTER_X - RING_RADIUS, CENTER_Y - RING_RADIUS, 2 * RING_RADIUS, 2 * RING_RADIUS)
 CIRCULAR_PART_BOX = (0, 0, 450, 450)   # the PartText wrapper; TextCircular places the glyphs
 
-# Every bezel icon occupies a 28 px box on the face and is drawn at 56 px (ICON_PIXEL_SIZE): the
-# renderer halves a crisp drawing instead of enlarging a small one, so the turned icon on the rim
-# has no jagged edge. The box rides 4 px inside the figures' ring — at r = 200 the far corner of a
-# 28 px box would land on the r = 222 edge the round glass crops to. 0.2.6 grows the footsteps icon
-# to 36 x 36 — a stride that reads from arm's length — and pulls that box 7 px inside the ring (to
-# r = 193) and two degrees down the rim (to 140 deg), so its far corner stays 3.6 px inside the
-# r = 222 glass and its ink keeps a 5 px gap from the count that starts at 133 deg.
+# Every bezel icon is drawn at 56 px (ICON_PIXEL_SIZE): the renderer fits a crisp drawing into a
+# box instead of enlarging a small one, so the turned icon on the rim has no jagged edge. The
+# heart's 28 px box rides 4 px inside the figures' ring — at r = 200 its far corner would land on
+# the r = 222 edge the round glass crops to. 0.2.6 grew the footsteps icon to 36 x 36 and pulled
+# the box 7 px inside the ring; 0.2.8 grows it again to 42 x 42 and pulls it 10 px inside (r = 190)
+# at 141 deg, so through the whole ±10 degree rock its farthest corner reaches only r = 215, inside
+# the r = 222 glass, and its ink keeps 16.5 px (14.3 px at the end of the rock) from the count that
+# starts at 133 deg.
 METRIC_ICON_SIZE = 28
 METRIC_ICON_RADIUS = RING_RADIUS - 4
 ICON_PIXEL_SIZE = METRIC_ICON_SIZE * 2
 
-HEART_ARC = (67, 81)                   # startAngle, endAngle, CLOCKWISE (reads downward)
+HEART_ARC = (69, 83)                   # startAngle, endAngle, CLOCKWISE (reads downward)
 STEPS_ARC = (133, 110)                 # startAngle, endAngle, COUNTER_CLOCKWISE (reads upward)
 
-HEART_ICON_ANGLE = 62.0                # the heart sits at the top of its block, on the ring
-STEPS_ICON_ANGLE = 140.0
+HEART_ICON_ANGLE = 58.0                # the heart sits at the top of its block, on the ring
+STEPS_ICON_ANGLE = 141.0
 # How far each icon is turned on the ring, in degrees clockwise (the PartImage angle). A CLOCKWISE
 # block has its icon's top facing out; a COUNTER_CLOCKWISE one faces in, the way its digits do.
-HEART_ICON_TURN = HEART_ICON_ANGLE % 360                  # 62
-STEPS_ICON_TURN = (STEPS_ICON_ANGLE + 180) % 360          # 320
+HEART_ICON_TURN = HEART_ICON_ANGLE % 360                  # 58
+STEPS_ICON_TURN = (STEPS_ICON_ANGLE + 180) % 360          # 321
 
 HEART_ICON_SIZE = METRIC_ICON_SIZE
-STEPS_ICON_SIZE = 36
-STEPS_ICON_RADIUS = RING_RADIUS - 7
+STEPS_ICON_SIZE = 42
+STEPS_ICON_RADIUS = RING_RADIUS - 10
 
 # --- style 1: the charge between the ears -----------------------------------
 # 0.2.5 lifts the charge off the rim and puts it where the mark has nothing: the gap between the two
@@ -210,11 +213,12 @@ COPILOT_ICON_BOX = (38 - COPILOT_ICON_SIZE // 2, 234 - COPILOT_ICON_SIZE // 2,
 
 # 0.2.6: when the watch has unread notifications, the Copilot mark speaks in a bubble above its
 # head — a 44 x 44 dark pill (#161B22) traced with the mark's own #D2DCE6 hairline, a short tail
-# pointing down at the mark, and the count in pure white 22 px. With nothing unread the bubble and
-# its figure stay off the face, leaving the mark alone. 0.2.7 lowers the box to (16, 176, 44, 44) —
+# pointing down at the mark, and the count in pure white. With nothing unread the bubble and its
+# figure stay off the face, leaving the mark alone. 0.2.7 lowers the box to (16, 176, 44, 44) —
 # centred on x = 38, its top corners reach r = 215 inside the r = 222 glass — so the tail tip sits
 # on the top of the Copilot mark (box y = 217); the pill (0..32 of the box) carries the count on
-# (38, 192) in a 32 px line — exactly one line of the 22 px font.
+# (38, 192). 0.2.8 drops the count from 22 to 17 px in a 25 px line at (16, 180), so one- and
+# two-digit counts sit comfortably inside the pill.
 BUBBLE_SIZE = 44
 BUBBLE_ICON_BOX = (16, 176, BUBBLE_SIZE, BUBBLE_SIZE)
 BUBBLE_BODY_HEIGHT = 32
@@ -224,14 +228,14 @@ BUBBLE_PIXEL_SIZE = BUBBLE_SIZE * 2        # 88 px PNG, halved into the 44 px bo
 BUBBLE_FILL = (22, 27, 34)                 # #161B22, GitHub's raised dark surface
 BUBBLE_EDGE = OUTLINE                      # #D2DCE6, the mark's own hairline
 BUBBLE_INK = (255, 255, 255)               # #FFFFFF, the count
-NOTIFICATIONS_BOX = (16, 176, 44, 32)      # "3", 22 px, centred on (38, 192)
+NOTIFICATIONS_BOX = (16, 180, 44, 25)      # "3", 17 px, centred on (38, 192.5)
 
 SIZES = {
     "date": 25,
     "time": 94,
     "weather": 26,
     "battery_head": 22,
-    "notifications": 22,
+    "notifications": 17,
     "bezel": 24,
 }
 
@@ -566,14 +570,15 @@ def _draw_steps(size: int = ICON_PIXEL_SIZE, grid: int = 32) -> Image.Image:
     """Two bold footprints mid-stride, drawn at 4x and averaged down.
 
     Each print is a long oval sole and a short round heel with a 2 px gap between them — white
-    sole, silver heel on both feet — so the shapes say "footprints" at 28 x 28 on a watch instead
-    of dissolving into the four soft blobs a smaller pair did. Each print is splayed 14 degrees
+    sole, silver heel on both feet — so the shapes say "footprints" at 42 x 42 on the dark face
+    (28 on the dashboards) instead of dissolving into the four soft blobs a smaller pair did. Each
+    print is splayed 14 degrees
     outward about its own centre, which is what makes the two of them read as a stride rather
     than as a column of dots. The ink stays inside a circle of about 0.5 x size, so the corners
     of the PNG never clip against the round bezel.
 
     The coordinates below are on a 32-unit design grid; `size` is how many pixels the drawing is
-    rendered at (56 for the APK, twice the 28 px box the face gives it).
+    rendered at (56 for the APK, fitted into the 42 px dark box and the 28 px dashboard boxes).
     """
     side = size * SUPERSAMPLE
     scale = side / grid
@@ -720,7 +725,7 @@ def build_preview(background: Image.Image, icons: dict[str, Image.Image],
     line(NOTIFICATIONS_BOX, "notifications", BUBBLE_INK)
 
     # Bezel icons, placed and turned the way the XML turns their PartImage: the 56 px drawing is
-    # turned first, then halved into the 28 px box the face gives it.
+    # turned first, then fitted into its box (28 px heart, 42 px steps).
     _bezel_icon(canvas, icons["icon_heart"], HEART_ICON_BOX, HEART_ICON_TURN)
     _bezel_icon(canvas, icons["icon_steps"], STEPS_ICON_BOX, STEPS_ICON_TURN)
 
@@ -735,8 +740,9 @@ def build_preview(background: Image.Image, icons: dict[str, Image.Image],
 def _bezel_icon(canvas: Image.Image, icon: Image.Image, box, turn: float) -> None:
     """An icon on the rim: turned by its PartImage `angle`, then drawn into its box.
 
-    The icon is a 56 px drawing and the box is 28 px, so turning first and halving second keeps the
-    edges clean — the same order the renderer sees, a rotated image scaled to fit its part.
+    The icon is a 56 px drawing and the box is smaller (28 px heart, 42 px steps), so turning first
+    and fitting second keeps the edges clean — the same order the renderer sees, a rotated image
+    scaled to fit its part.
     """
     _paste_icon(canvas, icon.rotate(-turn, resample=Image.Resampling.BICUBIC), box)
 

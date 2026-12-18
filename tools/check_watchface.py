@@ -238,6 +238,12 @@ METRIC_PARTS = ("battery_gauge", "battery_gauge_mid", "battery_gauge_low",
 # ([SECOND] + [MILLISECOND] / 1000.0) — the Copilot bubble drifting ±2 px, the footsteps rocking
 # ±10 degrees, the hearts pulsing 1.0 <-> 1.15. The Watch 7 runtime does not loop an <Animation>
 # on its own without a data change, so none of them may carry one.
+#
+# The far end of the two bezel motions is what check_dark_bezel holds against the r = 222 glass and
+# the mark's hairline: a heart swells to 1.15x about its box centre, and the footsteps turn to
+# 141 + 180 ± 10 degrees about theirs.
+HEART_PULSE_SCALE = 1.15
+STEPS_ROCK_DEGREES = 10.0
 MOTIONS = (
     ("dark", "notification_bubble", "Group", ("y",)),
     ("dark", "steps_icon", "PartImage", ("angle",)),
@@ -1032,8 +1038,12 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
 
     The rim is split in two now — the heart rate coming down from 1 o'clock, the steps coming up
     from 6 — and 9 o'clock carries the Copilot mark, whose 34 px box gets close to the left ear and
-    the tail. So each icon box, each gauge shape and each arc's ink band is checked twice: inside the
-    r = 222 circle the device crops to, and outside the mark's own hairline at the angles it covers.
+    the tail. So each icon's box, each gauge shape and each arc's ink band is checked twice: inside
+    the r = 222 circle the device crops to, and outside the mark's own hairline at the angles it
+    covers. An icon's box is turned by its PartImage `angle` about its centre before its corners
+    are tested — the way the wrist sees it — and at the far end of its motion: the heart at its
+    1.15x beat and the steps at the 141 + 180 ± 10 degree end of their rock (0.2.8, when the
+    footsteps grew to 42 px and moved to r = 190).
     """
     sys.path.insert(0, str(ROOT / "tools"))
     try:
@@ -1078,9 +1088,25 @@ def check_dark_bezel(problems: list[str], watchface: Path) -> None:
     for name, box in icons.items():
         if name not in parts:
             continue  # reported by the layout check
-        x, y, width, height = _box(parts[name])
-        for point in ((x, y), (x + width, y), (x, y + height), (x + width, y + height)):
-            clearance(name, (float(point[0]), float(point[1])))
+        element = parts[name]
+        x, y, width, height = _box(element)
+        centre = (x + width / 2.0, y + height / 2.0)
+        angle = float(element.get("angle", 0))
+        # The corners of the box as the part turns it; the heart also swells on its beat, and the
+        # footsteps rock ±10 degrees around their base angle.
+        poses = [(angle, 1.0)]
+        if name == "heart_icon":
+            poses = [(angle, HEART_PULSE_SCALE)]
+        elif name == "steps_icon":
+            poses = [(angle + delta, 1.0)
+                     for delta in (-STEPS_ROCK_DEGREES, 0.0, STEPS_ROCK_DEGREES)]
+        for turn, scale in poses:
+            half_w, half_h = width / 2.0 * scale, height / 2.0 * scale
+            for corner in ((centre[0] - half_w, centre[1] - half_h),
+                           (centre[0] + half_w, centre[1] - half_h),
+                           (centre[0] - half_w, centre[1] + half_h),
+                           (centre[0] + half_w, centre[1] + half_h)):
+                clearance(name, _rotate(corner, turn, centre))
 
     # The charge's shapes are canvas coordinates, and at 12 o'clock nothing turns them; they are
     # still put through the same turn so a future `angle` cannot slip past unchecked.

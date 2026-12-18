@@ -67,10 +67,10 @@
             copilot     34 px icon   centre (38, 234)    icon_copilot, upright
             bubble      only when the count is above zero: a 44 x 44 speech bubble at
                         (16, 176) — #161B22 pill with a #D2DCE6 hairline, tail on the mark —
-                        carrying 3 on (38, 192) in 22 px #FFFFFF, drifting ±2 px up and down
-            heart rate  icon at 62 deg on r = 196, pulsing 1.0 <-> 1.15; the figure on the
-                        r = 200 arc, 67-81 deg clockwise: icon_heart + 72, 24 px, #9EAAB9
-            steps       icon 36 x 36 at 140 deg on r = 193, rocking ±10 deg; the count on the
+                        carrying 3 on (38, 192) in 17 px #FFFFFF, drifting ±2 px up and down
+            heart rate  icon at 58 deg on r = 196, pulsing 1.0 <-> 1.15; the figure on the
+                        r = 200 arc, 69-83 deg clockwise: icon_heart + 72, 24 px, #9EAAB9
+            steps       icon 42 x 42 at 141 deg on r = 190, rocking ±10 deg; the count on the
                         r = 200 arc, 133-110 deg counter-clockwise:
                         icon_steps + 4662, 24 px, #9EAAB9
 
@@ -90,10 +90,10 @@
         block on that side keeps its icon -> figure order going clockwise, which is what the wrist
         reads without turning. Each arc is long enough for the widest reading it carries — three
         digits of heart rate (45 px, 13 deg at r = 200) and five digits of steps (75 px, 22 deg) —
-        so a figure is never squeezed. The heart icon rides at r = 196 and the enlarged 36 px
-        footsteps at r = 193, because farther out a box's far corner would land on the r = 222
-        edge the round glass crops to; each one is a 56 px drawing halved into that box, so a
-        turned edge has no staircase.
+        so a figure is never squeezed. The heart icon rides at r = 196 and the enlarged 42 px
+        footsteps at r = 190 (0.2.8), because farther out a box's far corner would land on the
+        r = 222 edge the round glass crops to; each one is a 56 px drawing fitted into that box,
+        so a turned edge has no staircase.
 
         The left edge is the tail's side, and the room there is at 9 o'clock rather than beside the
         cheek: a 34 px Copilot mark, upright, centred on (38, 234). icon_copilot.png is the 56 px
@@ -113,6 +113,16 @@
         Animation on its own without a data change. Each period divides 60 s, so no loop has a
         seam at the minute boundary: 1 s for the footsteps (±10 degrees) and the hearts
         (1.0 <-> 1.15), 2.5 s for the bubble.
+
+        0.2.8 answers three things the wrist found tight. The heart icon steps back from 62 to
+        58 degrees (same r = 196) and the heart rate arc moves from 67-81 to 69-83 degrees, so a
+        heart at the top of its 1.15x beat no longer sits in the digits' face; at 58 degrees the
+        beating heart still keeps 6.4 px clear of the ear's hairline. The footsteps grow again,
+        from 36 to 42 px, and settle on r = 190 at 141 degrees: through the whole ±10 degree rock
+        the box stays inside the r = 222 glass (its farthest corner reaches r = 215) and its ink
+        stays 16.5 px (14.3 px at the end of the rock) from the count that starts at 133 degrees.
+        And the bubble's count drops from 22 to 17 px in a 25 px line at (16, 180), centred on
+        (38, 192) in the middle of the pill, so even two digits sit comfortably inside it.
 
         For always-on display the mark dims to alpha 90 (about 35%); the charge, the Copilot mark,
         the bubble and its count, the weather, the icons and the values leave, and the clock and
@@ -308,9 +318,10 @@
             alone with no empty balloon. A 44 x 44 box at (16, 176) — 0.2.7 lowers it 16 px off the
             rim so the tail tip lands on the top of the Copilot mark (y = 217) — carries the dark
             #161B22 pill traced with the mark's own #D2DCE6 hairline (icon_bubble.png, halved from
-            88 px) and a short tail pointing down at the mark; the count sits in pure white 22 px on
-            (38, 192), inside the pill. Its top corners reach r = 215 inside the r = 222 glass and
-            stay clear of the hairline there.
+            88 px) and a short tail pointing down at the mark; the count sits in pure white 17 px
+            (0.2.8, down from 22) on (38, 192), inside the pill — a 44 x 25 box at (16, 180), one
+            17 px line centred on the pill's middle. Its top corners reach r = 215 inside the
+            r = 222 glass and stay clear of the hairline there.
 
             The Group carries the whole bubble so one animation moves the pill and its figure together:
             it drifts ±2 px up and down — the cosine reads wall-clock seconds, so its 2.5 s period
@@ -337,10 +348,10 @@
                   <Image resource="icon_bubble" />
                 </PartImage>
 
-                <PartText x="16" y="176" width="44" height="32" name="notifications">
+                <PartText x="16" y="180" width="44" height="25" name="notifications">
                   <Variant mode="AMBIENT" target="alpha" value="0" />
                   <Text align="CENTER">
-                    <Font family="mplus_rounded_bold" size="22" color="#ffffffff">
+                    <Font family="mplus_rounded_bold" size="17" color="#ffffffff">
                       <Template><![CDATA[%d]]>
                         <Parameter expression="[UNREAD_NOTIFICATION_COUNT]" />
                       </Template>
@@ -401,13 +412,14 @@
 
           <!--
             Heart rate, the first of the two figures on the right edge: it comes down from 1 o'clock
-            and hands over to the steps at 3, so the two are symmetric about the hour hand. The icon
-            takes the top of the block at 62 degrees — below the right ear, where the mark's hairline
-            is already 20 px in at r = 176, so an icon at r = 196 clears it by 20 px — and the figure
-            reads down the rim after it: the arc starts at 67 degrees, the first angle the icon's box
-            leaves free, and runs to 81, long enough for three digits (45 px at 24 px, 13 degrees).
+            and hands over to the steps at 3, so the two are symmetric about the hour hand. 0.2.8
+            lifts the icon to 58 degrees — below the right ear, where the mark's hairline settles at
+            r = 176, so an icon at r = 196 clears it by 6.4 px even at the top of its 1.15x beat —
+            and the figure reads down the rim after it: the arc starts at 69 degrees, leaving the
+            beating heart a clear gap, and runs to 83, long enough for three digits (45 px at
+            24 px, 13 degrees).
           -->
-          <PartImage x="384" y="119" width="28" height="28" name="heart_icon" angle="62">
+          <PartImage x="377" y="107" width="28" height="28" name="heart_icon" angle="58">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <!-- A heartbeat: the heart swells 1.0 -> 1.15 -> 1.0 about its centre once a second,
                  on wall-clock time so it keeps beating without a data change. -->
@@ -419,7 +431,7 @@
           <PartText x="0" y="0" width="450" height="450" name="heart_rate" alpha="255">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <TextCircular centerX="225" centerY="225" width="400" height="400"
-                          startAngle="67" endAngle="81" direction="CLOCKWISE" align="START">
+                          startAngle="69" endAngle="83" direction="CLOCKWISE" align="START">
               <Font family="mplus_rounded_bold" size="24" color="#ff9eaab9">
                 <Template><![CDATA[%d]]>
                   <Parameter expression="[HEART_RATE]" />
@@ -430,17 +442,21 @@
 
           <!--
             Steps, the other half of the pair, coming up from 6 o'clock to meet the heart rate at 3.
-            Same order as above — icon first, then the figure — only read the other way: the 36 px
-            icon sits at 140 degrees (r = 193) and COUNTER_CLOCKWISE puts the glyphs' tops toward the
+            Same order as above — icon first, then the figure — only read the other way: the 42 px
+            icon sits at 141 degrees (r = 190) and COUNTER_CLOCKWISE puts the glyphs' tops toward the
             center, so the count sits upright on the curve instead of hanging upside down off it, the
             way the heart rate, on a CLOCKWISE arc, has its tops facing out. Its 23 degrees take five
-            digits (75 px at 24 px), which is what a step count reaches by the evening.
+            digits (75 px at 24 px), which is what a step count reaches by the evening. 0.2.8 grows
+            the footsteps to 42 px and pulls the box in to r = 190: through the whole ±10 degree rock
+            its farthest corner reaches r = 215, inside the r = 222 glass, and its ink keeps 16.5 px
+            (14.3 px at the end of the rock) from the count that starts at 133 degrees.
           -->
-          <PartImage x="331" y="355" width="36" height="36" name="steps_icon" angle="320">
+          <PartImage x="324" y="352" width="42" height="42" name="steps_icon" angle="321">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <!-- 0.2.6: 36 x 36, on r = 193 at 140 deg. 0.2.7: rocks ±10 degrees once a second like
-                 a stride, on wall-clock time so it keeps rocking without a data change. -->
-            <Transform target="angle" value="320 + 10 * sin(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
+                 a stride, on wall-clock time so it keeps rocking without a data change.
+                 0.2.8: 42 x 42, on r = 190 at 141 deg (turned 321). -->
+            <Transform target="angle" value="321 + 10 * sin(([SECOND] + [MILLISECOND] / 1000.0) * 6.283185)" />
             <Image resource="icon_steps" />
           </PartImage>
 
