@@ -148,11 +148,12 @@ WEATHER_TEMP_BOX = (125, WEATHER_TEMP_Y - 20, 200, 40)   # "21C", 26 px, centred
 # Angles are degrees clockwise from 12 o'clock, the way TextCircular reads them.
 #
 #   heart    icon at 58 deg,   [HEART_RATE]      69 -> 83  CLOCKWISE (reads downward)
-#   steps    icon at 141 deg,  [STEP_COUNT]     133 -> 110 COUNTER_CLOCKWISE (reads upward,
-#                                                                            upright)
+#   steps    icon at 141 deg,  numberFormat     133 -> 108 COUNTER_CLOCKWISE (reads upward,
+#                              ("#,###")                                  upright)
 #
 # Each arc is long enough for the widest reading it can carry: three digits of heart rate (45 px at
-# 24 px, 13 deg at r = 200) and five digits of steps (75 px, 22 deg). 0.2.8 lifts the heart to 58 deg
+# 24 px, 13 deg at r = 200) and five digits of steps with their thousands comma (83 px, 24 deg, as
+# in 14,662; 0.2.8 extends the arc from 110 to 108 deg, 25 deg / 87 px). 0.2.8 lifts the heart to 58 deg
 # because the right ear's hairline reaches r = 176 there: an icon at r = 196 still keeps 6.4 px clear
 # of it at the top of its 1.15x beat, and moving the arc's start to 69 deg gives the beating heart a
 # clear gap from the first digit.
@@ -173,7 +174,7 @@ METRIC_ICON_RADIUS = RING_RADIUS - 4
 ICON_PIXEL_SIZE = METRIC_ICON_SIZE * 2
 
 HEART_ARC = (69, 83)                   # startAngle, endAngle, CLOCKWISE (reads downward)
-STEPS_ARC = (133, 110)                 # startAngle, endAngle, COUNTER_CLOCKWISE (reads upward)
+STEPS_ARC = (133, 108)                 # startAngle, endAngle, COUNTER_CLOCKWISE (reads upward)
 
 HEART_ICON_ANGLE = 58.0                # the heart sits at the top of its block, on the ring
 STEPS_ICON_ANGLE = 141.0
@@ -246,7 +247,7 @@ PREVIEW_TEXT = {
     "weather": "21C",
     "battery": "64%",
     "notifications": "3",
-    "steps": "4662",
+    "steps": "4,662",
     "heart": "72",
 }
 PREVIEW_PERCENT = 64

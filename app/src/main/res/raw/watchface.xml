@@ -71,8 +71,8 @@
             heart rate  icon at 58 deg on r = 196, pulsing 1.0 <-> 1.15; the figure on the
                         r = 200 arc, 69-83 deg clockwise: icon_heart + 72, 24 px, #9EAAB9
             steps       icon 42 x 42 at 141 deg on r = 190, rocking ±10 deg; the count on the
-                        r = 200 arc, 133-110 deg counter-clockwise:
-                        icon_steps + 4662, 24 px, #9EAAB9
+                        r = 200 arc, 133-108 deg counter-clockwise, with thousands separators:
+                        icon_steps + 4,662, 24 px, #9EAAB9
 
         The charge speaks in three inks, on the gauge and on its figure together: green #5EC27E from
         51 %, amber #E5B85C from 21 to 50 %, and the soft red #E57373 at 20 % or below — the one
@@ -89,8 +89,8 @@
         off the curve). Every
         block on that side keeps its icon -> figure order going clockwise, which is what the wrist
         reads without turning. Each arc is long enough for the widest reading it carries — three
-        digits of heart rate (45 px, 13 deg at r = 200) and five digits of steps (75 px, 22 deg) —
-        so a figure is never squeezed. The heart icon rides at r = 196 and the enlarged 42 px
+        digits of heart rate (45 px, 13 deg at r = 200) and five digits with a thousands comma of
+        steps (83 px, 24 deg at r = 200, as in 14,662) — so a figure is never squeezed. The heart icon rides at r = 196 and the enlarged 42 px
         footsteps at r = 190 (0.2.8), because farther out a box's far corner would land on the
         r = 222 edge the round glass crops to; each one is a 56 px drawing fitted into that box,
         so a turned edge has no staircase.
@@ -123,6 +123,10 @@
         stays 16.5 px (14.3 px at the end of the rock) from the count that starts at 133 degrees.
         And the bubble's count drops from 22 to 17 px in a 25 px line at (16, 180), centred on
         (38, 192) in the middle of the pill, so even two digits sit comfortably inside it.
+        0.2.8 also gives the step count the same thousands separators the two dashboards use,
+        numberFormat("#,###", [STEP_COUNT]) behind a %s template, so 4662 reads 4,662; the steps
+        arc end moves from 110 to 108 degrees (25 degrees, 87 px at r = 200) to hold five digits
+        and their comma (83 px, 24 deg — 14,662) with a degree to spare.
 
         For always-on display the mark dims to alpha 90 (about 35%); the charge, the Copilot mark,
         the bubble and its count, the weather, the icons and the values leave, and the clock and
@@ -445,11 +449,12 @@
             Same order as above — icon first, then the figure — only read the other way: the 42 px
             icon sits at 141 degrees (r = 190) and COUNTER_CLOCKWISE puts the glyphs' tops toward the
             center, so the count sits upright on the curve instead of hanging upside down off it, the
-            way the heart rate, on a CLOCKWISE arc, has its tops facing out. Its 23 degrees take five
-            digits (75 px at 24 px), which is what a step count reaches by the evening. 0.2.8 grows
-            the footsteps to 42 px and pulls the box in to r = 190: through the whole ±10 degree rock
-            its farthest corner reaches r = 215, inside the r = 222 glass, and its ink keeps 16.5 px
-            (14.3 px at the end of the rock) from the count that starts at 133 degrees.
+            way the heart rate, on a CLOCKWISE arc, has its tops facing out. Its 25 degrees
+            (133-108) take five digits with a thousands comma (83 px at 24 px, 24 degrees — 14,662),
+            which is what a step count reaches by the evening. 0.2.8 grows the footsteps to 42 px
+            and pulls the box in to r = 190: through the whole ±10 degree rock its farthest corner
+            reaches r = 215, inside the r = 222 glass, and its ink keeps 16.5 px (14.3 px at the
+            end of the rock) from the count that starts at 133 degrees.
           -->
           <PartImage x="324" y="352" width="42" height="42" name="steps_icon" angle="321">
             <Variant mode="AMBIENT" target="alpha" value="0" />
@@ -463,11 +468,11 @@
           <PartText x="0" y="0" width="450" height="450" name="steps" alpha="255">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <TextCircular centerX="225" centerY="225" width="400" height="400"
-                          startAngle="133" endAngle="110" direction="COUNTER_CLOCKWISE"
+                          startAngle="133" endAngle="108" direction="COUNTER_CLOCKWISE"
                           align="START">
               <Font family="mplus_rounded_bold" size="24" color="#ff9eaab9">
-                <Template><![CDATA[%d]]>
-                  <Parameter expression="[STEP_COUNT]" />
+                <Template><![CDATA[%s]]>
+                  <Parameter expression='numberFormat("#,###", [STEP_COUNT])' />
                 </Template>
               </Font>
             </TextCircular>

@@ -54,7 +54,7 @@ all. Version **0.2.8** (`versionCode 12`).
 | 🔋 **Battery** | a live gauge between the ears, above the head — cell 28 × 17 with its terminal on the right and a bar that follows `[BATTERY_PERCENT]` — and `64%` beside it at 22 px, in the same ink: green `#5EC27E` above 50%, amber `#E5B85C` from 21 to 50%, `#E57373` at 20% or less |
 | 🤖 **Copilot** | the Copilot mark at 9 o'clock, upright at 34 px; while the watch has unread notifications a speech bubble resting on its head speaks the count in 17 px `#FFFFFF` (`#161B22` pill, `#D2DCE6` hairline) and drifts ±2 px, and with nothing unread the bubble and its number stay hidden |
 | ❤️ **Heart rate** | coral heart + beats per minute, coming down from 1 o'clock — the heart at 58° and the figure on the 69–83° arc, 24 px in `#9EAAB9`; the heart pulses 1.0 ↔ 1.15 every second |
-| 👣 **Steps** | 42 px footsteps + today's count, coming up from 6 o'clock, 24 px in `#9EAAB9`; the footsteps rock ±10° every second like a stride |
+| 👣 **Steps** | 42 px footsteps + today's count with thousands separators (`4,662`), coming up from 6 o'clock, 24 px in `#9EAAB9`; the footsteps rock ±10° every second like a stride |
 | 🌙 **AOD** | the outline stays as a dimmed hairline (35%); the weather, the icons and the values leave, with a dim grey clock and date on black |
 
 **GitHub Dev**
@@ -193,7 +193,7 @@ line tall (the font's ascent plus descent) and carries the alignment its own `Te
 | Heart icon | `377 / 107 / 28 / 28`, `angle="58"` | `icon_heart`, `#F87171`, a 56 px drawing in a 28 px box on the r = 196 ring at 58°, pulsing 1.0 ↔ 1.15 every second |
 | Heart rate | `0 / 0 / 450 / 450` `PartText` | `[HEART_RATE]`, `TextCircular` r = 200, 69–83°, `CLOCKWISE`, 24 px, `#9EAAB9` |
 | Steps icon | `324 / 352 / 42 / 42`, `angle="321"` | `icon_steps`, `#FFFFFF` / `#D2DCE6`, a 56 px drawing in a 42 px box on r = 190 at 141°, rocking ±10° every second |
-| Steps | `0 / 0 / 450 / 450` `PartText` | `[STEP_COUNT]`, `TextCircular` r = 200, 133–110°, `COUNTER_CLOCKWISE`, 24 px, `#9EAAB9` |
+| Steps | `0 / 0 / 450 / 450` `PartText` | `numberFormat("#,###", [STEP_COUNT])`, `TextCircular` r = 200, 133–108°, `COUNTER_CLOCKWISE`, 24 px, `#9EAAB9` |
 
 The mark is traced, not drawn: `tools/gen_assets.py` thresholds the white cat out of the artwork,
 clips the body to the ring's circle, enlarges it 1.10× around the vertical axis (x = 225, zero
@@ -214,8 +214,8 @@ the heart rate comes down from 1 o'clock (icon at 62°, figure on the 67–81° 
 up from 6 o'clock (icon at 138°, 133–110° `COUNTER_CLOCKWISE`, so the number reads upright instead of
 hanging off the curve). Every block on that side keeps its icon → figure order going clockwise, which
 is what a wrist reads without turning. Each arc is long enough for the widest reading it carries —
-three digits of heart rate (45 px, 13° at r = 200) and five digits of steps (75 px, 22°) — so nothing
-is squeezed. The icons ride at r = 196 rather than 200, because at 200 the far corner of a 28 px box
+three digits of heart rate (45 px, 13° at r = 200) and five digits of steps with their thousands
+comma (83 px, 24°) — so nothing is squeezed. The icons ride at r = 196 rather than 200, because at 200 the far corner of a 28 px box
 would land on the r = 222 edge the round glass crops to. 9 o'clock took the third reading: the Copilot
 mark, upright at 34 px on (38, 234), with the watch's unread notification count over its head. The
 charge is still a live vector gauge rather than a picture — three copies of it, one per ink — and the
@@ -246,7 +246,10 @@ The footsteps grow again, from 36 to 42 px, and settle on r = 190 at 141°: thro
 rock their farthest corner reaches only r = 215 inside the r = 222 glass, and their ink keeps
 16.5 px (14.3 px at the end of the rock) from the count that starts at 133°. And the bubble's count
 drops from 22 to 17 px in a 25 px line at (16, 180), centred in the pill, so even two digits sit
-comfortably inside it.
+comfortably inside it. The dark step count also gains the thousands separators the dashboards
+already had — `numberFormat("#,###", [STEP_COUNT])` behind a `%s` template — and the steps arc end
+moves from 110° to 108° (25°, 87 px at r = 200) so five digits and their comma (`14,662`, 83 px,
+24°) still fit with a degree to spare.
 
 **GitHub Dev**
 
@@ -341,7 +344,7 @@ face.
   too.
 - **The dark face reads the rim symmetric about 3 o'clock.** `TextCircular` is the only way to bend
   text, and an angle of 0° is 12 o'clock. The heart rate comes down from 1 o'clock on 69–83°
-  `CLOCKWISE` (glyph tops facing out), the steps come up from 6 o'clock on 133–110°
+  `CLOCKWISE` (glyph tops facing out), the steps come up from 6 o'clock on 133–108°
   `COUNTER_CLOCKWISE` (tops facing in, so the count reads upright instead of hanging upside down off
   the curve), and both start with their icon the way the eye expects. 9 o'clock carries the Copilot
   mark and the notification count upright instead — there is nothing to follow there, and a count

@@ -9,6 +9,9 @@ Checks:
   * every Font family name resolves to a ttf in res/font/
   * every [DATA_SOURCE] used is one the Watch Face Format provides
   * every Template's format string matches the type of the parameters it is given
+  * every step count is formatted with thousands separators, numberFormat("#,###", [STEP_COUNT]) behind
+    a %s template — on the two dashboards and, since 0.2.8, on the dark style's curved count, whose
+    arc has to be long enough for five digits and a comma (14,662)
   * the style ListConfiguration is declared in UserConfigurations and used in the Scene, with the
     same option ids on both sides and a defaultValue that names one of them
   * the marks and the picker preview are 450 x 450, the outer edge of the dark canvas is still pure
@@ -607,6 +610,65 @@ def _compare_boxes(problems: list[str], parts: dict[str, ET.Element],
                 f"watchface.xml: {label} {name} is at {actual}, but tools/gen_assets.py draws "
                 f"the preview from {tuple(box)}"
             )
+
+
+def check_step_format(problems: list[str], watchface: Path) -> None:
+    """Every step count reads with thousands separators, and the dark arc has room for them.
+
+    GitHub Dev and GitHub Dev Mono have always formatted [STEP_COUNT] as numberFormat("#,###", ...)
+    behind a %s template; 0.2.8 brings the dark style's curved count into line, so 4662 reads
+    4,662. The dark steps arc then has to be long enough for the widest reading it is sized for —
+    five digits and a comma (14,662). The width comes from the same font the face ships, at the
+    size the preview draws, so a narrower arc or a smaller font is caught here.
+    """
+    options = _style_options(ET.parse(watchface).getroot())
+    wanted = 'numberFormat("#,###",[STEP_COUNT])'
+    for style, label, part in (("dark", "Octocat Dark", "steps"),
+                               ("dev", "GitHub Dev", "dev_steps"),
+                               ("mono", "GitHub Dev Mono", "mono_steps")):
+        option = options.get(style)
+        if option is None:
+            continue  # reported by the layout check
+        element = _named_parts(option).get(part)
+        if element is None:
+            continue  # reported by the layout check
+        template = next(element.iter("Template"), None)
+        if template is None:
+            problems.append(f"watchface.xml: the {label} {part} has no Template, so no count is drawn")
+            continue
+        text = (template.text or "").strip()
+        parameters = [parameter.get("expression", "").replace(" ", "")
+                      for parameter in template.findall("Parameter")]
+        if text != "%s" or parameters != [wanted]:
+            problems.append(
+                f"watchface.xml: the {label} {part} draws {text!r} with {parameters}, expected "
+                "'%s' with numberFormat(\"#,###\", [STEP_COUNT]) so the count carries its "
+                "thousands separators"
+            )
+
+    dark = options.get("dark")
+    if dark is None:
+        return
+    if _named_parts(dark).get("steps") is None:
+        return
+    try:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import gen_assets
+        from PIL import ImageFont
+    except Exception as exc:  # Pillow missing: nothing to measure with
+        print(f"note: skipped the Octocat Dark steps arc check ({exc})")
+        return
+    font = ImageFont.truetype(str(RES / "font/mplus_rounded_bold.ttf"), gen_assets.SIZES["bezel"])
+    start, end = gen_assets.STEPS_ARC
+    span = abs(end - start)
+    widest = "14,662"          # five digits with a thousands comma
+    degrees = math.degrees(font.getlength(widest) / gen_assets.RING_RADIUS)
+    if degrees > span:
+        problems.append(
+            f"watchface.xml: the Octocat Dark steps arc {start}-{end} degrees spans {span} deg at "
+            f"r = {gen_assets.RING_RADIUS}, but {widest} needs {degrees:.1f} deg at "
+            f"{gen_assets.SIZES['bezel']} px — the last digits would be cut off"
+        )
 
 
 def check_user_configurations(problems: list[str], watchface: Path) -> None:
@@ -1605,6 +1667,7 @@ def main() -> int:
     check_battery_gauge(problems, watchface)
     check_battery_steps(problems, watchface)
     check_ambient(problems, watchface)
+    check_step_format(problems, watchface)
     check_dark_layout(problems, watchface)
     check_dark_bezel(problems, watchface)
     check_dark_notification_bubble(problems, watchface)
