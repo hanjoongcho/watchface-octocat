@@ -1,10 +1,10 @@
-[한국어](README_ko.md) | **English** | [Wiki](https://github.com/hanjoongcho/watchface-octocat/wiki)
+[한국어](README_ko.md) | **English** | [Wiki mirror](https://github.com/hanjoongcho/watchface-octocat/wiki)
 
 # 🖤 Octocat — one watch face, three styles
 
 [![GitHub Release](https://img.shields.io/github/v/release/hanjoongcho/watchface-octocat?sort=semver&label=release)](https://github.com/hanjoongcho/watchface-octocat/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](./LICENSE)
-[![Wiki](https://img.shields.io/badge/docs-wiki-blue)](https://github.com/hanjoongcho/watchface-octocat/wiki)
+[![Docs](https://img.shields.io/badge/docs-docs%2F-blue)](docs/styles-and-specs.en.md)
 
 Three watch faces for the **Galaxy Watch 7** in one APK — **Octocat Dark**, **GitHub Dev** and **GitHub Dev Mono** — picked on the watch in **Customize (꾸미기)**. All three are built with the **Watch Face Format (WFF) v2** for **Wear OS 5+**, so the watch itself draws them: the APK holds XML, three mark images, nine icons, a picker preview and one font — no executable code at all. Live date, clock, weather, battery, steps, heart rate and unread notifications, with an ambient layer that keeps only a dim clock and date.
 
@@ -75,18 +75,18 @@ When the wrist is down the watch drops to its ambient layer: every live reading 
 
 3. **On the watch**: long-press the current watch face → swipe to the end → **Add watch face** → **Octocat**, then **Customize → Style** to pick a style.
 
-Full steps — including phone-only installs, the pairing and connect ports, and updates — are in [Watch Installation](https://github.com/hanjoongcho/watchface-octocat/wiki/Watch-Installation).
+Full steps — including phone-only installs, the pairing and connect ports, and updates — are in [Watch Installation](docs/watch-installation.en.md).
 
 ## Documentation
 
-More detail lives in the [wiki](https://github.com/hanjoongcho/watchface-octocat/wiki): every coordinate, ink and arc, the WFF v2 XML and its format rules, the asset and check tools, and the version-by-version history. This README keeps the overview, download and install.
+More detail lives under [`docs/`](docs/styles-and-specs.en.md): every coordinate, ink and arc, the WFF v2 XML and its format rules, the asset and check tools, and the version-by-version history. The files under `docs/` are the source of truth; the [wiki](https://github.com/hanjoongcho/watchface-octocat/wiki) mirrors them for quick reading. This README keeps the overview, download and install.
 
-| Page | What it covers |
+| Document | What it covers |
 | --- | --- |
-| [Styles & Specs](https://github.com/hanjoongcho/watchface-octocat/wiki/Styles-and-Specs) | All three styles on the wrist: element tables with px sizes and hex inks, 450 × 450 canvas coordinates, ring arcs, palettes, the mark and icon pipeline, AOD, and the layout tuning of 0.2.5 – 0.2.12 |
-| [Architecture & Build](https://github.com/hanjoongcho/watchface-octocat/wiki/Architecture-and-Build) | WFF v2 XML structure and the style switch, format constraints, `tools/gen_assets.py`, `tools/check_watchface.py`, the official XSD, local builds and the GitHub Actions release workflow |
-| [Watch Installation](https://github.com/hanjoongcho/watchface-octocat/wiki/Watch-Installation) | Wireless ADB pairing and install, adding the face and switching styles, phone-only options, updates and building from source |
-| [Release History](https://github.com/hanjoongcho/watchface-octocat/wiki/Release-History) | `0.1.0` → `0.2.12` version by version — date, versionCode, commit and highlights — plus the release assets |
+| [Styles & Specs](docs/styles-and-specs.en.md) | All three styles on the wrist: element tables with px sizes and hex inks, 450 × 450 canvas coordinates, ring arcs, palettes, the mark and icon pipeline, AOD, and the layout tuning of 0.2.5 – 0.2.12 |
+| [Architecture & Build](docs/architecture-and-build.en.md) | WFF v2 XML structure and the style switch, format constraints, `tools/gen_assets.py`, `tools/check_watchface.py`, the official XSD, local builds and the GitHub Actions release workflow |
+| [Watch Installation](docs/watch-installation.en.md) | Wireless ADB pairing and install, adding the face and switching styles, phone-only options, updates and building from source |
+| [Release History](docs/release-history.en.md) | `0.1.0` → `0.2.12` version by version — date, versionCode, commit and highlights — plus the release assets |
 
 ## Build it yourself
 

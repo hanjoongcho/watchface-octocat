@@ -1,10 +1,10 @@
-**한국어** | [English](README.md) | [위키](https://github.com/hanjoongcho/watchface-octocat/wiki/Home-ko)
+**한국어** | [English](README.md) | [위키 미러](https://github.com/hanjoongcho/watchface-octocat/wiki/Home-ko)
 
 # 🖤 옥토캣 — 워치페이스 하나, 스타일 셋
 
 [![GitHub Release](https://img.shields.io/github/v/release/hanjoongcho/watchface-octocat?sort=semver&label=release)](https://github.com/hanjoongcho/watchface-octocat/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](./LICENSE)
-[![Wiki](https://img.shields.io/badge/docs-wiki-blue)](https://github.com/hanjoongcho/watchface-octocat/wiki/Home-ko)
+[![Docs](https://img.shields.io/badge/docs-docs%2F-blue)](docs/styles-and-specs.ko.md)
 
 **갤럭시 워치 7**을 위한 워치페이스 세 개를 APK 하나에 담았습니다 — **Octocat Dark**, **GitHub Dev**, **GitHub Dev Mono** — 워치의 **꾸미기(Customize)** 에서 고릅니다. 셋 다 **Wear OS 5 이상**을 위한 **Watch Face Format(WFF) v2**로 만들었고, 그림은 워치가 직접 그립니다. APK 안에는 XML과 마크 이미지 세 장, 아이콘 아홉 개, 피커 미리보기 한 장, 폰트 하나가 전부이고 실행 코드는 없습니다. 날짜·시계·날씨·배터리·걸음수·심박수·읽지 않은 알림을 실시간으로 보여 주고, AOD에서는 어두운 시계와 날짜만 남습니다.
 
@@ -75,18 +75,18 @@
 
 3. **워치에서**: 현재 워치페이스를 길게 누르고 끝까지 스와이프 → **워치페이스 추가** → **Octocat**을 고르고, **꾸미기 → Style**에서 스타일을 고릅니다.
 
-폰만 있을 때의 설치 방법, 페어링 포트와 연결 포트의 차이, 업데이트까지 전체 절차는 [워치 설치 가이드](https://github.com/hanjoongcho/watchface-octocat/wiki/워치-설치-가이드)에 있습니다.
+폰만 있을 때의 설치 방법, 페어링 포트와 연결 포트의 차이, 업데이트까지 전체 절차는 [워치 설치 가이드](docs/watch-installation.ko.md)에 있습니다.
 
 ## 문서
 
-자세한 내용은 [위키](https://github.com/hanjoongcho/watchface-octocat/wiki/Home-ko)에 있습니다: 모든 좌표·색·호 각도, WFF v2 XML과 포맷 규칙, 자산·검사 도구, 버전별 변경 히스토리. 이 README는 소개와 다운로드·설치만 담습니다.
+자세한 내용은 [`docs/`](docs/styles-and-specs.ko.md)에 있습니다: 모든 좌표·색·호 각도, WFF v2 XML과 포맷 규칙, 자산·검사 도구, 버전별 변경 히스토리. `docs/`의 파일이 정본이며 [위키](https://github.com/hanjoongcho/watchface-octocat/wiki/Home-ko)는 같은 내용을 빠르게 볼 수 있게 옮겨 둔 미러입니다. 이 README는 소개와 다운로드·설치만 담습니다.
 
-| 페이지 | 내용 |
+| 문서 | 내용 |
 | --- | --- |
-| [스타일 및 세부 사양](https://github.com/hanjoongcho/watchface-octocat/wiki/스타일-및-세부-사양) | 세 스타일의 손목 위 구성 전부: px 크기·hex 색을 담은 요소 표, 450 × 450 캔버스 좌표, 고리 호 각도, 팔레트, 마크·아이콘 파이프라인, AOD, 0.2.5 – 0.2.12 배치 조정 경과 |
-| [아키텍처 및 빌드](https://github.com/hanjoongcho/watchface-octocat/wiki/아키텍처-및-빌드) | WFF v2 XML 구조와 스타일 전환, 포맷 제약, `tools/gen_assets.py`, `tools/check_watchface.py`, 공식 XSD, 로컬 빌드와 GitHub Actions 릴리스 워크플로 |
-| [워치 설치 가이드](https://github.com/hanjoongcho/watchface-octocat/wiki/워치-설치-가이드) | 무선 ADB 페어링과 설치, 워치페이스 추가와 스타일 전환, 폰만 있을 때의 방법, 업데이트, 직접 빌드 |
-| [릴리스 히스토리](https://github.com/hanjoongcho/watchface-octocat/wiki/릴리스-히스토리) | `0.1.0` → `0.2.12` 버전별 날짜·versionCode·커밋·주요 변경과 릴리스 자산 |
+| [스타일 및 세부 사양](docs/styles-and-specs.ko.md) | 세 스타일의 손목 위 구성 전부: px 크기·hex 색을 담은 요소 표, 450 × 450 캔버스 좌표, 고리 호 각도, 팔레트, 마크·아이콘 파이프라인, AOD, 0.2.5 – 0.2.12 배치 조정 경과 |
+| [아키텍처 및 빌드](docs/architecture-and-build.ko.md) | WFF v2 XML 구조와 스타일 전환, 포맷 제약, `tools/gen_assets.py`, `tools/check_watchface.py`, 공식 XSD, 로컬 빌드와 GitHub Actions 릴리스 워크플로 |
+| [워치 설치 가이드](docs/watch-installation.ko.md) | 무선 ADB 페어링과 설치, 워치페이스 추가와 스타일 전환, 폰만 있을 때의 방법, 업데이트, 직접 빌드 |
+| [릴리스 히스토리](docs/release-history.ko.md) | `0.1.0` → `0.2.12` 버전별 날짜·versionCode·커밋·주요 변경과 릴리스 자산 |
 
 ## 직접 빌드하기
 
