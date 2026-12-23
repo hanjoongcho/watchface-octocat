@@ -33,6 +33,27 @@ Current version: **0.2.12** (`versionCode 16`).
 - **GitHub Dev** — a developer dashboard: the coding Octocat on his laptop with the year's contribution graph behind him, and over it a terminal-flavoured read-out — date, a clock with a sage colon, battery, live weather with the day's high and low, steps and heart rate, a snippet of Kotlin, the unread notification count and `~ $ git commit`.
 - **GitHub Dev Mono** — the same dashboard with every trace of hue taken out: monochrome artwork, silver icons and a five-step silver ramp in exactly GitHub Dev's boxes.
 
+## Always-on display
+
+When the wrist is down the watch drops to its ambient layer: every live reading leaves the face, the artwork dims, and only the clock and the date stay in a dim grey.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/preview-aod-dark.png" width="240" alt="Octocat Dark always-on display"><br>
+      <sub><b>Octocat Dark</b> — hairline at 35 %, clock and date in dim grey</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/preview-aod-dev.png" width="240" alt="GitHub Dev always-on display"><br>
+      <sub><b>GitHub Dev</b> — artwork at 29 %, dim clock with a sage colon and date</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/preview-aod-dev-mono.png" width="240" alt="GitHub Dev Mono always-on display"><br>
+      <sub><b>GitHub Dev Mono</b> — artwork at 29 %, dim silver clock and date</sub>
+    </td>
+  </tr>
+</table>
+
 ## Download
 
 [![Download APK](https://img.shields.io/badge/Download-APK-FF6B35)](https://github.com/hanjoongcho/watchface-octocat/releases/latest)

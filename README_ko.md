@@ -33,6 +33,27 @@
 - **GitHub Dev** — 개발자 대시보드. 노트북을 켜고 앉은 코딩 옥토캣과 한 해의 잔디(커밋 그래프) 위에 터미널 느낌의 정보를 얹었습니다 — 날짜, 세이지색 콜론이 들어간 시계, 배터리, 오늘의 최고·최저까지 보여 주는 실시간 날씨, 걸음수와 심박수, 코틀린 코드 한 토막, 읽지 않은 알림 수, `~ $ git commit`.
 - **GitHub Dev Mono** — 같은 대시보드에서 색을 모두 뺀 스타일. 아트워크는 흑백 사본, 아이콘은 은색, 정보는 다섯 단계 은색 램프만 쓰며 좌표는 GitHub Dev와 상자 하나까지 똑같습니다.
 
+## AOD(상시 표시)
+
+손목을 내리면 워치는 상시 표시층으로 전환됩니다. 실시간 정보는 사라지고, 아트워크는 어두워지며, 시계와 날짜만 흐린 회색으로 남습니다.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/preview-aod-dark.png" width="240" alt="Octocat Dark 상시 표시"><br>
+      <sub><b>Octocat Dark</b> — 윤곽선 35 %, 흐린 회색 시계와 날짜</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/preview-aod-dev.png" width="240" alt="GitHub Dev 상시 표시"><br>
+      <sub><b>GitHub Dev</b> — 아트워크 29 %, 세이지색 콜론과 흐린 시계·날짜</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/preview-aod-dev-mono.png" width="240" alt="GitHub Dev Mono 상시 표시"><br>
+      <sub><b>GitHub Dev Mono</b> — 아트워크 29 %, 흐린 은색 시계와 날짜</sub>
+    </td>
+  </tr>
+</table>
+
 ## 다운로드
 
 [![Download APK](https://img.shields.io/badge/Download-APK-FF6B35)](https://github.com/hanjoongcho/watchface-octocat/releases/latest)
