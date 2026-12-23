@@ -28,6 +28,9 @@ that file; the preview pastes it into its 34 px box the way the face does.
     docs/preview.png                                          style 1, in a Galaxy Watch 7 mockup
     docs/preview-dev.png                                      style 2, in a Galaxy Watch 7 mockup
     docs/preview-dev-mono.png                                 style 3, in a Galaxy Watch 7 mockup
+    docs/preview-aod-dark.png                                 style 1 always-on display, Galaxy Watch 7 mockup
+    docs/preview-aod-dev.png                                  style 2 always-on display, Galaxy Watch 7 mockup
+    docs/preview-aod-dev-mono.png                             style 3 always-on display, Galaxy Watch 7 mockup
 
 The previews in docs/ are the README's picture of the watch, not the face the system draws. The
 picker takes the raw 450 x 450 canvas from drawable-nodpi, which Galaxy Wearable clips to its own
@@ -1032,6 +1035,68 @@ def build_mono_icons() -> dict[str, Image.Image]:
     }
 
 
+# --- always-on display (AMBIENT) previews ---------------------------------
+# What the watch shows when the wrist is down: every live reading leaves the face, the artwork dims
+# under its AMBIENT alpha Variant, and the clock and the date swap to their AMBIENT twins in
+# watchface.xml. The inks and alphas below are those Variants' own values — the same numbers the
+# XML uses — and the boxes are the daylight previews' boxes, so the two states line up exactly.
+DARK_AOD_BG_ALPHA = 90                # <Variant mode="AMBIENT" target="alpha" value="90" />
+DARK_AOD_DATE_INK = (85, 96, 108)     # #55606C, date_ambient
+DARK_AOD_TIME_INK = (126, 139, 153)   # #7E8B99, the AMBIENT clock
+DEV_AOD_BG_ALPHA = 75                 # both dashboards dim their artwork to alpha 75
+DEV_AOD_DATE_INK = (110, 123, 139)    # #6E7B8B, dev_date_ambient
+DEV_AOD_CLOCK_INK = (110, 123, 139)   # #6E7B8B, the AMBIENT hour and minute
+DEV_AOD_COLON_INK = (63, 142, 93)     # #3F8E5D, dev_clock_colon_ambient
+MONO_AOD_DATE_INK = (110, 123, 139)   # #6E7B8B, mono_date_ambient
+MONO_AOD_CLOCK_INK = (138, 150, 166)  # #8A96A6, the AMBIENT hour and minute
+MONO_AOD_COLON_INK = (85, 96, 108)    # #55606C, mono_clock_colon_ambient
+
+
+def _dim_under_black(background: Image.Image, alpha: int) -> Image.Image:
+    """The scene's pure black with an artwork composited over it at an AMBIENT alpha.
+
+    The Scene background is #FF000000 and the artwork's AMBIENT Variant sets the part's alpha, so
+    the pixel that reaches the glass is the artwork scaled by alpha / 255 over black.
+    """
+    canvas = Image.new("RGBA", (background.width, background.height), (*BLACK, 255))
+    layer = background.convert("RGBA")
+    layer.putalpha(alpha)
+    canvas.alpha_composite(layer)
+    return canvas
+
+
+def build_dark_aod_preview(background: Image.Image) -> Image.Image:
+    """Octocat Dark in always-on display: the hairline at alpha 90, dim clock and date only."""
+    canvas = _dim_under_black(background, DARK_AOD_BG_ALPHA)
+    draw = ImageDraw.Draw(canvas)
+    x, y, width, height = DATE_BOX
+    draw.text((x + width / 2, y + height / 2), PREVIEW_TEXT["date"], font=load_font(SIZES["date"]),
+              fill=(*DARK_AOD_DATE_INK, 255), anchor="mm")
+    x, y, width, height = TIME_BOX
+    draw.text((x + width / 2, y + height / 2), PREVIEW_TEXT["time"], font=load_font(SIZES["time"]),
+              fill=(*DARK_AOD_TIME_INK, 255), anchor="mm")
+    return canvas.convert("RGB")
+
+
+def build_style2_aod_preview(background: Image.Image, date_ink, clock_ink, colon_ink) -> Image.Image:
+    """GitHub Dev / GitHub Dev Mono in always-on display: dim artwork, dim date and clock only.
+
+    The sage rule, the battery, weather, steps, heart, code, pills and terminal all carry their
+    own AMBIENT alpha 0 in the XML and are absent here; the date box and the three clock boxes are
+    the daylight previews' own, with the colon swapped to its ambient ink.
+    """
+    canvas = _dim_under_black(background, DEV_AOD_BG_ALPHA)
+    _dev_line(canvas, DEV_DATE_BOX, DEV_PREVIEW["date"], DEV_SIZES["date"], date_ink,
+              ANCHORS[ALIGN["date_ambient"]])
+    _dev_line(canvas, DEV_CLOCK_HOUR_BOX, DEV_PREVIEW["hour"], DEV_SIZES["clock"], clock_ink,
+              ANCHORS[DEV_CLOCK_ALIGN[0]])
+    _dev_line(canvas, DEV_CLOCK_COLON_BOX, ":", DEV_SIZES["clock"], colon_ink,
+              ANCHORS[ALIGN["clock_colon_ambient"]])
+    _dev_line(canvas, DEV_CLOCK_MINUTE_BOX, DEV_PREVIEW["minute"], DEV_SIZES["clock"], clock_ink,
+              ANCHORS[DEV_CLOCK_ALIGN[1]])
+    return canvas.convert("RGB")
+
+
 # --- Galaxy Watch 7 mockup -------------------------------------------------
 # docs/preview*.png frame the finished 450 x 450 canvas in a watch body. Nothing of the face is
 # rescaled: it is pasted at native size, 45 px in from each edge of a 540 x 540 canvas, and the case
@@ -1282,6 +1347,10 @@ def main() -> None:
     dark_mockup = build_watch_mockup(preview)
     dark_mockup.save(DOCS / "preview.png")
 
+    dark_aod = build_dark_aod_preview(background)
+    dark_aod_mockup = build_watch_mockup(dark_aod)
+    dark_aod_mockup.save(DOCS / "preview-aod-dark.png")
+
     dev_background = build_dev_background()
     dev_background.save(DRAWABLE / f"{DEV_BG}.png")
 
@@ -1292,6 +1361,11 @@ def main() -> None:
     dev_preview = build_style2_preview(dev_background, {**icons, **dev_icons}, DEV_INKS)
     dev_mockup = build_watch_mockup(dev_preview)
     dev_mockup.save(DOCS / "preview-dev.png")
+
+    dev_aod = build_style2_aod_preview(dev_background, DEV_AOD_DATE_INK, DEV_AOD_CLOCK_INK,
+                                       DEV_AOD_COLON_INK)
+    dev_aod_mockup = build_watch_mockup(dev_aod)
+    dev_aod_mockup.save(DOCS / "preview-aod-dev.png")
 
     mono_background = build_mono_background()
     mono_background.save(DRAWABLE / f"{MONO_BG}.png")
@@ -1311,6 +1385,11 @@ def main() -> None:
     mono_mockup = build_watch_mockup(mono_preview)
     mono_mockup.save(DOCS / "preview-dev-mono.png")
 
+    mono_aod = build_style2_aod_preview(mono_background, MONO_AOD_DATE_INK, MONO_AOD_CLOCK_INK,
+                                        MONO_AOD_COLON_INK)
+    mono_aod_mockup = build_watch_mockup(mono_aod)
+    mono_aod_mockup.save(DOCS / "preview-aod-dev-mono.png")
+
     print(f"bg_octocat_dark {background.size}")
     for name, icon in icons.items():
         print(f"{name:20s} {icon.size}")
@@ -1320,10 +1399,13 @@ def main() -> None:
     for name, icon in dev_icons.items():
         print(f"{name:20s} {icon.size}")
     print(f"preview-dev         {dev_preview.size} -> {dev_mockup.size}")
+    print(f"preview-aod-dark    {dark_aod.size} -> {dark_aod_mockup.size}")
+    print(f"preview-aod-dev     {dev_aod.size} -> {dev_aod_mockup.size}")
     print(f"{MONO_BG} {mono_background.size}")
     for name, icon in mono_icons.items():
         print(f"{name:20s} {icon.size}")
     print(f"preview-dev-mono    {mono_preview.size} -> {mono_mockup.size}")
+    print(f"preview-aod-dev-mono {mono_aod.size} -> {mono_aod_mockup.size}")
 
 
 if __name__ == "__main__":
